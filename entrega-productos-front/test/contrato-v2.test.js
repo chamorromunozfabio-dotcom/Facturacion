@@ -138,10 +138,6 @@ describe('Test 35 — Contrato v2: bodegas propias y sin Usuarios', () => {
       departamento: 'Cundinamarca',
       telefono: '3001234567',
       correo: 'sur@entrega.com',
-      recibe_nombre: 'Ana Recibe',
-      recibe_documento: '1020304052',
-      recibe_cargo: 'Supervisora',
-      recibe_telefono: '3109876545',
     }
     for (const [key, value] of Object.entries(datos)) {
       await wrapper.find(`[data-test="field-${key}"]`).setValue(value)
@@ -150,12 +146,14 @@ describe('Test 35 — Contrato v2: bodegas propias y sin Usuarios', () => {
     await wrapper.find('form').trigger('submit')
     await flushPromises()
 
-    expect(bodegas.create).toHaveBeenCalledWith({
-      ...datos,
-      bodeguero_id: 2,
-      recibe_nombre: 'Luis Gómez',
-      recibe_cargo: 'Bodeguero',
-    })
+    expect(bodegas.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        ...datos,
+        bodeguero_id: 2,
+        recibe_nombre: 'Luis Gómez',
+        recibe_cargo: 'Bodeguero',
+      }),
+    )
   })
 
   it('el selector de clientes de facturas usa /clientes/buscar', async () => {

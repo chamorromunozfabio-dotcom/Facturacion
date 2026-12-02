@@ -609,13 +609,23 @@ export async function mockCambiarContrasenaEmpresa(id, payload = {}) {
   return { detail: 'Contraseña actualizada correctamente' }
 }
 
-/** Actualiza teléfono y dirección del usuario autenticado en modo demo. */
+/** Actualiza los datos del usuario autenticado (y su empresa si aplica) en modo demo. */
 export async function mockUpdateMe(payload = {}) {
   await wait()
-  return {
+  const result = {
     telefono: String(payload.telefono ?? '').trim(),
     direccion: String(payload.direccion ?? '').trim(),
   }
+  if (payload.razon_social !== undefined || payload.representante !== undefined) {
+    result.empresa = {
+      razon_social: String(payload.razon_social ?? '').trim(),
+      representante: String(payload.representante ?? '').trim(),
+      correo: String(payload.correo ?? '').trim(),
+      telefono: result.telefono,
+      direccion: result.direccion,
+    }
+  }
+  return result
 }
 
 /** Cambia la contraseña del usuario autenticado en modo demo. */

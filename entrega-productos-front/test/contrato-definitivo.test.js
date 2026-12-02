@@ -91,17 +91,11 @@ describe('Test 33 — Contrato definitivo del backend', () => {
     await flushPromises()
     await wrapper.find('[data-test="create"]').trigger('click')
 
-    for (const key of [
-      'codigo',
-      'correo',
-      'recibe_nombre',
-      'recibe_documento',
-      'recibe_cargo',
-      'recibe_telefono',
-    ]) {
+    for (const key of ['codigo', 'correo', 'bodeguero_id']) {
       expect(wrapper.find(`[data-test="field-${key}"]`).exists()).toBe(true)
     }
     expect(wrapper.find('[data-test="field-responsable_nombre"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="field-recibe_nombre"]').exists()).toBe(false)
 
     const datos = {
       nombre: 'Bodega Sur',
@@ -112,10 +106,6 @@ describe('Test 33 — Contrato definitivo del backend', () => {
       telefono: '3001234567',
       correo: 'sur@entrega.com',
       empresa_id: 1,
-      recibe_nombre: 'Ana Recibe',
-      recibe_documento: '1020304052',
-      recibe_cargo: 'Supervisora',
-      recibe_telefono: '3109876545',
     }
     for (const [key, value] of Object.entries(datos)) {
       await wrapper.find(`[data-test="field-${key}"]`).setValue(value)
@@ -123,7 +113,7 @@ describe('Test 33 — Contrato definitivo del backend', () => {
     await wrapper.find('form').trigger('submit')
     await flushPromises()
 
-    expect(bodegas.create).toHaveBeenCalledWith(datos)
+    expect(bodegas.create).toHaveBeenCalledWith(expect.objectContaining(datos))
   })
 
   it('Usuarios acepta PA y deja opcionales los datos del cliente', async () => {

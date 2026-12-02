@@ -97,7 +97,7 @@ describe('Test 68 — Rol empresa: permisos, navegación y usuarios', () => {
   it('el menú de empresa no muestra Usuarios, Empresas, Permisos ni Roles', () => {
     const labels = visibleMenuFor('empresa', []).map((item) => item.label)
 
-    expect(labels).toEqual(['Inicio', 'Tipos', 'Bodegas', 'Mi empresa', 'Facturas', 'Estadísticas'])
+    expect(labels).toEqual(['Inicio', 'Tipos', 'Bodegas', 'Facturas', 'Estadísticas'])
     expect(visibleMenuFor('admin', []).map((item) => item.label)).toContain('Empresas')
     expect(
       visibleMenuFor('admin', []).map((item) => item.label),

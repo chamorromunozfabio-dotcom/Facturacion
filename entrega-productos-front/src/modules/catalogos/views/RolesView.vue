@@ -97,6 +97,12 @@ function mismosIds(a, b) {
   return a.length === b.length && b.every((id) => a.includes(id))
 }
 
+const cambiaronPermisos = computed(() => {
+  if (!editing.value) return false
+  const idsOriginales = (editing.value.permisos ?? []).map((permiso) => Number(permiso.id))
+  return !mismosIds(permisosIds.value, idsOriginales)
+})
+
 async function guardarRol(payload) {
   saving.value = true
   const clean = {
@@ -153,7 +159,6 @@ async function guardarRol(payload) {
   <CrudPage
     titulo="Roles"
     descripcion="Crea roles con sus permisos plantilla y asígnalos a cada usuario."
-    badge="Accesos"
     :alert="alert"
     :columns="columns"
     :rows="rows"
@@ -169,6 +174,7 @@ async function guardarRol(payload) {
     :can-toggle-estado="true"
     :can-toggle-row="(row) => row.nombre !== 'admin' && row.nombre !== auth.role"
     :can-delete-row="(row) => row.nombre !== 'admin'"
+    :has-extra-changes="cambiaronPermisos"
     :can-edit-row="(row) => row.nombre !== 'admin'"
     :modal-open="modalOpen"
     :editing="editing"

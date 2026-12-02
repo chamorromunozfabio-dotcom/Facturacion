@@ -240,7 +240,6 @@ function empresaDeTipo(row) {
   <CrudPage
     titulo="Tipos de producto"
     descripcion="Crea y edita los productos disponibles en cada bodega."
-    badge="Catálogo"
     :alert="alert"
     :columns="columns"
     :rows="rows"

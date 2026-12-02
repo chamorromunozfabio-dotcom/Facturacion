@@ -28,6 +28,7 @@ const props = defineProps({
   canDelete: { type: Boolean, default: false },
   canToggleRow: { type: Function, default: () => true },
   canDeleteRow: { type: Function, default: () => true },
+  hasExtraChanges: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['update:modelValue', 'submit', 'close', 'toggle-estado', 'delete'])
@@ -58,9 +59,15 @@ function toRegExp(pattern) {
 }
 
 const form = reactive({ ...props.modelValue })
+const inicial = reactive({ ...props.modelValue })
 const errores = reactive({})
 const verPasswords = reactive({})
 const tocados = new Set()
+
+function copiarObjeto(destino, origen) {
+  Object.keys(destino).forEach((k) => delete destino[k])
+  Object.assign(destino, origen ?? {})
+}
 
 function limpiarErrores() {
   Object.keys(errores).forEach((clave) => delete errores[clave])
@@ -77,10 +84,12 @@ watch(
   () => props.open,
   (isOpen) => {
     if (isOpen) {
-      Object.assign(form, props.modelValue)
+      copiarObjeto(form, props.modelValue)
+      copiarObjeto(inicial, props.modelValue)
       limpiarErrores()
     }
   },
+  { immediate: true },
 )
 
 function mensaje(field, tipo = 'requerido') {
@@ -164,8 +173,14 @@ function setValue(key, value) {
   emit('update:modelValue', { ...form })
 }
 
-/** El botón queda deshabilitado mientras haya un campo obligatorio vacío o mal escrito. */
+/** El botón queda deshabilitado mientras haya un campo inválido o no haya cambios al editar. */
 const camposInvalidos = computed(() => props.fields.some((field) => validarCampo(field)))
+const sinCambios = computed(
+  () =>
+    Boolean(props.editing) &&
+    !props.hasExtraChanges &&
+    props.fields.every((field) => String(form[field.key] ?? '') === String(inicial[field.key] ?? '')),
+)
 
 function handleSubmit() {
   for (const field of props.fields) {
@@ -329,7 +344,12 @@ function handleSubmit() {
         <BotonBase data-test="cancel" type="button" class="btn" @click="emit('close')">
           Cancelar
         </BotonBase>
-        <BotonBase data-test="submit" type="submit" class="btn btn--primary" :disabled="loading || camposInvalidos">
+        <BotonBase
+          data-test="submit"
+          type="submit"
+          class="btn btn--primary"
+          :disabled="loading || camposInvalidos || sinCambios"
+        >
           {{ loading ? 'Guardando...' : submitLabel }}
         </BotonBase>
       </footer>

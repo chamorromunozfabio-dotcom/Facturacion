@@ -52,7 +52,7 @@ describe('Test 25 — Vistas por rol con iconos Lucide y transiciones', () => {
     expect(wrapper.text()).not.toContain('🏠')
   })
 
-  it('empresa ve Inicio, Tipos, Bodegas, Mi empresa, Facturas y Estadísticas (sin Usuarios)', () => {
+  it('empresa ve Inicio, Tipos, Bodegas, Facturas y Estadísticas (sin Usuarios)', () => {
     login('empresa')
 
     const wrapper = mount(MainLayout, { global: globalOptions })
@@ -62,7 +62,6 @@ describe('Test 25 — Vistas por rol con iconos Lucide y transiciones', () => {
       'Inicio',
       'Tipos',
       'Bodegas',
-      'Mi empresa',
       'Facturas',
       'Estadísticas',
     ])

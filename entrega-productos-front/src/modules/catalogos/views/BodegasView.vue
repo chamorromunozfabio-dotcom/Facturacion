@@ -40,27 +40,30 @@ function bodegueroSeleccionado(id = form.value?.bodeguero_id) {
 const formFields = computed(() => {
   const idxRecibe = BODEGA_FIELDS.findIndex((f) => f.key === 'recibe_nombre')
   const generales = BODEGA_FIELDS.slice(0, idxRecibe)
-  const bodeguero = bodegueroSeleccionado()
-  // Si ya se eligió bodeguero, ocultamos los campos redundantes que ya vienen de él.
-  const recibe = BODEGA_FIELDS.slice(idxRecibe).filter((campo) => {
-    if (!bodeguero) return true
-    if (campo.key === 'recibe_nombre' || campo.key === 'recibe_cargo') return false
-    if (campo.key === 'recibe_documento' && bodeguero.numero_documento) return false
-    if (campo.key === 'recibe_telefono' && bodeguero.telefono) return false
-    return true
-  })
+  const opcionesBodeguero = [...bodegueroOptions.value]
+  const asignadoId = editing.value?.bodeguero_id ?? editing.value?.bodeguero?.id
+  if (
+    asignadoId != null &&
+    asignadoId !== '' &&
+    !opcionesBodeguero.some((opt) => String(opt.value) === String(asignadoId))
+  ) {
+    opcionesBodeguero.unshift({
+      value: String(asignadoId),
+      label: editing.value?.bodeguero_nombre || `Bodeguero #${asignadoId}`,
+    })
+  }
   const dueno = puedeElegirDueno.value
     ? [
         {
           key: 'bodeguero_id',
           label: 'Bodeguero encargado',
           type: 'select',
-          options: [{ value: '', label: 'Sin asignar' }, ...bodegueroOptions.value],
+          options: [{ value: '', label: 'Sin asignar' }, ...opcionesBodeguero],
           hint: 'Será el responsable de recibir en esta bodega.',
         },
       ]
     : []
-  return [...(esAdmin.value ? [campoEmpresa(empresaOpciones.value)] : []), ...generales, ...dueno, ...recibe]
+  return [...(esAdmin.value ? [campoEmpresa(empresaOpciones.value)] : []), ...generales, ...dueno]
 })
 
 const emptyForm = () => Object.fromEntries(formFields.value.map((field) => [field.key, '']))
@@ -68,7 +71,9 @@ const formFromRow = (row) =>
   Object.fromEntries(
     formFields.value.map((field) => [
       field.key,
-      field.key === 'bodeguero_id' ? String(row[field.key] ?? '') : row[field.key] ?? '',
+      field.key === 'bodeguero_id'
+        ? String(row[field.key] ?? row.bodeguero?.id ?? '')
+        : row[field.key] ?? '',
     ]),
   )
 
@@ -111,14 +116,20 @@ function cleanPayload(payload) {
     limpio.bodeguero_id = Number(payload.bodeguero_id)
     const bodeguero = bodegueroSeleccionado(payload.bodeguero_id)
     if (bodeguero) {
-      limpio.recibe_nombre = limpio.recibe_nombre || bodeguero.nombre
-      limpio.recibe_documento = limpio.recibe_documento || bodeguero.numero_documento
-      limpio.recibe_cargo = limpio.recibe_cargo || bodeguero.cargo || 'Bodeguero'
-      limpio.recibe_telefono = limpio.recibe_telefono || bodeguero.telefono
+      limpio.recibe_nombre = bodeguero.nombre
+      limpio.recibe_documento = bodeguero.numero_documento || limpio.telefono || '0000000'
+      limpio.recibe_cargo = bodeguero.cargo || 'Bodeguero'
+      limpio.recibe_telefono = bodeguero.telefono || limpio.telefono
     }
-  } else if (puedeElegirDueno.value && editing.value?.bodeguero_id != null) {
-    // Al dejar "Sin asignar" en una edición, quitamos el dueño actual.
-    limpio.bodeguero_id = null
+  } else {
+    if (puedeElegirDueno.value && editing.value?.bodeguero_id != null) {
+      // Al dejar "Sin asignar" en una edición, quitamos el dueño actual.
+      limpio.bodeguero_id = null
+    }
+    limpio.recibe_nombre = editing.value?.recibe_nombre || limpio.nombre || 'Por asignar'
+    limpio.recibe_documento = editing.value?.recibe_documento || limpio.telefono || '0000000'
+    limpio.recibe_cargo = editing.value?.recibe_cargo || 'Por asignar'
+    limpio.recibe_telefono = editing.value?.recibe_telefono || limpio.telefono
   }
   return limpio
 }
@@ -178,23 +189,6 @@ watch(
     }
   },
 )
-
-// Al elegir un bodeguero dueño, se autocompletan los datos de quien recibe.
-watch(
-  () => [modalOpen.value, form.value?.bodeguero_id],
-  ([abierto, nuevoId], [estabaAbierto, anteriorId]) => {
-    if (!abierto || !estabaAbierto || !nuevoId || String(nuevoId) === String(anteriorId)) return
-    const bodeguero = bodeguerosLista.value.find((u) => String(u.id) === String(nuevoId))
-    if (!bodeguero) return
-    form.value = {
-      ...form.value,
-      recibe_nombre: bodeguero.nombre || form.value.recibe_nombre,
-      recibe_documento: bodeguero.numero_documento || form.value.recibe_documento,
-      recibe_cargo: bodeguero.cargo || form.value.recibe_cargo || 'Bodeguero',
-      recibe_telefono: bodeguero.telefono || form.value.recibe_telefono,
-    }
-  },
-)
 </script>
 
 <template>
@@ -225,7 +219,6 @@ watch(
     v-else
     titulo="Bodegas"
     descripcion="Administra las bodegas y sus datos de contacto."
-    badge="Inventario"
     :alert="alert"
     :columns="columns"
     :rows="rows"

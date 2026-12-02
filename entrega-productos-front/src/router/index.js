@@ -63,7 +63,7 @@ router.beforeEach((to) => {
     }
   }
 
-  // Rutas exclusivas de un rol (por ejemplo, "Mi empresa" solo para `empresa`).
+  // Rutas exclusivas de un rol cuando `meta.roles` está definido.
   if (to.meta.roles && !to.meta.roles.includes(auth.role)) {
     return { name: 'inicio' }
   }

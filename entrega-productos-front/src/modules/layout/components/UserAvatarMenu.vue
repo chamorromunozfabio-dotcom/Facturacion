@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import * as vueRouter from 'vue-router'
-import { Building2, ChevronDown, LogOut, User } from '@lucide/vue'
+import { ChevronDown, LogOut, User } from '@lucide/vue'
 import { useAuthStore } from '../../auth/store/auth'
 
 const auth = useAuthStore()
@@ -21,7 +21,6 @@ const nombre = computed(() => auth.user?.nombre || auth.userName || 'Usuario')
 const correo = computed(() => auth.user?.correo || '')
 const rolEtiqueta = computed(() => ROLES_ETIQUETA[auth.role] || auth.role || 'Usuario')
 const empresaNombre = computed(() => auth.user?.empresa?.razon_social || auth.empresaNombre || '')
-const esEmpresa = computed(() => auth.role === 'empresa')
 
 const iniciales = computed(() => {
   const partes = String(nombre.value).trim().split(/\s+/).filter(Boolean)
@@ -106,18 +105,6 @@ onUnmounted(() => {
           <button type="button" role="menuitem" class="dropdown-item" data-test="menu-mi-perfil" @click="irA('/perfil')">
             <User :size="16" aria-hidden="true" />
             <span>Mi perfil</span>
-          </button>
-
-          <button
-            v-if="esEmpresa"
-            type="button"
-            role="menuitem"
-            class="dropdown-item"
-            data-test="menu-mi-empresa"
-            @click="irA('/mi-empresa')"
-          >
-            <Building2 :size="16" aria-hidden="true" />
-            <span>Mi empresa</span>
           </button>
 
           <hr class="dropdown-divider" />

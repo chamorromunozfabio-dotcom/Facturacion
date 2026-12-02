@@ -19,10 +19,6 @@ const completo = {
   telefono: '3001234567',
   correo: 'norte@entrega.com',
   empresa_id: 1,
-  recibe_nombre: 'Carlos Pérez',
-  recibe_documento: '1020304051',
-  recibe_cargo: 'Jefe de bodega',
-  recibe_telefono: '3109876544',
 }
 
 const claves = Object.keys(completo)
@@ -83,15 +79,15 @@ describe('Test 39 — Bodegas con todos los datos obligatorios', () => {
 
     await wrapper.find('form').trigger('submit')
 
-    expect(api.create).toHaveBeenCalledWith(completo)
+    expect(api.create).toHaveBeenCalledWith(expect.objectContaining(completo))
   })
 
-  it('valida el tipo de correo y corta el largo del cargo al escribir', async () => {
+  it('valida el tipo de correo y el largo de dirección al escribir', async () => {
     const wrapper = await abrir()
     await llenar(wrapper, {
       ...completo,
       correo: 'correo-invalido',
-      recibe_cargo: 'x'.repeat(101),
+      ciudad: 'x'.repeat(101),
     })
 
     await wrapper.find('form').trigger('submit')
@@ -100,8 +96,8 @@ describe('Test 39 — Bodegas con todos los datos obligatorios', () => {
       'Escribe un correo válido, como nombre@empresa.com.',
     )
     // Los 101 caracteres se cortaron a 100 al escribir: no queda error por largo.
-    expect(wrapper.find('[data-test="field-recibe_cargo"]').element.value).toHaveLength(100)
-    expect(wrapper.find('[data-test="error-recibe_cargo"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="field-ciudad"]').element.value).toHaveLength(100)
+    expect(wrapper.find('[data-test="error-ciudad"]').exists()).toBe(false)
   })
 
   it('no borra datos al editar: envía el campo con texto vacío para que el backend avise', async () => {

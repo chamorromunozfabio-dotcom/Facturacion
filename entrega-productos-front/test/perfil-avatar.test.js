@@ -17,29 +17,21 @@ const perfilApi = vi.hoisted(() => ({
   cambiarContrasena: vi.fn(),
 }))
 
-const empresasApi = vi.hoisted(() => ({
-  get: vi.fn(),
-  update: vi.fn(),
-  cambiarContrasena: vi.fn(),
-}))
-
 vi.mock('../src/modules/auth/api/perfil', () => perfilApi)
-vi.mock('../src/modules/empresas/api/empresas', () => ({ default: empresasApi }))
 
 import UserAvatarMenu from '../src/modules/layout/components/UserAvatarMenu.vue'
 import PerfilView from '../src/modules/auth/views/PerfilView.vue'
-import MiEmpresaView from '../src/modules/empresas/views/MiEmpresaView.vue'
 import { useAuthStore } from '../src/modules/auth/store/auth'
 import router from '../src/router'
 
-describe('UserAvatarMenu, PerfilView y protección de /mi-empresa', () => {
+describe('UserAvatarMenu y PerfilView (incluye datos de empresa en Mi perfil)', () => {
   beforeEach(() => {
     localStorage.clear()
     setActivePinia(createPinia())
     vi.clearAllMocks()
   })
 
-  it('UserAvatarMenu muestra Mi empresa únicamente cuando auth.role === "empresa"', async () => {
+  it('UserAvatarMenu muestra Mi perfil y el badge de empresa cuando aplica (sin Mi empresa)', async () => {
     for (const rol of ['admin', 'bodeguero', 'cliente']) {
       useAuthStore().saveSession('tok', { nombre: 'Usuario Prueba', correo: 'u@test.com', rol })
       const wrapper = mount(UserAvatarMenu)
@@ -60,7 +52,7 @@ describe('UserAvatarMenu, PerfilView y protección de /mi-empresa', () => {
     await empresaWrapper.find('[data-test="avatar-trigger"]').trigger('click')
 
     expect(empresaWrapper.find('[data-test="avatar-empresa-badge"]').text()).toBe('Andina S.A.S.')
-    expect(empresaWrapper.find('[data-test="menu-mi-empresa"]').exists()).toBe(true)
+    expect(empresaWrapper.find('[data-test="menu-mi-empresa"]').exists()).toBe(false)
 
     await empresaWrapper.find('[data-test="menu-mi-perfil"]').trigger('click')
     expect(pushMock).toHaveBeenCalledWith('/perfil')
@@ -115,28 +107,56 @@ describe('UserAvatarMenu, PerfilView y protección de /mi-empresa', () => {
     })
   })
 
-  it('la ruta /mi-empresa bloquea a otros roles y MiEmpresaView muestra NIT, estado y resumen', async () => {
-    useAuthStore().saveSession('tok', { nombre: 'Cliente', rol: 'cliente' })
-    await router.push('/mi-empresa')
-    expect(router.currentRoute.value.name).toBe('inicio')
+  it('PerfilView muestra y permite editar los datos de empresa para rol "empresa" sin ruta /mi-empresa', async () => {
+    expect(router.getRoutes().some((r) => r.path === '/mi-empresa' || r.name === 'mi-empresa')).toBe(false)
 
     const empresaData = {
       id: 1,
       razon_social: 'Distribuidora Andina S.A.S.',
       nit: '900123456-1',
+      representante: 'Ana Torres',
+      correo: 'empresa@entrega.com',
+      telefono: '3001234567',
+      direccion: 'Calle 10 # 20-30',
       estado: 'activa',
       total_bodegas: 2,
       total_bodegueros: 3,
     }
-    empresasApi.get.mockResolvedValue(empresaData)
+    perfilApi.actualizarPerfil.mockResolvedValue({
+      empresa: { ...empresaData, representante: 'Laura Gómez', telefono: '3101112233' },
+    })
+
     useAuthStore().saveSession('tok', {
       nombre: 'Empresa Demo',
+      correo: 'empresa@entrega.com',
       rol: 'empresa',
       empresa: empresaData,
     })
-    const wrapper = mount(MiEmpresaView)
+
+    const wrapper = mount(PerfilView)
     await flushPromises()
-    expect(wrapper.text()).toContain('Distribuidora Andina S.A.S.')
+
+    expect(wrapper.find('[data-test="perfil-datos"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="perfil-empresa"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="perfil-seguridad"]').exists()).toBe(true)
     expect(wrapper.text()).toContain('900123456-1')
+    expect(wrapper.text()).toContain('2 bodegas · 3 bodegueros')
+    expect(wrapper.find('[data-test="btn-guardar-empresa"]').attributes('disabled')).toBeDefined()
+
+    await wrapper.find('[data-test="empresa-representante"]').setValue('Laura Gómez')
+    await wrapper.find('[data-test="empresa-telefono"]').setValue('3101112233')
+    expect(wrapper.find('[data-test="btn-guardar-empresa"]').attributes('disabled')).toBeUndefined()
+
+    await wrapper.find('[data-test="perfil-empresa-form"]').trigger('submit')
+    await flushPromises()
+
+    expect(perfilApi.actualizarPerfil).toHaveBeenCalledWith({
+      razon_social: 'Distribuidora Andina S.A.S.',
+      representante: 'Laura Gómez',
+      correo: 'empresa@entrega.com',
+      telefono: '3101112233',
+      direccion: 'Calle 10 # 20-30',
+    })
+    expect(useAuthStore().user.empresa.representante).toBe('Laura Gómez')
   })
 })

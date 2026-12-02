@@ -38,6 +38,7 @@ const {
 } = useFacturaForm(props, emit)
 
 const empresaSeleccionada = ref('')
+const inicialSnapshot = ref('')
 
 function sincronizarEmpresa() {
   if (!props.empresas.length) {
@@ -49,8 +50,15 @@ function sincronizarEmpresa() {
 }
 
 watch(() => props.open, (abierto) => {
-  if (abierto) sincronizarEmpresa()
+  if (abierto) {
+    sincronizarEmpresa()
+    inicialSnapshot.value = props.modelValue?.id ? JSON.stringify(form) : ''
+  }
 }, { immediate: true })
+
+const sinCambios = computed(
+  () => Boolean(props.modelValue?.id) && JSON.stringify(form) === inicialSnapshot.value,
+)
 
 watch(empresaSeleccionada, (nueva) => {
   if (!props.empresas.length || !form.bodega_id) return
@@ -167,7 +175,7 @@ const moneda = (n) =>
           Completa los campos marcados para guardar.
         </small>
         <button data-test="cancel" type="button" class="btn" @click="emit('close')">Cancelar</button>
-        <button data-test="submit" type="submit" class="btn btn--primary" :disabled="loading || !formularioValido">
+        <button data-test="submit" type="submit" class="btn btn--primary" :disabled="loading || !formularioValido || sinCambios">
           {{ loading ? 'Guardando...' : submitLabel }}
         </button>
       </footer>

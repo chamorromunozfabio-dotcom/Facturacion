@@ -79,7 +79,6 @@ const modulos = computed(() =>
           guardan cuando confirmes.
         </p>
       </div>
-      <span class="hero__badge">Solo administrador</span>
     </header>
 
     <Transition name="alert">
@@ -192,17 +191,6 @@ h1 {
   color: #6b7280;
   font-size: 0.9rem;
   line-height: 1.5;
-}
-
-.hero__badge {
-  background: #fff;
-  border: 1px solid #ddd6fe;
-  color: #5b21b6;
-  border-radius: 999px;
-  padding: 6px 12px;
-  font-size: 0.78rem;
-  font-weight: 600;
-  white-space: nowrap;
 }
 
 .card {

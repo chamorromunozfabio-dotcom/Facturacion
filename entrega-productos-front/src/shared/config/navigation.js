@@ -23,7 +23,6 @@ export const menuItems = [
   { label: 'Bodegas', to: '/bodegas', icon: Warehouse, module: 'bodegas' },
   { label: 'Usuarios', to: '/usuarios', icon: Users, module: 'usuarios' },
   { label: 'Empresas', to: '/empresas', icon: Building2, module: 'empresas' },
-  { label: 'Mi empresa', to: '/mi-empresa', icon: Building2, module: 'mi_empresa', roles: ['empresa'] },
   { label: 'Permisos', to: '/permisos', icon: KeyRound, module: 'permisos' },
   { label: 'Roles', to: '/roles', icon: ShieldCheck, module: 'roles' },
   { label: 'Facturas', to: '/facturas', icon: ReceiptText, module: 'facturas' },
@@ -33,7 +32,7 @@ export const menuItems = [
 /**
  * Opciones del menú según los permisos reales de la sesión.
  * `permisos` viene de `/login` o `/me`; si no viene, se usa la matriz del rol.
- * Un item con `roles` solo aparece para esos roles (ej. "Mi empresa" → empresa).
+ * Un item con `roles` solo aparece para esos roles.
  */
 export function visibleMenuFor(role, permisos) {
   return menuItems.filter((item) => {

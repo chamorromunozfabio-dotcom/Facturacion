@@ -198,7 +198,6 @@ const {
   <CrudPage
     titulo="Usuarios"
     descripcion="Crea usuarios y asigna su rol de acceso."
-    badge="Accesos"
     :alert="alert"
     :columns="columns"
     :rows="rowsVisibles"

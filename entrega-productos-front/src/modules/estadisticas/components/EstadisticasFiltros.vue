@@ -4,7 +4,6 @@ import { Calendar } from '@lucide/vue'
 import BotonBase from '../../../shared/ui/BotonBase.vue'
 import CampoNative from '../../../shared/ui/CampoNative.vue'
 import LimpiarFiltrosBtn from '../../../shared/ui/LimpiarFiltrosBtn.vue'
-import { rangoPorDefecto, rangoPreset } from '../utils/estadisticas'
 
 const props = defineProps({
   rol: { type: String, required: true },
@@ -29,70 +28,25 @@ const emit = defineEmits([
   'update:bodegueroId',
   'update:tipoId',
   'update:estado',
-  'preset',
-  'preset-mes',
   'recargar',
   'limpiar',
 ])
 
-const presets = computed(() => {
-  if (props.rol === 'admin') {
-    return [
-      { id: '30', label: '30 días', dias: 29 },
-      { id: '90', label: 'Trimestre', dias: 89 },
-      { id: '365', label: 'Año', dias: 364 },
-    ]
-  }
-  if (props.rol === 'bodeguero') {
-    return [
-      { id: 'hoy', label: 'Hoy', dias: 0 },
-      { id: '7', label: 'Últimos 7 días', dias: 6 },
-      { id: 'mes', label: 'Este mes', mes: true },
-    ]
-  }
-  return [
-    { id: 'hoy', label: 'Hoy', dias: 0 },
-    { id: '7', label: '7 días', dias: 6 },
-    { id: '30', label: '30 días', dias: 29 },
-  ]
-})
-
-function esActivo(preset) {
-  const r = preset.mes ? rangoPorDefecto() : rangoPreset(preset.dias)
-  return props.desde === r.desde && props.hasta === r.hasta
-}
-
-function seleccionarPreset(preset) {
-  if (preset.mes) emit('preset-mes')
-  else emit('preset', preset.dias)
-}
-
 const abiertoRango = ref(false)
-const pasoRango = ref('desde')
 const rangoRef = ref(null)
 
 const textoRango = computed(() =>
-  props.desde && props.hasta ? `${props.desde} — ${props.hasta}` : 'Rango de fechas',
+  props.desde && props.hasta ? `${props.desde} — ${props.hasta}` : 'Fechas',
 )
 
-const valorPaso = computed(() => (pasoRango.value === 'desde' ? props.desde : props.hasta))
-
-function abrirRango() {
-  abiertoRango.value = !abiertoRango.value
-  if (abiertoRango.value) pasoRango.value = 'desde'
+function onDesdeChange(valor) {
+  emit('update:desde', valor)
+  if (valor && props.hasta && valor > props.hasta) emit('update:hasta', valor)
 }
 
-function seleccionarFechaPaso(valor) {
-  if (!valor) return
-  if (pasoRango.value === 'desde') {
-    emit('update:desde', valor)
-    if (props.hasta && valor > props.hasta) emit('update:hasta', valor)
-    pasoRango.value = 'hasta'
-  } else {
-    emit('update:hasta', valor)
-    abiertoRango.value = false
-    pasoRango.value = 'desde'
-  }
+function onHastaChange(valor) {
+  emit('update:hasta', valor)
+  if (valor && props.desde && valor < props.desde) emit('update:desde', valor)
 }
 
 function cerrarSiFuera(evento) {
@@ -117,70 +71,48 @@ onUnmounted(() => {
 
 <template>
   <div class="filtros-bloque">
-    <div class="presets" role="group" aria-label="Rangos rápidos">
-      <button
-        v-for="preset in presets"
-        :key="preset.id"
-        type="button"
-        class="pill"
-        :class="{ 'pill--active': esActivo(preset) }"
-        :data-test="`preset-${preset.id}`"
-        @click="seleccionarPreset(preset)"
-      >
-        {{ preset.label }}
-      </button>
-    </div>
-
     <div class="filtros">
-      <template v-if="rol !== 'bodeguero'">
-        <div ref="rangoRef" class="rango-campo" data-test="rango-fechas">
-          <span class="rango-campo__label">Rango de fechas</span>
-          <div class="rango-input-wrap">
-            <Calendar :size="16" class="rango-icon" aria-hidden="true" />
-            <input
-              type="text"
-              readonly
-              class="rango-input"
-              data-test="rango-fechas-input"
-              :value="textoRango"
-              placeholder="Rango de fechas"
-              aria-label="Rango de fechas"
-              @click="abrirRango"
-            />
-          </div>
-          <div v-show="abiertoRango" class="rango-popover" data-test="rango-popover">
-            <div class="rango-pasos">
-              <button
-                type="button"
-                class="paso-btn"
-                :class="{ 'paso-btn--activo': pasoRango === 'desde' }"
-                @click="pasoRango = 'desde'"
-              >
-                1. Desde
-              </button>
-              <button
-                type="button"
-                class="paso-btn"
-                :class="{ 'paso-btn--activo': pasoRango === 'hasta' }"
-                @click="pasoRango = 'hasta'"
-              >
-                2. Hasta
-              </button>
-            </div>
-            <label class="rango-unica-fecha">
-              {{ pasoRango === 'desde' ? 'Elige la fecha inicial (Desde)' : 'Ahora elige la fecha final (Hasta)' }}
-              <CampoNative
-                :model-value="valorPaso"
-                :data-test="pasoRango"
-                type="date"
-                :min="pasoRango === 'hasta' ? desde : undefined"
-                :aria-label="pasoRango === 'desde' ? 'Fecha desde' : 'Fecha hasta'"
-                @update:model-value="seleccionarFechaPaso"
-              />
-            </label>
-          </div>
+      <div ref="rangoRef" class="rango-campo" data-test="rango-fechas">
+        <span class="rango-campo__label">Fechas</span>
+        <div class="rango-input-wrap">
+          <Calendar :size="15" class="rango-icon" aria-hidden="true" />
+          <input
+            type="text"
+            readonly
+            class="rango-input"
+            data-test="rango-fechas-input"
+            :value="textoRango"
+            placeholder="Fechas"
+            aria-label="Rango de fechas"
+            @click="abiertoRango = !abiertoRango"
+          />
         </div>
-      </template>
+        <div v-show="abiertoRango" class="rango-popover" data-test="rango-popover">
+          <label>
+            Desde
+            <CampoNative
+              :model-value="desde"
+              data-test="filtro-desde"
+              type="date"
+              :max="hasta || undefined"
+              aria-label="Fecha desde"
+              @update:model-value="onDesdeChange"
+            />
+          </label>
+          <label>
+            Hasta
+            <CampoNative
+              :model-value="hasta"
+              data-test="filtro-hasta"
+              type="date"
+              :min="desde || undefined"
+              aria-label="Fecha hasta"
+              @update:model-value="onHastaChange"
+            />
+          </label>
+          <button type="button" class="rango-listo" @click="abiertoRango = false">Listo</button>
+        </div>
+      </div>
 
       <label v-if="filtrosDisponibles.empresas?.length" data-test="filtro-empresa-wrap">
         {{ rol === 'cliente' ? 'Empresa proveedora' : 'Empresa' }}
@@ -278,26 +210,6 @@ onUnmounted(() => {
   gap: 10px;
   margin-bottom: 18px;
 }
-.presets {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.pill {
-  border: 1px solid #d1d5db;
-  background: #fff;
-  color: #374151;
-  border-radius: 999px;
-  padding: 6px 14px;
-  font-size: 0.85rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-.pill--active {
-  background: var(--accent, #2563eb);
-  border-color: var(--accent, #2563eb);
-  color: #fff;
-}
 .filtros {
   display: flex;
   flex-wrap: wrap;
@@ -335,18 +247,19 @@ select {
 }
 .rango-icon {
   position: absolute;
-  left: 10px;
+  left: 9px;
   color: #6b7280;
   pointer-events: none;
 }
 .rango-input {
   border: 1px solid #d1d5db;
   border-radius: 8px;
-  padding: 8px 12px 8px 32px;
+  padding: 7px 10px 7px 28px;
   background: #fff;
   color: #1f2937;
   cursor: pointer;
-  min-width: 225px;
+  width: 205px;
+  font-size: 0.84rem;
   font-variant-numeric: tabular-nums;
 }
 .rango-popover {
@@ -354,7 +267,7 @@ select {
   top: calc(100% + 6px);
   left: 0;
   z-index: 30;
-  min-width: 240px;
+  min-width: 220px;
   background: #fff;
   border: 1px solid #e5e7eb;
   border-radius: 10px;
@@ -364,34 +277,23 @@ select {
   flex-direction: column;
   gap: 10px;
 }
-.rango-pasos {
-  display: flex;
-  gap: 6px;
-}
-.paso-btn {
-  flex: 1;
-  border: 1px solid #e5e7eb !important;
-  background: #f9fafb !important;
-  color: #4b5563 !important;
-  border-radius: 6px !important;
-  padding: 5px 8px !important;
-  font-size: 0.78rem !important;
-}
-.paso-btn--activo {
-  border-color: var(--accent, #2563eb) !important;
-  background: #eff6ff !important;
-  color: var(--accent, #2563eb) !important;
-}
-.rango-unica-fecha {
-  font-size: 0.8rem;
-  color: #374151;
-}
 .rango-popover :deep(input) {
   border: 1px solid #d1d5db;
   border-radius: 8px;
   padding: 7px 10px;
   background: #fff;
   color: #1f2937;
+}
+.rango-listo {
+  align-self: flex-end;
+  border: 1px solid #d1d5db;
+  background: #f9fafb;
+  color: #374151;
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
 }
 .btn-actualizar {
   background: var(--accent, #2563eb);

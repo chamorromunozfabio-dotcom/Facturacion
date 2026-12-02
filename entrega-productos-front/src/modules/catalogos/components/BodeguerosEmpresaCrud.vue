@@ -137,7 +137,6 @@ async function confirmarEliminar() {
   <CrudPage
     titulo="Mis bodegueros"
     descripcion="Crea, edita o elimina los bodegueros de tu empresa para asignarlos a tus bodegas."
-    badge="Equipo"
     :alert="alert"
     :columns="columns"
     :rows="rows"

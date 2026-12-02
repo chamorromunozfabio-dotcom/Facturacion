@@ -33,6 +33,7 @@ defineProps({
   canDeleteRow: { type: Function, default: () => true },
   /** Filtra por fila el botón de editar (por ejemplo, proteger al admin). */
   canEditRow: { type: Function, default: () => true },
+  hasExtraChanges: { type: Boolean, default: false },
 
   modalOpen: { type: Boolean, default: false },
   editing: { type: Object, default: null },
@@ -134,6 +135,7 @@ const tableSlots = computed(() =>
       :can-delete="canDelete"
       :can-toggle-row="canToggleRow"
       :can-delete-row="canDeleteRow"
+      :has-extra-changes="hasExtraChanges"
       @update:model-value="emit('update:model-value', $event)"
       @submit="emit('submit', $event)"
       @close="emit('close-modal')"

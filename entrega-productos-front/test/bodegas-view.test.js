@@ -76,10 +76,6 @@ describe('Test 14 — BodegasView (CRUD con componentes)', () => {
     telefono: '3001234567',
     correo: 'norte@entrega.com',
     empresa_id: 1,
-    recibe_nombre: 'Carlos Pérez',
-    recibe_documento: '1020304051',
-    recibe_cargo: 'Jefe de bodega',
-    recibe_telefono: '3109876544',
   }
 
   async function llenarTodo(wrapper, valores = completa) {
@@ -97,7 +93,7 @@ describe('Test 14 — BodegasView (CRUD con componentes)', () => {
     await wrapper.find('form').trigger('submit')
     await flushPromises()
 
-    expect(api.create).toHaveBeenCalledWith(completa)
+    expect(api.create).toHaveBeenCalledWith(expect.objectContaining(completa))
     expect(wrapper.text()).toContain('Bodega creada.')
   })
 

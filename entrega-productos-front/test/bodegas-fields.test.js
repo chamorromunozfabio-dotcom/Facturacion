@@ -43,10 +43,6 @@ const datos = {
   telefono: '3001234567',
   correo: 'norte@entrega.com',
   empresa_id: 1,
-  recibe_nombre: 'Carlos Pérez',
-  recibe_documento: '1020304051',
-  recibe_cargo: 'Jefe de bodega',
-  recibe_telefono: '3109876544',
 }
 
 async function llenar(wrapper, valores = datos) {
@@ -93,12 +89,18 @@ describe('Test 18 — Campos nuevos de Bodega', () => {
       'departamento',
       'telefono',
       'correo',
+      'bodeguero_id',
+    ]) {
+      expect(wrapper.find(`[data-test="field-${key}"]`).exists()).toBe(true)
+    }
+
+    for (const hiddenKey of [
       'recibe_nombre',
       'recibe_documento',
       'recibe_cargo',
       'recibe_telefono',
     ]) {
-      expect(wrapper.find(`[data-test="field-${key}"]`).exists()).toBe(true)
+      expect(wrapper.find(`[data-test="field-${hiddenKey}"]`).exists()).toBe(false)
     }
   })
 
@@ -129,35 +131,22 @@ describe('Test 18 — Campos nuevos de Bodega', () => {
     )
   })
 
-  it('corta el documento de quien recibe a 30 caracteres al escribir', async () => {
+  it('oculta los campos recibe_* en el modal y los rellena al enviar', async () => {
     const wrapper = mount(BodegasView)
     await flushPromises()
     await wrapper.find('[data-test="create"]').trigger('click')
 
-    await llenar(wrapper, {
-      ...datos,
-      recibe_documento: '1234567890123456789012345678901',
-    })
-
-    expect(wrapper.find('[data-test="field-recibe_documento"]').element.value).toHaveLength(30)
-
-    await wrapper.find('form').trigger('submit')
-    await flushPromises()
-
-    expect(api.create).toHaveBeenCalledWith(
-      expect.objectContaining({ recibe_documento: '123456789012345678901234567890' }),
-    )
-  })
-
-  it('envía los datos obligatorios', async () => {
-    const wrapper = mount(BodegasView)
-    await flushPromises()
-    await wrapper.find('[data-test="create"]').trigger('click')
-
+    expect(wrapper.find('[data-test="field-recibe_documento"]').exists()).toBe(false)
     await llenar(wrapper)
     await wrapper.find('form').trigger('submit')
     await flushPromises()
 
-    expect(api.create).toHaveBeenCalledWith(datos)
+    expect(api.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        ...datos,
+        recibe_nombre: 'Bodega Norte',
+        recibe_telefono: '3001234567',
+      }),
+    )
   })
 })

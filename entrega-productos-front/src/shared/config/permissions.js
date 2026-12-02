@@ -18,7 +18,6 @@ const RULES = {
     permisos: ['view', 'create', 'edit', 'delete'],
     // Módulo exclusivo del admin. No entra al catálogo de permisos asignables.
     empresas: ['view'],
-    mi_empresa: [],
     facturas: ['view', 'create', 'edit', 'delete', 'entregar', 'recibir', 'pdf'],
     estadisticas: ['view'],
   },
@@ -30,7 +29,6 @@ const RULES = {
     roles: [],
     permisos: [],
     empresas: [],
-    mi_empresa: ['view', 'edit'],
     facturas: ['view', 'create', 'edit', 'delete', 'entregar', 'recibir', 'pdf'],
     estadisticas: ['view'],
   },
@@ -65,7 +63,6 @@ export const MODULOS_PERMISO = [
   { clave: 'roles', etiqueta: 'Roles' },
   { clave: 'permisos', etiqueta: 'Permisos' },
   { clave: 'estadisticas', etiqueta: 'Estadísticas' },
-  { clave: 'mi_empresa', etiqueta: 'Mi empresa' },
 ]
 
 const ETIQUETAS_ACCION = {

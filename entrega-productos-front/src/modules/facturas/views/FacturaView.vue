@@ -98,7 +98,6 @@ const {
         <h1>Facturas</h1>
         <p>{{ descripcion }}</p>
       </div>
-      <span class="badge">Documentos</span>
     </header>
 
     <div class="alert-flotante" data-test="alert-flotante">

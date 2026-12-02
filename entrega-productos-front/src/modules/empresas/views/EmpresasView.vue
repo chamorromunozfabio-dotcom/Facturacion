@@ -132,7 +132,6 @@ function fecha(value) {
         <h1>Empresas</h1>
         <p>Aprueba, rechaza o suspende las empresas que se registran en la plataforma.</p>
       </div>
-      <span class="badge">Administración</span>
     </header>
 
     <AlertMessage
@@ -221,6 +220,7 @@ function fecha(value) {
       title="Editar empresa"
       :fields="EMPRESA_FIELDS"
       :model-value="editForm"
+      :editing="editEmpresa"
       submit-label="Guardar cambios"
       :loading="editSaving"
       @update:model-value="editForm = $event"

@@ -348,7 +348,7 @@ describe('Test 59 — Estadísticas personalizadas por rol', () => {
     expect(wrapperBodeguero.find('[data-test="filtro-empresa-wrap"]').exists()).toBe(false)
     expect(wrapperBodeguero.find('[data-test="filtro-bodega-wrap"]').exists()).toBe(false)
     expect(wrapperBodeguero.find('[data-test="filtro-tipo-wrap"]').exists()).toBe(true)
-    expect(wrapperBodeguero.find('[data-test="preset-hoy"]').exists()).toBe(true)
+    expect(wrapperBodeguero.find('[data-test="rango-fechas"]').exists()).toBe(true)
     wrapperBodeguero.unmount()
 
     localStorage.setItem('user', JSON.stringify({ rol: 'empresa' }))
