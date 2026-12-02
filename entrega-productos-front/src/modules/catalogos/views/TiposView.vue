@@ -1,5 +1,6 @@
 <script setup>
 import CrudPage from '../../../shared/ui/CrudPage.vue'
+import LimpiarFiltrosBtn from '../../../shared/ui/LimpiarFiltrosBtn.vue'
 import StatusBadge from '../../../shared/ui/StatusBadge.vue'
 import { computed, ref, watch } from 'vue'
 import { useAuthStore } from '../../auth/store/auth'
@@ -9,10 +10,18 @@ import { useCrud } from '../composables/useCrud'
 import EmpresaSelect from '../../empresas/components/EmpresaSelect.vue'
 import { empresaParams, nombreEmpresaDe, useEmpresaFiltro } from '../../empresas/composables/useEmpresaFiltro'
 
-// Admin y empresa pueden elegir bodega; el bodeguero queda atado a la suya.
+// Admin, empresa y roles personalizados pueden elegir bodega; el bodeguero
+// queda atado a la suya (el backend filtra por token y acá se auto-selecciona).
+// Los roles personalizados sin empresa ven todo, como el admin: por eso el
+// selector les ofrece "Todas las bodegas" y no se les auto-asigna ninguna.
 const auth = useAuthStore()
 const { esAdmin, empresaId, empresaOpciones } = useEmpresaFiltro()
-const puedeElegirBodega = computed(() => esAdmin.value || auth.role === 'empresa')
+const rolPersonalizado = computed(() =>
+  Boolean(auth.role && !['admin', 'empresa', 'bodeguero', 'cliente'].includes(auth.role)),
+)
+const puedeElegirBodega = computed(
+  () => esAdmin.value || auth.role === 'empresa' || rolPersonalizado.value,
+)
 const bodegas = ref([])
 const bodegasModal = ref([])
 const bodegaId = ref('')
@@ -134,9 +143,10 @@ const {
   emptyForm: () => ({
     nombre: '',
     empresa_id: esAdmin.value ? empresaId.value || '' : '',
-    bodega_id:
-      bodegaId.value ||
-      (esAdmin.value && empresaOpciones.value.length ? '' : bodegas.value[0]?.id || ''),
+    bodega_id: rolPersonalizado.value
+      ? ''
+      : bodegaId.value ||
+        (esAdmin.value && empresaOpciones.value.length ? '' : bodegas.value[0]?.id || ''),
   }),
   formFromRow: (row) => ({
     nombre: row.nombre ?? '',
@@ -287,6 +297,7 @@ function empresaDeTipo(row) {
           </option>
         </select>
       </label>
+      <LimpiarFiltrosBtn :visible="Boolean(empresaId || bodegaId || q)" @click="empresaId = ''; bodegaId = ''; q = ''" />
     </template>
   </CrudPage>
 </template>

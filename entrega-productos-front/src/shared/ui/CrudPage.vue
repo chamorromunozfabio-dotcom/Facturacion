@@ -29,6 +29,10 @@ defineProps({
   canDelete: { type: Boolean, default: true },
   canToggleEstado: { type: Boolean, default: false },
   canToggleRow: { type: Function, default: () => true },
+  /** Filtra por fila el botón de eliminar dentro del modal de edición. */
+  canDeleteRow: { type: Function, default: () => true },
+  /** Filtra por fila el botón de editar (por ejemplo, proteger al admin). */
+  canEditRow: { type: Function, default: () => true },
 
   modalOpen: { type: Boolean, default: false },
   editing: { type: Object, default: null },
@@ -105,8 +109,7 @@ const tableSlots = computed(() =>
       :can-create="canCreate"
       :can-edit="canEdit"
       :can-delete="canDelete"
-      :can-toggle-estado="canToggleEstado"
-      :can-toggle-row="canToggleRow"
+      :can-edit-row="canEditRow"
       @update:q="emit('update:q', $event)"
       @update:page="emit('update:page', $event)"
       @create="emit('create')"
@@ -126,9 +129,16 @@ const tableSlots = computed(() =>
       :model-value="form"
       :submit-label="editing ? editarSubmitLabel : crearSubmitLabel"
       :loading="saving"
+      :editing="editing"
+      :can-toggle-estado="canToggleEstado"
+      :can-delete="canDelete"
+      :can-toggle-row="canToggleRow"
+      :can-delete-row="canDeleteRow"
       @update:model-value="emit('update:model-value', $event)"
       @submit="emit('submit', $event)"
       @close="emit('close-modal')"
+      @toggle-estado="emit('toggle-estado', $event)"
+      @delete="emit('delete', $event)"
     >
       <template v-if="slots['form-extra']" #extra="slotProps">
         <slot name="form-extra" v-bind="slotProps" />

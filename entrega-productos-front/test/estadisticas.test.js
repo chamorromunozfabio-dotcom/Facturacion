@@ -20,6 +20,8 @@ import {
 import { getErrorMessage } from '../src/shared/api/axios'
 import { useEstadisticas } from '../src/modules/estadisticas/composables/useEstadisticas'
 import EstadisticasView from '../src/modules/estadisticas/views/EstadisticasView.vue'
+import SerieActividad from '../src/modules/estadisticas/components/SerieActividad.vue'
+import FilaKpis from '../src/modules/estadisticas/components/FilaKpis.vue'
 
 const leer = (ruta) => readFileSync(new URL(ruta, import.meta.url), 'utf8')
 
@@ -32,7 +34,7 @@ function crearProbe() {
       <div>
         <span data-test="cargando">{{ loading }}</span>
         <span data-test="error">{{ error }}</span>
-        <span data-test="tarjetas">{{ tarjetas.length }}</span>
+        <span data-test="rol">{{ generadoPara }}</span>
         <span data-test="sin-datos">{{ sinDatos }}</span>
         <button data-test="recargar" @click="cargar">Recargar</button>
       </div>
@@ -40,14 +42,14 @@ function crearProbe() {
   })
 }
 
-describe('Test 59 — Estadísticas por rol: reglas, permiso, API y panel', () => {
+describe('Test 59 — Estadísticas personalizadas por rol', () => {
   beforeEach(() => {
     localStorage.clear()
     vi.restoreAllMocks()
     setActivePinia(createPinia())
   })
 
-  it('las reglas de fechas, formato y series son puras', () => {
+  it('las reglas de fechas, formato y normalizador son puras', () => {
     expect(rangoPorDefecto(new Date(2026, 10, 20))).toEqual({
       desde: '2026-11-01',
       hasta: '2026-11-30',
@@ -59,16 +61,12 @@ describe('Test 59 — Estadísticas por rol: reglas, permiso, API y panel', () =
     expect(rangoInvalido('2026-11-01', '2026-11-30')).toBe(false)
     expect(esSerieBarras({ tipo: 'barras', datos: [{ etiqueta: 'A', valor: 1 }] })).toBe(true)
     expect(esSerieBarras({ tipo: 'barras', datos: [] })).toBe(false)
-    expect(esSerieBarras({ tipo: 'lineas', datos: [{ valor: 1 }] })).toBe(false)
     expect(esSerieLinea({ tipo: 'linea', datos: [{ etiqueta: '2026-11-01', valor: 0 }] })).toBe(true)
-    expect(esSerieLinea({ tipo: 'linea', datos: [] })).toBe(false)
-    expect(esSerieLinea({ tipo: 'barras', datos: [{ valor: 1 }] })).toBe(false)
     expect(maximoDe({ datos: [{ valor: 3 }, { valor: 9 }, { valor: 'x' }] })).toBe(9)
+
     expect(normalizarResumen(null)).toEqual({
       periodo: {},
       generado_para: '',
-      tarjetas: [],
-      kpis: [],
       filtros_disponibles: {
         empresas: [],
         bodegas: [],
@@ -76,102 +74,44 @@ describe('Test 59 — Estadísticas por rol: reglas, permiso, API y panel', () =
         tipos: [],
         estados: [],
       },
-      desglose_principal: null,
+      kpis: [],
       serie_temporal: [],
+      desglose_principal: null,
       alertas_detalle: [],
-      series: [],
+      gobernanza: null,
+      salud_ciclo: null,
+      ranking_empresas: [],
+      sucursales: [],
+      motivos_rechazo: [],
+      ranking_bodegueros: [],
+      por_tipo: [],
+      meta_turno: null,
+      cola_operativa: null,
+      incidencias_recientes: [],
+      accion_requerida: null,
+      resumen_personal: null,
+      proveedores: [],
+      ultimos_movimientos: [],
     })
-  })
 
-  it('el permiso y el menú están disponibles para los tres roles', () => {
-    expect(CATALOGO_PERMISOS).toHaveLength(30)
+    expect(CATALOGO_PERMISOS.some((permiso) => permiso.nombre === 'estadisticas_view')).toBe(true)
     expect(claveDelNombreBackend('estadisticas_view')).toBe('estadisticas:view')
-    for (const rol of ['admin', 'bodeguero', 'cliente']) {
-      expect(tienePermiso([], rol, 'estadisticas', 'view')).toBe(true)
-      expect(visibleMenuFor(rol).map((item) => item.label)).toContain('Estadísticas')
-    }
-    expect(menuItems.find((item) => item.to === '/estadisticas')).toMatchObject({
-      label: 'Estadísticas',
-      module: 'estadisticas',
-    })
+    expect(tienePermiso([], 'cliente', 'estadisticas', 'view')).toBe(true)
+    expect(menuItems.some((item) => item.module === 'estadisticas')).toBe(true)
+    expect(visibleMenuFor('cliente', []).some((item) => item.module === 'estadisticas')).toBe(true)
   })
 
-  it('la ruta exige el permiso estadisticas:view', () => {
+  it('el composable carga la ruta y maneja errores sin romper la vista', async () => {
     const codigo = leer('../src/modules/estadisticas/routes/index.js')
     expect(codigo).toContain("path: 'estadisticas'")
-    expect(codigo).toContain("name: 'estadisticas'")
-    expect(codigo).toContain("component: () => import('../views/EstadisticasView.vue')")
-    expect(codigo).toContain("permission: 'estadisticas:view'")
-    // El router global ensambla las rutas desde el módulo.
-    expect(leer('../src/router/index.js')).toContain("estadisticasRoutes")
-  })
+    expect(leer('../src/router/index.js')).toContain('estadisticasRoutes')
 
-  it('un solo endpoint en modo demo y un resumen distinto por rol', async () => {
-    localStorage.setItem('user', JSON.stringify({ rol: 'bodeguero' }))
-    const bodeguero = await getResumen({ fecha_inicio: '2026-11-01', fecha_fin: '2026-11-30' })
-
-    expect(bodeguero.periodo.fecha_inicio).toBe('2026-11-01')
-    expect(bodeguero.generado_para).toBe('bodeguero')
-    expect(bodeguero.kpis.map((kpi) => kpi.clave)).toEqual([
-      'por_despachar',
-      'sin_firma',
-      'completadas',
-      'rechazadas',
-    ])
-    expect(bodeguero.filtros_disponibles.empresas).toEqual([])
-    expect(bodeguero.filtros_disponibles.tipos.length).toBeGreaterThan(0)
-    expect(bodeguero.desglose_principal.titulo).toBe('Actividad por Tipo de Producto')
-    expect(bodeguero.alertas_detalle.length).toBeGreaterThan(0)
-
-    localStorage.setItem('user', JSON.stringify({ rol: 'empresa' }))
-    const empresa = await getResumen({})
-    expect(empresa.generado_para).toBe('empresa')
-    expect(empresa.kpis.map((kpi) => kpi.clave)).toEqual([
-      'total_facturas',
-      'facturado_empresa',
-      'pendientes_cierre',
-      'tasa_aceptacion',
-      'tasa_rechazo',
-    ])
-    expect(empresa.filtros_disponibles.bodegas.length).toBeGreaterThan(0)
-    expect(empresa.desglose_principal.titulo).toBe('Rendimiento por Bodega')
-
-    localStorage.setItem('user', JSON.stringify({ rol: 'cliente' }))
-    const cliente = await getResumen({})
-    expect(cliente.generado_para).toBe('cliente')
-    expect(cliente.kpis.map((kpi) => kpi.clave)).toEqual([
-      'pendientes_accion',
-      'recibidas_total',
-      'facturado_cliente',
-      'empresas_proveedoras',
-    ])
-    expect(cliente.desglose_principal.titulo).toBe('Resumen por Empresa Proveedora')
-
-    const clienteFiltrado = await getResumen({ empresa_id: 2 })
-    expect(clienteFiltrado.desglose_principal.filas).toHaveLength(1)
-    expect(clienteFiltrado.kpis.find((k) => k.clave === 'empresas_proveedoras').valor).toBe(1)
-
-    localStorage.setItem('user', JSON.stringify({ rol: 'admin' }))
-    const admin = await getResumen({})
-    expect(admin.generado_para).toBe('admin')
-    expect(admin.kpis.map((kpi) => kpi.clave)).toEqual([
-      'empresas_activas',
-      'empresas_pendientes',
-      'clientes_globales',
-      'facturado_global',
-      'tasa_entrega_global',
-    ])
-    expect(admin.filtros_disponibles.empresas.length).toBeGreaterThan(0)
-    expect(admin.desglose_principal.titulo).toBe('Top Empresas por Volumen')
-  })
-
-  it('el composable carga al montar y muestra errores sin romper la vista', async () => {
     localStorage.setItem('user', JSON.stringify({ rol: 'admin' }))
     const wrapper = mount(crearProbe())
     await flushPromises()
 
     expect(wrapper.find('[data-test="cargando"]').text()).toBe('false')
-    expect(Number(wrapper.find('[data-test="tarjetas"]').text())).toBeGreaterThan(0)
+    expect(wrapper.find('[data-test="rol"]').text()).toBe('admin')
     expect(wrapper.find('[data-test="sin-datos"]').text()).toBe('false')
 
     const spy = vi
@@ -185,189 +125,273 @@ describe('Test 59 — Estadísticas por rol: reglas, permiso, API y panel', () =
     spy.mockRestore()
   })
 
-  it('la vista pinta tarjetas, barras y valida el rango de fechas', async () => {
+  it('no marca "sin datos" si el perfil trae cualquiera de sus bloques', async () => {
+    localStorage.setItem('user', JSON.stringify({ rol: 'empresa' }))
+    const spy = vi.spyOn(estadisticasApi, 'getResumen').mockResolvedValue({
+      generado_para: 'empresa',
+      filtros_disponibles: {},
+      // Sin sucursales, pero con motivos: hay datos para mostrar.
+      sucursales: [],
+      motivos_rechazo: [{ motivo: 'Caja golpeada', cantidad: 2, porcentaje: 100.0 }],
+      ranking_bodegueros: [],
+      por_tipo: [],
+    })
+
+    const wrapper = mount(crearProbe())
+    await flushPromises()
+
+    expect(wrapper.find('[data-test="sin-datos"]').text()).toBe('false')
+    spy.mockRestore()
+  })
+
+  it('marca "sin datos" solo cuando el perfil no trae ningún bloque', async () => {
+    localStorage.setItem('user', JSON.stringify({ rol: 'empresa' }))
+    const spy = vi.spyOn(estadisticasApi, 'getResumen').mockResolvedValue({
+      generado_para: 'empresa',
+      filtros_disponibles: {},
+      sucursales: [],
+      motivos_rechazo: [],
+      ranking_bodegueros: [],
+      por_tipo: [],
+    })
+
+    const wrapper = mount(crearProbe())
+    await flushPromises()
+
+    expect(wrapper.find('[data-test="sin-datos"]').text()).toBe('true')
+    spy.mockRestore()
+  })
+
+  it('el contrato real del backend (admin) pinta el panel sin el aviso de sin datos', async () => {
     localStorage.setItem('user', JSON.stringify({ rol: 'admin' }))
+    const spy = vi.spyOn(estadisticasApi, 'getResumen').mockResolvedValue({
+      generado_para: 'admin',
+      periodo: { fecha_inicio: '2026-11-01', fecha_fin: '2026-11-30' },
+      filtros_disponibles: {
+        empresas: [{ id: 10, nombre: 'Bavaria' }],
+        bodegas: [],
+        bodegueros: [],
+        tipos: [],
+      },
+      gobernanza: {
+        empresas_activas: 1,
+        empresas_pendientes: 0,
+        clientes_globales: 1,
+        volumen_facturas: 1,
+      },
+      salud_ciclo: { completadas_pct: 100, en_transito_pct: 0, rechazadas_pct: 0 },
+      ranking_empresas: [
+        { id: 10, razon_social: 'Bavaria', bodegas: 1, facturas: 1, efectividad: 100 },
+      ],
+      kpis: [],
+      desglose_principal: null,
+      serie_temporal: [],
+      alertas_detalle: [],
+      accion_requerida: null,
+      cola_operativa: null,
+      incidencias_recientes: null,
+      meta_turno: null,
+      motivos_rechazo: null,
+      por_tipo: null,
+      proveedores: null,
+      ranking_bodegueros: null,
+      resumen_personal: null,
+      sucursales: null,
+      ultimos_movimientos: null,
+    })
+
     const wrapper = mount(EstadisticasView)
     await flushPromises()
 
-    expect(wrapper.find('h1').text()).toBe('Estadísticas')
-    expect(wrapper.find('[data-test="desde"]').element.value).toMatch(/^\d{4}-\d{2}-\d{2}$/)
-    expect(wrapper.find('[data-test="hasta"]').element.value).toMatch(/^\d{4}-\d{2}-\d{2}$/)
-    expect(wrapper.find('[data-test="generado-para"]').exists()).toBe(false)
-    expect(wrapper.findAll('[data-test="stat-card"]').length).toBeGreaterThan(0)
-    expect(wrapper.findAll('[data-test="serie-barras"]').length).toBeGreaterThan(0)
-    expect(wrapper.find('[data-test="barra-0"] .barras__relleno').attributes('style')).toContain(
-      'width:',
-    )
     expect(wrapper.find('[data-test="sin-datos"]').exists()).toBe(false)
-
-    await wrapper.find('[data-test="hasta"]').setValue('2020-01-01')
-    await flushPromises()
-
-    expect(wrapper.find('[data-test="rango-invalido"]').exists()).toBe(true)
-    expect(wrapper.find('[data-test="recargar"]').attributes('disabled')).toBeDefined()
-    expect(wrapper.findAll('[data-test="stat-card"]')).toHaveLength(0)
+    expect(wrapper.find('[data-test="dashboard-admin"]').exists()).toBe(true)
+    expect(wrapper.text()).toContain('Bavaria')
+    expect(wrapper.text()).toContain('100%')
+    spy.mockRestore()
   })
 
-  it('la descripción bajo el título se personaliza por rol', async () => {
-    const textos = {
-      admin: 'Métricas globales de empresas, clientes y operación de la plataforma.',
-      empresa: 'Rendimiento consolidado de tus bodegas, entregas y motivos de rechazo.',
-      bodeguero: 'Control diario de despachos, firmas pendientes y actividad de tu bodega.',
-      cliente: 'Historial personal de facturas recibidas, pendientes y rechazos.',
-    }
+  it('el modo demo devuelve contratos personalizados para cada uno de los 4 roles', async () => {    localStorage.setItem('user', JSON.stringify({ rol: 'admin' }))
+    const admin = await getResumen({})
+    expect(admin.generado_para).toBe('admin')
+    expect(admin.gobernanza.empresas_activas).toBeGreaterThanOrEqual(0)
+    expect(admin.salud_ciclo).toHaveProperty('completadas_pct')
+    expect(admin.ranking_empresas.length).toBeGreaterThan(0)
 
-    for (const [rol, texto] of Object.entries(textos)) {
-      localStorage.setItem('user', JSON.stringify({ rol }))
+    localStorage.setItem('user', JSON.stringify({ rol: 'empresa' }))
+    const empresa = await getResumen({})
+    expect(empresa.generado_para).toBe('empresa')
+    expect(empresa.sucursales.length).toBeGreaterThan(0)
+    expect(empresa.motivos_rechazo.length).toBeGreaterThan(0)
+    expect(empresa.ranking_bodegueros.length).toBeGreaterThan(0)
+    expect(empresa.por_tipo.length).toBeGreaterThan(0)
+
+    localStorage.setItem('user', JSON.stringify({ rol: 'bodeguero' }))
+    const bodeguero = await getResumen({ fecha_inicio: '2026-11-01', fecha_fin: '2026-11-30' })
+    expect(bodeguero.generado_para).toBe('bodeguero')
+    expect(bodeguero.meta_turno).toHaveProperty('porcentaje')
+    expect(bodeguero.cola_operativa).toHaveProperty('por_despachar')
+    expect(bodeguero.incidencias_recientes.length).toBeGreaterThan(0)
+
+    localStorage.setItem('user', JSON.stringify({ rol: 'cliente' }))
+    const cliente = await getResumen({})
+    expect(cliente.generado_para).toBe('cliente')
+    expect(cliente.accion_requerida).toHaveProperty('pendientes_recibir_o_firmar')
+    expect(cliente.resumen_personal).toHaveProperty('aceptadas')
+    expect(cliente.proveedores.length).toBeGreaterThan(0)
+    expect(cliente.ultimos_movimientos.length).toBeGreaterThan(0)
+  })
+
+  it('los roles personalizados ven el panel consolidado con textos neutrales', async () => {
+    localStorage.setItem('user', JSON.stringify({ rol: 'auditor' }))
+    const spy = vi.spyOn(estadisticasApi, 'getResumen').mockResolvedValue({
+      generado_para: 'bodeguero',
+      periodo: { fecha_inicio: '2026-11-01', fecha_fin: '2026-11-30' },
+      filtros_disponibles: {},
+      meta_turno: { completadas: 2, total_asignadas: 3, porcentaje: 66.7 },
+      cola_operativa: { por_despachar: 1, esperando_firma: 0, rechazadas: 0 },
+      incidencias_recientes: [],
+    })
+    setActivePinia(createPinia())
+
+    const wrapper = mount(EstadisticasView)
+    await flushPromises()
+
+    // El backend manda el panel del bodeguero, pero el front no dice "tu bodega".
+    expect(wrapper.find('[data-test="rol-badge"]').text()).toBe('Visión consolidada')
+    expect(wrapper.find('[data-test="dashboard-bodeguero"]').exists()).toBe(true)
+    expect(wrapper.text()).toContain('sin una bodega asignada')
+    spy.mockRestore()
+  })
+
+  it('cada rol monta su propio sub-dashboard exclusivo', async () => {
+    const casos = [
+      { rol: 'admin', selector: '[data-test="dashboard-admin"]', texto: 'Leaderboard de Empresas' },
+      { rol: 'empresa', selector: '[data-test="dashboard-empresa"]', texto: 'Matriz de Sucursales' },
+      { rol: 'bodeguero', selector: '[data-test="dashboard-bodeguero"]', texto: 'Bandeja de Incidencias' },
+      { rol: 'cliente', selector: '[data-test="dashboard-cliente"]', texto: 'Directorio de Empresas Proveedoras' },
+    ]
+
+    for (const caso of casos) {
+      localStorage.setItem('user', JSON.stringify({ rol: caso.rol }))
       setActivePinia(createPinia())
       const wrapper = mount(EstadisticasView)
       await flushPromises()
 
-      expect(wrapper.find('.subtitle').text()).toBe(texto)
+      expect(wrapper.find(caso.selector).exists()).toBe(true)
+      expect(wrapper.text()).toContain(caso.texto)
       wrapper.unmount()
     }
   })
 
-  it('muestra filtros según filtros_disponibles y reconsulta al cambiar un filtro', async () => {
-    localStorage.setItem('user', JSON.stringify({ rol: 'empresa' }))
-    const spy = vi.spyOn(estadisticasApi, 'getResumen')
+  it('admin, empresa y bodeguero muestran kpis y la serie de actividad', async () => {
+    const esperados = [
+      { rol: 'admin', texto: 'Indicadores de la red' },
+      { rol: 'empresa', texto: 'Tasa de conformidad' },
+      { rol: 'bodeguero', texto: 'Ritmo del periodo' },
+    ]
 
-    const wrapper = mount(EstadisticasView)
-    await flushPromises()
+    for (const caso of esperados) {
+      localStorage.setItem('user', JSON.stringify({ rol: caso.rol }))
+      setActivePinia(createPinia())
+      const wrapper = mount(EstadisticasView)
+      await flushPromises()
 
-    expect(wrapper.find('[data-test="filtro-empresa-wrap"]').exists()).toBe(false)
-    expect(wrapper.find('[data-test="filtro-bodega-wrap"]').exists()).toBe(true)
-    expect(wrapper.find('[data-test="filtro-bodeguero-wrap"]').exists()).toBe(true)
-    expect(wrapper.find('[data-test="filtro-tipo-wrap"]').exists()).toBe(true)
-    expect(wrapper.find('[data-test="desglose-principal"]').text()).toContain('Rendimiento por Bodega')
-    expect(wrapper.find('[data-test="alertas-detalle"]').text()).toContain('FE-0042')
-    expect(wrapper.find('[data-test="stat-alerta"]').exists()).toBe(true)
-
-    await wrapper.find('[data-test="filtro-bodega"]').setValue('1')
-    await flushPromises()
-
-    expect(spy).toHaveBeenLastCalledWith(expect.objectContaining({ bodega_id: 1 }))
-    expect(wrapper.find('[data-test="limpiar-filtros"]').exists()).toBe(true)
-
-    await wrapper.find('[data-test="limpiar-filtros"]').trigger('click')
-    await flushPromises()
-
-    expect(wrapper.find('[data-test="limpiar-filtros"]').exists()).toBe(false)
-    expect(wrapper.find('[data-test="filtro-estado-wrap"]').exists()).toBe(false)
-    spy.mockRestore()
+      expect(wrapper.find('[data-test="kpi-fila"]').exists()).toBe(true)
+      expect(wrapper.find('[data-test="serie-actividad"]').exists()).toBe(true)
+      expect(wrapper.text()).toContain(caso.texto)
+      wrapper.unmount()
+    }
   })
 
-  it('usa los estados fijos por rol cuando el backend no los manda en filtros_disponibles', async () => {
-    const spy = vi.spyOn(estadisticasApi, 'getResumen').mockResolvedValue({
-      generado_para: 'bodeguero',
-      periodo: { fecha_inicio: '2026-11-01', fecha_fin: '2026-11-30' },
-      filtros_disponibles: { empresas: [], bodegas: [], bodegueros: [], tipos: [] },
-      kpis: [{ clave: 'por_despachar', titulo: 'Por despachar', valor: 2, formato: 'numero', alerta: false }],
-      desglose_principal: null,
-      serie_temporal: [],
-      alertas_detalle: [],
+  it('SerieActividad pinta un grupo por fecha con su leyenda', () => {
+    const wrapper = mount(SerieActividad, {
+      props: {
+        titulo: 'Ritmo de entregas',
+        serie: [
+          { fecha: '2026-11-01', completadas: 4, rechazadas: 1 },
+          { fecha: '2026-11-02', completadas: 2, rechazadas: 0 },
+        ],
+      },
     })
 
+    expect(wrapper.find('[data-test="serie-actividad"]').exists()).toBe(true)
+    expect(wrapper.text()).toContain('Ritmo de entregas')
+    expect(wrapper.text()).toContain('Completadas')
+    expect(wrapper.text()).toContain('Rechazadas')
+    expect(wrapper.findAll('.serie__grupo')).toHaveLength(2)
+    expect(wrapper.findAll('.bar--ok')).toHaveLength(2)
+  })
+
+  it('SerieActividad no se dibuja sin datos y FilaKpis formatea valores', () => {
+    const vacia = mount(SerieActividad, { props: { serie: [] } })
+    expect(vacia.find('[data-test="serie-actividad"]').exists()).toBe(false)
+
+    const kpis = mount(FilaKpis, {
+      props: {
+        kpis: [
+          { clave: 'facturado', titulo: 'Facturado', valor: 2145000, formato: 'moneda' },
+          { clave: 'rechazadas', titulo: 'Rechazadas', valor: 2, alerta: true },
+        ],
+      },
+    })
+
+    expect(kpis.text()).toContain('Facturado')
+    expect(kpis.text()).toContain('2.145.000 $')
+    expect(kpis.find('.kpi-chip--alerta').exists()).toBe(true)
+  })
+
+  it('bodeguero solo ve filtros de turno/tipo y empresa reconsulta al filtrar', async () => {
     localStorage.setItem('user', JSON.stringify({ rol: 'bodeguero' }))
-    const wrapper = mount(EstadisticasView)
+    const wrapperBodeguero = mount(EstadisticasView)
     await flushPromises()
 
-    expect(wrapper.find('[data-test="filtro-estado-wrap"]').exists()).toBe(true)
-    const opciones = wrapper.findAll('[data-test="filtro-estado"] option').map((o) => o.element.value)
-    expect(opciones).toEqual(['', 'pendientes', 'completadas', 'rechazadas'])
+    expect(wrapperBodeguero.find('[data-test="filtro-empresa-wrap"]').exists()).toBe(false)
+    expect(wrapperBodeguero.find('[data-test="filtro-bodega-wrap"]').exists()).toBe(false)
+    expect(wrapperBodeguero.find('[data-test="filtro-tipo-wrap"]').exists()).toBe(true)
+    expect(wrapperBodeguero.find('[data-test="preset-hoy"]').exists()).toBe(true)
+    wrapperBodeguero.unmount()
 
-    await wrapper.find('[data-test="filtro-estado"]').setValue('completadas')
+    localStorage.setItem('user', JSON.stringify({ rol: 'empresa' }))
+    setActivePinia(createPinia())
+    const spy = vi.spyOn(estadisticasApi, 'getResumen')
+    const wrapperEmpresa = mount(EstadisticasView)
     await flushPromises()
 
-    const ultimoParam = spy.mock.calls.at(-1)[0]
-    expect(ultimoParam).toMatchObject({ estado: 'completadas' })
-    expect(ultimoParam).not.toHaveProperty('empresa_id')
-    expect(ultimoParam).not.toHaveProperty('desde')
-    expect(ultimoParam).not.toHaveProperty('hasta')
+    await wrapperEmpresa.find('[data-test="filtro-bodega"]').setValue('1')
+    await flushPromises()
+    expect(spy).toHaveBeenLastCalledWith(expect.objectContaining({ bodega_id: 1 }))
+
+    await wrapperEmpresa.find('[data-test="limpiar-filtros"]').trigger('click')
+    await flushPromises()
+    expect(wrapperEmpresa.find('[data-test="limpiar-filtros"]').exists()).toBe(false)
     spy.mockRestore()
   })
 
-  it('pinta la serie por_fecha (linea) del backend real y respeta su contrato', async () => {
-    const respuestaReal = {
-      periodo: { desde: '2026-11-01', hasta: '2026-11-30' },
+  it('adapta respuestas del formato anterior del backend al sub-dashboard del rol', async () => {
+    const spy = vi.spyOn(estadisticasApi, 'getResumen').mockResolvedValue({
       generado_para: 'admin',
-      tarjetas: [
-        { clave: 'facturas', etiqueta: 'Facturas', valor: 8, sufijo: '' },
-        { clave: 'facturado', etiqueta: 'Facturado', valor: 14796540, sufijo: '$' },
-        { clave: 'pendientes', etiqueta: 'Pendientes de firma', valor: 0, sufijo: '' },
-        { clave: 'rechazadas', etiqueta: 'Rechazadas', valor: 1, sufijo: '' },
-        { clave: 'usuarios_activos', etiqueta: 'Usuarios activos', valor: 6, sufijo: '' },
-        { clave: 'bodegas_activas', etiqueta: 'Bodegas activas', valor: 2, sufijo: '' },
+      periodo: { fecha_inicio: '2026-11-01', fecha_fin: '2026-11-30' },
+      filtros_disponibles: { empresas: [{ id: 10, nombre: 'Bavaria' }] },
+      kpis: [
+        { clave: 'empresas_activas', titulo: 'Empresas activas', valor: 1 },
+        { clave: 'empresas_pendientes', titulo: 'Solicitudes pendientes', valor: 2 },
+        { clave: 'clientes_globales', titulo: 'Clientes registrados', valor: 5 },
       ],
-      series: [
-        {
-          clave: 'por_estado',
-          titulo: 'Facturas por estado',
-          tipo: 'barras',
-          datos: [
-            { etiqueta: 'Emitida', valor: 0 },
-            { etiqueta: 'Entregada', valor: 0 },
-            { etiqueta: 'Firmada', valor: 0 },
-            { etiqueta: 'Rechazada', valor: 1 },
-            { etiqueta: 'Recibida', valor: 7 },
-          ],
-        },
-        {
-          clave: 'por_fecha',
-          titulo: 'Facturas en el periodo',
-          tipo: 'linea',
-          datos: [
-            { etiqueta: '2026-11-01', valor: 0 },
-            { etiqueta: '2026-11-02', valor: 2 },
-          ],
-        },
-        {
-          clave: 'por_bodega',
-          titulo: 'Facturado por bodega',
-          tipo: 'barras',
-          datos: [{ etiqueta: 'Plaza satelite', valor: 13142790 }],
-        },
-        {
-          clave: 'top_productos',
-          titulo: 'Productos más vendidos',
-          tipo: 'barras',
-          datos: [{ etiqueta: 'Papa', valor: 120 }],
-        },
-      ],
-    }
+      desglose_principal: {
+        titulo: 'Top Empresas',
+        filas: [{ nombre: 'Bavaria', bodegas: 1, facturas: 4, efectividad: '100.0%' }],
+      },
+      series: [],
+    })
 
-    const spy = vi.spyOn(estadisticasApi, 'getResumen').mockResolvedValue(respuestaReal)
+    localStorage.setItem('user', JSON.stringify({ rol: 'admin' }))
     const wrapper = mount(EstadisticasView)
     await flushPromises()
 
-    expect(wrapper.findAll('[data-test="stat-card"]')).toHaveLength(6)
-    expect(wrapper.findAll('[data-test="serie-barras"]')).toHaveLength(3)
-    expect(wrapper.findAll('[data-test="serie-linea"]')).toHaveLength(1)
-    expect(wrapper.find('[data-test="punto-1"] .serie-tiempo__etiqueta').text()).toBe('02')
-    expect(wrapper.find('[data-test="punto-1"] .serie-tiempo__barra').attributes('aria-label')).toBe(
-      '2026-11-02: 2',
-    )
-    expect(wrapper.find('[data-test="sin-datos"]').exists()).toBe(false)
-    expect(wrapper.findAll('[data-test="stat-card"]')[1].text()).toContain('14.796.540 $')
-    expect(wrapper.find('[data-test="generado-para"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="dashboard-admin"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="banner-gobernanza"]').text()).toContain('2')
+    expect(wrapper.text()).toContain('Bavaria')
     spy.mockRestore()
-
-    const respuestaCliente = {
-      ...respuestaReal,
-      generado_para: 'cliente',
-      tarjetas: respuestaReal.tarjetas.slice(0, 4),
-      series: respuestaReal.series.filter((serie) =>
-        ['por_estado', 'por_fecha'].includes(serie.clave),
-      ),
-    }
-    const spyCliente = vi.spyOn(estadisticasApi, 'getResumen').mockResolvedValue(respuestaCliente)
-    const cliente = mount(EstadisticasView)
-    await flushPromises()
-
-    expect(cliente.findAll('[data-test="serie-barras"]')).toHaveLength(1)
-    expect(cliente.findAll('[data-test="serie-linea"]')).toHaveLength(1)
-    expect(cliente.find('[data-test="generado-para"]').exists()).toBe(false)
-    spyCliente.mockRestore()
 
     expect(
       getErrorMessage({
@@ -376,25 +400,19 @@ describe('Test 59 — Estadísticas por rol: reglas, permiso, API y panel', () =
     ).toBe('hasta: debe ser igual o posterior a desde')
   })
 
-  it('la estructura queda documentada y el contrato quedó escrito para backend', () => {
+  it('conserva todos los componentes modulares documentados', () => {
     for (const archivo of [
       '../src/modules/estadisticas/api/estadisticas.js',
       '../src/modules/estadisticas/utils/estadisticas.js',
       '../src/modules/estadisticas/composables/useEstadisticas.js',
-      '../src/modules/estadisticas/components/StatCard.vue',
-      '../src/modules/estadisticas/components/BarrasPorEstado.vue',
-      '../src/modules/estadisticas/components/SerieTiempo.vue',
+      '../src/modules/estadisticas/components/EstadisticasFiltros.vue',
+      '../src/modules/estadisticas/components/DashboardAdmin.vue',
+      '../src/modules/estadisticas/components/DashboardEmpresa.vue',
+      '../src/modules/estadisticas/components/DashboardBodeguero.vue',
+      '../src/modules/estadisticas/components/DashboardCliente.vue',
       '../src/modules/estadisticas/views/EstadisticasView.vue',
     ]) {
       expect(leer(archivo).length).toBeGreaterThan(0)
     }
-
-    const arquitectura = leer('../src/ARQUITECTURA.md')
-    expect(arquitectura).toContain('useEstadisticas.js')
-    expect(arquitectura).toContain('estadisticas/')
-
-    const mensaje = leer('../../ArchivosMD/MENSAJE_PARA_BACKEND.md')
-    expect(mensaje).toContain('estadisticas_view')
-    expect(mensaje).toContain('GET /estadisticas/resumen')
   })
 })

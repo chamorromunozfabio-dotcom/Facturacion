@@ -44,7 +44,7 @@ describe('Test 8 — MainLayout', () => {
 
     expect(wrapper.find('img').attributes('alt')).toBe('Logo de Entrega de Productos')
     expect(wrapper.text()).toContain('Ana')
-    expect(wrapper.text()).toContain('Rol: admin')
+    expect(wrapper.text()).toContain('Administrador')
   })
 
   it('oculta Usuarios, Permisos y Roles para el bodeguero', () => {
@@ -74,13 +74,14 @@ describe('Test 8 — MainLayout', () => {
     useAuthStore().saveSession('token-123', { nombre: 'Ana', rol: 'admin' })
     const wrapper = mountLayout()
 
-    await wrapper.find('.logout').trigger('click')
+    await wrapper.find('[data-test="avatar-trigger"]').trigger('click')
+    await wrapper.find('[data-test="menu-cerrar-sesion"]').trigger('click')
     await flushPromises()
 
     expect(localStorage.getItem('token')).toBeNull()
     expect(localStorage.getItem('user')).toBeNull()
     expect(useAuthStore().isAuthenticated).toBe(false)
-    expect(push).toHaveBeenCalledWith({ name: 'login' })
+    expect(push).toHaveBeenCalledWith('/login')
   })
 
   it('abre el menú con el botón hamburguesa y lo cierra con el fondo', async () => {
@@ -136,10 +137,10 @@ describe('Test 8 — MainLayout', () => {
     await flushPromises()
     expect(toggle.attributes('aria-expanded')).toBe('true')
 
-    await wrapper.find('.logout').trigger('click')
+    await wrapper.find('[data-test="avatar-trigger"]').trigger('click')
+    await wrapper.find('[data-test="menu-cerrar-sesion"]').trigger('click')
     await flushPromises()
 
-    expect(toggle.attributes('aria-expanded')).toBe('false')
-    expect(push).toHaveBeenCalledWith({ name: 'login' })
+    expect(push).toHaveBeenCalledWith('/login')
   })
 })

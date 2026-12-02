@@ -138,12 +138,43 @@ describe('Test 19 — UsuariosView (roles y campos condicionales)', () => {
     })
   })
 
+  it('crear un usuario con rol personalizado no envía empresa ni bodega', async () => {
+    useAuthStore().saveSession('token-123', { nombre: 'Ana', rol: 'admin' })
+    roles.list.mockResolvedValue({
+      data: [
+        { id: 1, nombre: 'admin' },
+        { id: 8, nombre: 'auditor' },
+        { id: 3, nombre: 'cliente' },
+      ],
+      total: 3,
+      page: 1,
+      limit: 100,
+    })
+    const wrapper = mount(UsuariosView)
+    await flushPromises()
+
+    await wrapper.find('[data-test="create"]').trigger('click')
+    await wrapper.find('[data-test="field-nombre"]').setValue('Audi')
+    await wrapper.find('[data-test="field-correo"]').setValue('audi@entrega.com')
+    await wrapper.find('[data-test="field-contrasena"]').setValue('Clave123*')
+    await wrapper.find('[data-test="field-rol_id"]').setValue('8')
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    expect(api.create).toHaveBeenCalledTimes(1)
+    const payload = api.create.mock.calls[0][0]
+    expect(payload.rol_id).toBe(8)
+    expect(payload).not.toHaveProperty('empresa_id')
+    expect(payload).not.toHaveProperty('bodega_id')
+  })
+
   it('edita sin volver a pedir la contraseña', async () => {
     useAuthStore().saveSession('token-123', { nombre: 'Ana', rol: 'admin' })
     const wrapper = mount(UsuariosView)
     await flushPromises()
 
-    await wrapper.findAll('[data-test="edit"]')[1].trigger('click')
+    // El usuario admin no se puede editar: el único botón es el del cliente.
+    await wrapper.find('[data-test="edit"]').trigger('click')
     await wrapper.find('[data-test="field-nombre"]').setValue('Juan Actualizado')
     await wrapper.find('form').trigger('submit')
     await flushPromises()
@@ -203,6 +234,24 @@ describe('Test 19 — UsuariosView (roles y campos condicionales)', () => {
     )
   })
 
+  it('NIT, CE y PA admiten letras y números en el documento', async () => {
+    useAuthStore().saveSession('token-123', { nombre: 'Ana', rol: 'admin' })
+    const wrapper = mount(UsuariosView)
+    await flushPromises()
+
+    await wrapper.find('[data-test="create"]').trigger('click')
+    await wrapper.find('[data-test="field-nombre"]').setValue('Rita')
+    await wrapper.find('[data-test="field-correo"]').setValue('rita@cliente.com')
+    await wrapper.find('[data-test="field-contrasena"]').setValue('Clave123*')
+    await wrapper.find('[data-test="field-rol_id"]').setValue('3')
+
+    for (const tipo of ['NIT', 'CE', 'PA']) {
+      await wrapper.find('[data-test="field-tipo_documento"]').setValue(tipo)
+      await wrapper.find('[data-test="field-numero_documento"]').setValue('AB-123')
+      expect(wrapper.find('[data-test="field-numero_documento"]').element.value).toBe('AB123')
+    }
+  })
+
   it('muestra pistas de qué escribir en cada campo antes de equivocarse', async () => {
     useAuthStore().saveSession('token-123', { nombre: 'Ana', rol: 'admin' })
     const wrapper = mount(UsuariosView)
@@ -210,6 +259,7 @@ describe('Test 19 — UsuariosView (roles y campos condicionales)', () => {
 
     await wrapper.find('[data-test="create"]').trigger('click')
     await wrapper.find('[data-test="field-rol_id"]').setValue('3')
+    await wrapper.find('[data-test="field-tipo_documento"]').setValue('CC')
 
     expect(wrapper.find('[data-test="hint-correo"]').text()).toBe('Ej. nombre@empresa.com.')
     expect(wrapper.find('[data-test="hint-contrasena"]').text()).toBe('Mínimo 8 caracteres.')
@@ -260,5 +310,22 @@ describe('Test 19 — UsuariosView (roles y campos condicionales)', () => {
     expect(api.create).toHaveBeenCalledWith(
       expect.objectContaining({ correo: 'pedro@cliente.com' }),
     )
+  })
+
+  it('no se puede editar ni eliminar al usuario admin; a los demás sí', async () => {
+    useAuthStore().saveSession('token-123', { nombre: 'Ana', rol: 'admin' })
+    const wrapper = mount(UsuariosView)
+    await flushPromises()
+
+    const filas = wrapper.findAll('tbody tr')
+    const filaAdmin = filas.find((fila) => fila.text().includes('ana@entrega.com'))
+    const filaCliente = filas.find((fila) => fila.text().includes('juan@cliente.com'))
+
+    // Sin botón Editar en el admin → no llega al modal con Eliminar.
+    expect(filaAdmin.find('[data-test="edit"]').exists()).toBe(false)
+    expect(filaCliente.find('[data-test="edit"]').exists()).toBe(true)
+
+    await filaCliente.find('[data-test="edit"]').trigger('click')
+    expect(wrapper.find('[data-test="modal-delete"]').exists()).toBe(true)
   })
 })

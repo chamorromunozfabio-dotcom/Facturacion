@@ -1,17 +1,26 @@
 <script setup>
 import { computed } from 'vue'
-import { Check, Pause, Play, ShieldX, Trash2 } from '@lucide/vue'
+import { Check, KeyRound, Pause, Pencil, Play, ShieldX, Trash2 } from '@lucide/vue'
 import ModalBase from '../../../shared/ui/ModalBase.vue'
 import StatusBadge from '../../../shared/ui/StatusBadge.vue'
 import { useModalA11y } from '../../../shared/composables/useModalA11y'
 
-/** Ficha completa de una empresa para validarla antes de aprobar, rechazar o suspender. */
+/** Ficha completa de una empresa: desde acá se editan los datos y se gobierna el estado. */
 const props = defineProps({
   open: { type: Boolean, default: false },
   empresa: { type: Object, default: null },
 })
 
-const emit = defineEmits(['close', 'aprobar', 'rechazar', 'suspender', 'reactivar', 'eliminar'])
+const emit = defineEmits([
+  'close',
+  'editar',
+  'contrasena',
+  'aprobar',
+  'rechazar',
+  'suspender',
+  'reactivar',
+  'eliminar',
+])
 
 useModalA11y(computed(() => props.open), () => emit('close'))
 
@@ -84,6 +93,22 @@ function formatearFecha(value) {
 
       <footer class="modal__footer">
         <button type="button" class="btn" @click="emit('close')">Cerrar</button>
+        <button
+          type="button"
+          class="btn"
+          data-test="detalle-editar"
+          @click="emit('editar', empresa)"
+        >
+          <Pencil :size="14" aria-hidden="true" /><span>Editar datos</span>
+        </button>
+        <button
+          type="button"
+          class="btn"
+          data-test="detalle-contrasena"
+          @click="emit('contrasena', empresa)"
+        >
+          <KeyRound :size="14" aria-hidden="true" /><span>Cambiar contraseña</span>
+        </button>
         <button
           v-if="empresa.estado === 'pendiente'"
           type="button"

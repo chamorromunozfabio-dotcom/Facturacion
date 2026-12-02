@@ -63,12 +63,12 @@ describe('Test 53 — MainLayout modular: sidebar y barra superior', () => {
     expect(codigo).toContain('.sidebar--abierto')
   })
 
-  it('TopBar conserva el botón hamburguesa, el usuario y el logout', () => {
+  it('TopBar conserva el botón hamburguesa y el menú de avatar', () => {
     const codigo = leer('../src/modules/layout/components/TopBar.vue')
 
     expect(codigo).toContain('data-test="menu-toggle"')
     expect(codigo).toContain('aria-controls="menu-principal"')
-    expect(codigo).toContain('class="logout"')
+    expect(codigo).toContain('UserAvatarMenu')
     expect(codigo).toContain('menu-toggle__texto')
     expect(codigo).toContain('@media (max-width: 768px)')
   })
@@ -98,8 +98,9 @@ describe('Test 53 — MainLayout modular: sidebar y barra superior', () => {
     await flushPromises()
     expect(toggle.attributes('aria-expanded')).toBe('false')
 
-    await wrapper.find('.logout').trigger('click')
+    await wrapper.find('[data-test="avatar-trigger"]').trigger('click')
+    await wrapper.find('[data-test="menu-cerrar-sesion"]').trigger('click')
     await flushPromises()
-    expect(push).toHaveBeenCalledWith({ name: 'login' })
+    expect(push).toHaveBeenCalledWith('/login')
   })
 })

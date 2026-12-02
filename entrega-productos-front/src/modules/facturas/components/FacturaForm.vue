@@ -65,6 +65,37 @@ const bodegasFiltradas = computed(() => {
   if (!props.empresas.length || !empresaSeleccionada.value) return props.bodegas
   return props.bodegas.filter((b) => String(b.empresa_id) === String(empresaSeleccionada.value))
 })
+
+const previewTotales = computed(() => {
+  let subtotal = 0
+  let descuento = 0
+  let iva = 0
+  for (const linea of form.detalle ?? []) {
+    const cant = Number(linea.cantidad) || 0
+    const precio = Number(linea.precio_unitario) || 0
+    const dtoPct = Math.min(100, Math.max(0, Number(linea.descuento_porcentaje) || 0))
+    const ivaPct = Math.max(0, Number(linea.iva_porcentaje) || 0)
+    const bruto = cant * precio
+    const dto = (bruto * dtoPct) / 100
+    const base = bruto - dto
+    subtotal += bruto
+    descuento += dto
+    iva += (base * ivaPct) / 100
+  }
+  return {
+    subtotal,
+    descuento,
+    iva,
+    total: subtotal - descuento + iva,
+  }
+})
+
+const moneda = (n) =>
+  new Intl.NumberFormat('es-CO', {
+    style: 'currency',
+    currency: 'COP',
+    maximumFractionDigits: 0,
+  }).format(Number.isFinite(n) ? n : 0)
 </script>
 
 <template>
@@ -112,6 +143,25 @@ const bodegasFiltradas = computed(() => {
         @marcar="marca"
       />
 
+      <section class="preview-totales" data-test="factura-preview-totales">
+        <div>
+          <span>Subtotal</span>
+          <strong>{{ moneda(previewTotales.subtotal) }}</strong>
+        </div>
+        <div>
+          <span>Descuentos</span>
+          <strong>-{{ moneda(previewTotales.descuento) }}</strong>
+        </div>
+        <div>
+          <span>IVA</span>
+          <strong>{{ moneda(previewTotales.iva) }}</strong>
+        </div>
+        <div class="preview-totales__total">
+          <span>Total estimado</span>
+          <strong>{{ moneda(previewTotales.total) }}</strong>
+        </div>
+      </section>
+
       <footer class="modal__footer">
         <small v-if="!formularioValido && !loading" class="campo-hint form-hint" data-test="form-hint">
           Completa los campos marcados para guardar.
@@ -130,7 +180,32 @@ const bodegasFiltradas = computed(() => {
 h2 { margin: 0; font-size: 1.1rem; }
 .modal__close { border: 0; background: transparent; font-size: 1.6rem; cursor: pointer; color: #6b7280; }
 .modal__body { padding: 20px; }
-.modal__footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+.preview-totales {
+  margin-top: 16px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.preview-totales div { display: flex; flex-direction: column; gap: 2px; font-size: 0.82rem; color: #475569; }
+.preview-totales strong { font-size: 0.95rem; color: #0f172a; }
+.preview-totales__total strong { font-size: 1.05rem; color: #1d4ed8; }
+.modal__footer {
+  position: sticky;
+  bottom: 0;
+  background: #fff;
+  border-top: 1px solid #e5e7eb;
+  padding: 12px 20px;
+  margin: 16px -20px -20px;
+  z-index: 2;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
 .btn { border: 1px solid #d1d5db; background: #fff; border-radius: 8px; padding: 8px 14px; cursor: pointer; }
 .btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .btn--primary { background: #4f46e5; border-color: #4f46e5; color: #fff; }

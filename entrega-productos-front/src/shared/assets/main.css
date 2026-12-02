@@ -1,4 +1,5 @@
 :root {
+  color-scheme: light;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   /* Ionic usa esta variable dentro del shadow DOM de IonButton/IonInput.
      La alineamos con la fuente del resto de los menús. */
@@ -18,8 +19,16 @@ body {
 
 button,
 input,
-select {
+select,
+textarea {
   font: inherit;
+}
+
+input,
+select,
+textarea {
+  color: #1f2937;
+  background-color: #fff;
 }
 
 a {

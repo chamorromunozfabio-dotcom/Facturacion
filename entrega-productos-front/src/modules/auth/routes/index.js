@@ -11,4 +11,9 @@ export default [
     component: () => import('../views/RegisterView.vue'),
     meta: { public: true },
   },
+  {
+    path: '/perfil',
+    name: 'perfil',
+    component: () => import('../views/PerfilView.vue'),
+  },
 ]

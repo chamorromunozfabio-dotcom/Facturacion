@@ -115,11 +115,12 @@ describe('Test 14 — BodegasView (CRUD con componentes)', () => {
     expect(api.create).not.toHaveBeenCalled()
   })
 
-  it('pide confirmación antes de eliminar', async () => {
+  it('pide confirmación antes de eliminar desde el modal de edición', async () => {
     const wrapper = mount(BodegasView)
     await flushPromises()
 
-    await wrapper.find('[data-test="delete"]').trigger('click')
+    await wrapper.find('[data-test="edit"]').trigger('click')
+    await wrapper.find('[data-test="modal-delete"]').trigger('click')
     expect(wrapper.find('[data-test="confirm-delete"]').exists()).toBe(true)
 
     await wrapper.find('[data-test="confirm"]').trigger('click')

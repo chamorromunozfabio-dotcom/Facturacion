@@ -112,12 +112,15 @@ describe('Test 41 — Menú, botones y rutas con los permisos reales de la sesi�
   })
 
   it('el catálogo coincide con los nombres del backend y no tiene alias', () => {
-    // 29 permisos originales + estadisticas_view (ya publicado por el backend).
-    expect(CATALOGO_PERMISOS).toHaveLength(30)
+    // 30 permisos publicados + mi_empresa_view y mi_empresa_edit.
+    expect(CATALOGO_PERMISOS).toHaveLength(32)
     expect(CATALOGO_PERMISOS.map((permiso) => permiso.nombre)).toContain('usuarios_view')
     expect(CATALOGO_PERMISOS.map((permiso) => permiso.nombre)).toContain('estadisticas_view')
+    expect(CATALOGO_PERMISOS.map((permiso) => permiso.nombre)).toContain('mi_empresa_view')
+    expect(CATALOGO_PERMISOS.map((permiso) => permiso.nombre)).toContain('mi_empresa_edit')
     expect(claveDelNombreBackend('usuarios_view')).toBe('usuarios:view')
     expect(claveDelNombreBackend('estadisticas_view')).toBe('estadisticas:view')
+    expect(claveDelNombreBackend('mi_empresa_view')).toBe('mi_empresa:view')
     expect(claveDelNombreBackend('ususarios')).toBeNull()
   })
 })

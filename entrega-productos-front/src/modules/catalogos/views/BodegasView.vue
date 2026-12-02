@@ -1,5 +1,6 @@
 <script setup>
 import CrudPage from '../../../shared/ui/CrudPage.vue'
+import LimpiarFiltrosBtn from '../../../shared/ui/LimpiarFiltrosBtn.vue'
 import StatusBadge from '../../../shared/ui/StatusBadge.vue'
 import { computed, ref, watch } from 'vue'
 import bodegasApi from '../api/bodegas'
@@ -279,6 +280,7 @@ watch(
     </template>
     <template #filter>
       <EmpresaSelect v-if="esAdmin" v-model="empresaId" :empresas="empresaOpciones" />
+      <LimpiarFiltrosBtn :visible="Boolean(empresaId || q)" @click="empresaId = ''; q = ''" />
     </template>
   </CrudPage>
 </template>

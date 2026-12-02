@@ -2,12 +2,14 @@
 import { computed, ref } from 'vue'
 import CrudPage from '../../../shared/ui/CrudPage.vue'
 import StatusBadge from '../../../shared/ui/StatusBadge.vue'
+import { useAuthStore } from '../../auth/store/auth'
 import permisosApi from '../../permisos/api/permisos'
 import rolesApi from '../api/roles'
 import RolPermisosField from '../components/RolPermisosField.vue'
 import { useCrud } from '../composables/useCrud'
 import { changedFields, errorMessage } from '../utils/crud'
 
+const auth = useAuthStore()
 const ROLES_BASE = new Set(['admin', 'bodeguero', 'empresa', 'cliente'])
 const permisosBackend = ref([])
 const permisosIds = ref([])
@@ -120,6 +122,9 @@ async function guardarRol(payload) {
       }
       if (cambiaronPermisos) {
         merged = { ...merged, ...(await rolesApi.setPermisos(editing.value.id, permisosIds.value)) }
+        if (merged.nombre === auth.role || merged.id === auth.user?.rol_id) {
+          await auth.fetchMe().catch(() => null)
+        }
       }
       rows.value = rows.value.map((row) => (row.id === merged.id ? merged : row))
       alert.value = { type: 'success', message: 'Rol actualizado. Los cambios ya están guardados.' }
@@ -162,7 +167,9 @@ async function guardarRol(payload) {
     :can-edit="canEdit"
     :can-delete="canDelete"
     :can-toggle-estado="true"
-    :can-toggle-row="(row) => row.nombre !== 'admin'"
+    :can-toggle-row="(row) => row.nombre !== 'admin' && row.nombre !== auth.role"
+    :can-delete-row="(row) => row.nombre !== 'admin'"
+    :can-edit-row="(row) => row.nombre !== 'admin'"
     :modal-open="modalOpen"
     :editing="editing"
     :fields="fields"

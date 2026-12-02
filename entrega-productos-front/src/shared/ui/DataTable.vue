@@ -1,8 +1,9 @@
 <script setup>
 import { computed, useSlots } from 'vue'
-import { ChevronLeft, ChevronRight, Pencil, Plus, Power, Search, Trash2 } from '@lucide/vue'
+import { ChevronLeft, ChevronRight, Pencil, Plus, Search } from '@lucide/vue'
 import BotonBase from './BotonBase.vue'
 import CampoNative from './CampoNative.vue'
+import LimpiarFiltrosBtn from './LimpiarFiltrosBtn.vue'
 
 /**
  * Tabla reutilizable para todos los CRUD.
@@ -11,6 +12,9 @@ import CampoNative from './CampoNative.vue'
  * columns: [{ key: 'nombre', label: 'Nombre' }]
  * El padre escucha update:q, update:page, create, edit y delete.
  * Para personalizar una celda se usa el slot `cell-<key>` (por ejemplo `cell-estado`).
+ *
+ * Las acciones de estado y borrado viven dentro del modal de edición
+ * (FormModal): acá solo se ofrece "Editar" para no duplicar botones.
  */
 const props = defineProps({
   columns: { type: Array, required: true },
@@ -26,8 +30,8 @@ const props = defineProps({
   canCreate: { type: Boolean, default: true },
   canEdit: { type: Boolean, default: true },
   canDelete: { type: Boolean, default: true },
-  canToggleEstado: { type: Boolean, default: false },
-  canToggleRow: { type: Function, default: () => true },
+  /** Filtra por fila el botón de editar (por ejemplo, proteger al admin). */
+  canEditRow: { type: Function, default: () => true },
 })
 
 const emit = defineEmits(['update:q', 'update:page', 'create', 'edit', 'delete', 'toggle-estado'])
@@ -45,11 +49,6 @@ const lastRow = computed(() => Math.min(props.page * props.limit, props.total))
 function goTo(page) {
   if (page >= 1 && page <= totalPages.value) emit('update:page', page)
 }
-
-/** Impide reactivar un registro en la UI cuando su empresa no está activa. */
-function isBlockedByEmpresa(row) {
-  return Boolean(row?.estado === false && row?.empresa_estado && row.empresa_estado !== 'activa')
-}
 </script>
 
 <template>
@@ -65,6 +64,7 @@ function isBlockedByEmpresa(row) {
           placeholder="Escribe para buscar..."
           @update:model-value="emit('update:q', $event)"
         />
+        <LimpiarFiltrosBtn :visible="Boolean(q)" title="Limpiar búsqueda" @click="emit('update:q', '')" />
       </label>
 
       <BotonBase
@@ -99,7 +99,7 @@ function isBlockedByEmpresa(row) {
             <td v-if="showActions" class="data-table__actions">
               <slot name="actions" :row="row">
                 <BotonBase
-                  v-if="canEdit"
+                  v-if="canEdit && canEditRow(row)"
                   data-test="edit"
                   type="button"
                   class="btn btn--small"
@@ -107,32 +107,6 @@ function isBlockedByEmpresa(row) {
                 >
                   <Pencil :size="14" aria-hidden="true" />
                   <span>Editar</span>
-                </BotonBase>
-                <BotonBase
-                  v-if="canEdit && canToggleEstado && canToggleRow(row)"
-                  data-test="toggle-estado"
-                  type="button"
-                  class="btn btn--small"
-                  :disabled="isBlockedByEmpresa(row)"
-                  :title="
-                    isBlockedByEmpresa(row)
-                      ? 'No se puede activar mientras la empresa esté suspendida o inactiva'
-                      : undefined
-                  "
-                  @click="emit('toggle-estado', row)"
-                >
-                  <Power :size="14" aria-hidden="true" />
-                  <span>{{ row.estado === false ? 'Activar' : 'Desactivar' }}</span>
-                </BotonBase>
-                <BotonBase
-                  v-if="canDelete"
-                  data-test="delete"
-                  type="button"
-                  class="btn btn--small btn--danger"
-                  @click="emit('delete', row)"
-                >
-                  <Trash2 :size="14" aria-hidden="true" />
-                  <span>Eliminar</span>
                 </BotonBase>
               </slot>
             </td>

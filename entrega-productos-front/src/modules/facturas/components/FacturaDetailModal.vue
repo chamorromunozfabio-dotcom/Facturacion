@@ -1,18 +1,53 @@
 <script setup>
 import { computed } from 'vue'
+import { Check, PackageCheck, Pencil, Trash2, Truck, X } from '@lucide/vue'
 import FacturaDetail from './FacturaDetail.vue'
 import ModalBase from '../../../shared/ui/ModalBase.vue'
 import { useModalA11y } from '../../../shared/composables/useModalA11y'
 
-/** Diálogo de solo lectura con el detalle de una factura. */
+/**
+ * Diálogo con el detalle de una factura. Concentra todas las acciones de la
+ * fila según el estado y el permiso: entregar, aceptar, rechazar, recibir,
+ * editar y eliminar. La fila de la tabla solo trae "Ver" y "PDF".
+ */
 const props = defineProps({
   open: { type: Boolean, default: false },
   loading: { type: Boolean, default: false },
   factura: { type: Object, default: null },
   mostrarEmpresa: { type: Boolean, default: false },
+  canAceptar: { type: Boolean, default: false },
+  canRechazar: { type: Boolean, default: false },
+  canEntregar: { type: Boolean, default: false },
+  canRecibir: { type: Boolean, default: false },
+  canEdit: { type: Boolean, default: false },
+  canDelete: { type: Boolean, default: false },
 })
-const emit = defineEmits(['close'])
+
+const emit = defineEmits([
+  'close',
+  'aceptar',
+  'rechazar',
+  'entregar',
+  'recibir',
+  'editar',
+  'eliminar',
+])
+
 useModalA11y(computed(() => props.open), () => emit('close'))
+
+const hayAcciones = computed(() => {
+  const factura = props.factura
+  if (!factura || props.loading) return false
+  const estado = factura.estado
+  return (
+    (props.canEntregar && estado === 'emitida') ||
+    (props.canAceptar && estado === 'entregada') ||
+    (props.canRechazar && estado === 'entregada') ||
+    (props.canRecibir && estado === 'firmada') ||
+    (props.canEdit && estado === 'emitida') ||
+    (props.canDelete && estado === 'emitida')
+  )
+})
 </script>
 
 <template>
@@ -36,6 +71,62 @@ useModalA11y(computed(() => props.open), () => emit('close'))
       <p v-if="loading">Cargando detalle...</p>
       <FacturaDetail v-else-if="factura" :factura="factura" :mostrar-empresa="mostrarEmpresa" />
     </div>
+    <footer v-if="hayAcciones" class="modal__footer">
+      <button
+        v-if="canEntregar && factura.estado === 'emitida'"
+        type="button"
+        class="btn"
+        data-test="detail-entregar"
+        @click="emit('entregar', factura)"
+      >
+        <Truck :size="14" aria-hidden="true" /><span>Entregar</span>
+      </button>
+      <button
+        v-if="canAceptar && factura.estado === 'entregada'"
+        type="button"
+        class="btn btn--primary"
+        data-test="detail-aceptar"
+        @click="emit('aceptar', factura)"
+      >
+        <Check :size="14" aria-hidden="true" /><span>Aceptar</span>
+      </button>
+      <button
+        v-if="canRechazar && factura.estado === 'entregada'"
+        type="button"
+        class="btn btn--danger"
+        data-test="detail-rechazar"
+        @click="emit('rechazar', factura)"
+      >
+        <X :size="14" aria-hidden="true" /><span>Rechazar</span>
+      </button>
+      <button
+        v-if="canRecibir && factura.estado === 'firmada'"
+        type="button"
+        class="btn"
+        data-test="detail-recibir"
+        @click="emit('recibir', factura)"
+      >
+        <PackageCheck :size="14" aria-hidden="true" /><span>Recibir</span>
+      </button>
+      <button
+        v-if="canEdit && factura.estado === 'emitida'"
+        type="button"
+        class="btn"
+        data-test="detail-editar"
+        @click="emit('editar', factura)"
+      >
+        <Pencil :size="14" aria-hidden="true" /><span>Editar</span>
+      </button>
+      <button
+        v-if="canDelete && factura.estado === 'emitida'"
+        type="button"
+        class="btn btn--danger"
+        data-test="detail-eliminar"
+        @click="emit('eliminar', factura)"
+      >
+        <Trash2 :size="14" aria-hidden="true" /><span>Eliminar</span>
+      </button>
+    </footer>
   </ModalBase>
 </template>
 
@@ -44,5 +135,9 @@ useModalA11y(computed(() => props.open), () => emit('close'))
 h2 { margin: 0; font-size: 1.1rem; }
 .modal__close { border: 0; background: transparent; font-size: 1.6rem; cursor: pointer; color: #6b7280; }
 .modal__body { padding: 20px; }
+.modal__footer { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; padding: 12px 20px; border-top: 1px solid #e5e7eb; }
+.btn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #d1d5db; background: #fff; color: #374151; border-radius: 8px; padding: 8px 14px; cursor: pointer; font-weight: 600; }
+.btn--primary { background: #2563eb; border-color: #2563eb; color: #fff; }
+.btn--danger { background: #dc2626; border-color: #dc2626; color: #fff; }
 p { margin: 4px 0 0; color: #6b7280; font-size: 0.9rem; }
 </style>

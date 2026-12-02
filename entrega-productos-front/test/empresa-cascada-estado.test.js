@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { mount } from '@vue/test-utils'
-import DataTable from '../src/shared/ui/DataTable.vue'
+import FormModal from '../src/shared/ui/FormModal.vue'
 import { mockCambiarEstadoEmpresa, mockList, mockUpdate } from '../src/shared/api/mocks'
 
 describe('Cascada y bloqueo de estado por empresa', () => {
@@ -30,25 +30,18 @@ describe('Cascada y bloqueo de estado por empresa', () => {
     expect(tipo2.estado).toBe(false)
   })
 
-  it('deshabilita el botón Activar en DataTable cuando la empresa está suspendida', () => {
-    const wrapper = mount(DataTable, {
+  it('deshabilita el botón Activar en el modal de edición cuando la empresa está suspendida', () => {
+    const wrapper = mount(FormModal, {
       props: {
-        columns: [
-          { key: 'nombre', label: 'Nombre' },
-          { key: 'estado', label: 'Estado' },
-        ],
-        rows: [
-          { id: 1, nombre: 'Bodega Central', estado: false, empresa_estado: 'suspendida' },
-          { id: 2, nombre: 'Bodega Activa', estado: false, empresa_estado: 'activa' },
-        ],
-        total: 2,
-        canEdit: true,
+        open: true,
+        title: 'Editar bodega',
+        fields: [{ key: 'nombre', label: 'Nombre' }],
+        modelValue: { nombre: '' },
+        editing: { id: 1, nombre: 'Bodega Central', estado: false, empresa_estado: 'suspendida' },
         canToggleEstado: true,
       },
     })
 
-    const botones = wrapper.findAll('[data-test="toggle-estado"]')
-    expect(botones[0].attributes('disabled')).toBeDefined()
-    expect(botones[1].attributes('disabled')).toBeUndefined()
+    expect(wrapper.find('[data-test="modal-toggle-estado"]').attributes('disabled')).toBeDefined()
   })
 })

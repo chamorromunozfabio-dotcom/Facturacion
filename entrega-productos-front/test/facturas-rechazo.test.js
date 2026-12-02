@@ -42,6 +42,11 @@ describe('Test 71 — Facturas: inmutabilidad por estado y rechazo con motivo', 
     setActivePinia(createPinia())
     vi.clearAllMocks()
     api.list.mockResolvedValue({ data: filas, total: filas.length, page: 1, limit: 10 })
+    api.get.mockImplementation((id) => ({
+      ...(filas.find((f) => f.id === Number(id)) ?? filas[0]),
+      detalle: [],
+      totales: { total: 0 },
+    }))
     api.rechazar.mockResolvedValue({ id: 2, estado: 'rechazada' })
   })
 
@@ -53,14 +58,26 @@ describe('Test 71 — Facturas: inmutabilidad por estado y rechazo con motivo', 
     const rows = wrapper.findAll('tbody tr')
     expect(rows).toHaveLength(5)
 
-    // emitida sí tiene editar y eliminar
-    expect(rows[0].find('[data-test="edit"]').exists()).toBe(true)
-    expect(rows[0].find('[data-test="delete"]').exists()).toBe(true)
+    // Las acciones viven en el detalle: la fila solo muestra Ver y PDF.
+    expect(rows[0].find('[data-test="edit"]').exists()).toBe(false)
+    expect(rows[0].find('[data-test="delete"]').exists()).toBe(false)
 
-    // entregada, firmada, rechazada y recibida no muestran editar ni eliminar
+    // emitida: editar y eliminar dentro del detalle.
+    await rows[0].find('[data-test="ver"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-test="detail-editar"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="detail-eliminar"]').exists()).toBe(true)
+    await wrapper.find('[data-test="detail-close"]').trigger('click')
+    await flushPromises()
+
+    // entregada, firmada, rechazada y recibida: sin editar ni eliminar.
     for (const index of [1, 2, 3, 4]) {
-      expect(rows[index].find('[data-test="edit"]').exists()).toBe(false)
-      expect(rows[index].find('[data-test="delete"]').exists()).toBe(false)
+      await rows[index].find('[data-test="ver"]').trigger('click')
+      await flushPromises()
+      expect(wrapper.find('[data-test="detail-editar"]').exists()).toBe(false)
+      expect(wrapper.find('[data-test="detail-eliminar"]').exists()).toBe(false)
+      await wrapper.find('[data-test="detail-close"]').trigger('click')
+      await flushPromises()
     }
   })
 
@@ -69,7 +86,9 @@ describe('Test 71 — Facturas: inmutabilidad por estado y rechazo con motivo', 
     const wrapper = mount(FacturaView)
     await flushPromises()
 
-    await wrapper.findAll('tbody tr')[1].find('[data-test="rechazar"]').trigger('click')
+    await wrapper.findAll('tbody tr')[1].find('[data-test="ver"]').trigger('click')
+    await flushPromises()
+    await wrapper.find('[data-test="detail-rechazar"]').trigger('click')
     expect(wrapper.find('[data-test="rechazo-modal"]').exists()).toBe(true)
 
     // Vacío o menor a 10 caracteres mantiene el botón deshabilitado

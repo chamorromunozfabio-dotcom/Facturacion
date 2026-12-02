@@ -1,9 +1,11 @@
 <script setup>
 import { computed } from 'vue'
-import { Check, Eye, Pause, Play, ShieldX, Trash2 } from '@lucide/vue'
+import { Eye } from '@lucide/vue'
 import AlertMessage from '../../../shared/ui/AlertMessage.vue'
 import ConfirmDelete from '../../../shared/ui/ConfirmDelete.vue'
 import DataTable from '../../../shared/ui/DataTable.vue'
+import FormModal from '../../../shared/ui/FormModal.vue'
+import LimpiarFiltrosBtn from '../../../shared/ui/LimpiarFiltrosBtn.vue'
 import StatusBadge from '../../../shared/ui/StatusBadge.vue'
 import EmpresaCreateModal from '../components/EmpresaCreateModal.vue'
 import EmpresaDetalleModal from '../components/EmpresaDetalleModal.vue'
@@ -27,6 +29,13 @@ const {
   rechazoSaving,
   detalleOpen,
   detalleEmpresa,
+  editOpen,
+  editForm,
+  editSaving,
+  passwordOpen,
+  passwordEmpresa,
+  passwordForm,
+  passwordSaving,
   crearOpen,
   crearSaving,
   crearError,
@@ -39,6 +48,12 @@ const {
   reactivar,
   abrirDetalle,
   closeDetalle,
+  abrirEditar,
+  closeEditar,
+  guardarEdicion,
+  abrirContrasena,
+  closeContrasena,
+  guardarContrasena,
   abrirCrear,
   closeCrear,
   crearEmpresa,
@@ -49,6 +64,40 @@ const {
   closeRechazo,
   confirmarRechazo,
 } = useEmpresas()
+
+/** El admin edita los datos de contacto; el NIT y el estado quedan en el backend. */
+const PASSWORD_FIELDS = [
+  {
+    key: 'contrasena_nueva',
+    label: 'Nueva contraseña',
+    type: 'password',
+    required: true,
+    minLength: 8,
+    hint: 'Mínimo 8 caracteres.',
+  },
+  {
+    key: 'confirmar',
+    label: 'Confirmar contraseña',
+    type: 'password',
+    required: true,
+    minLength: 8,
+  },
+]
+const EMPRESA_FIELDS = [
+  { key: 'razon_social', label: 'Razón social', required: true, maxLength: 100 },
+  { key: 'representante', label: 'Representante legal', required: true, maxLength: 100 },
+  { key: 'correo', label: 'Correo', type: 'email', required: true, noSpaces: true, maxLength: 100 },
+  {
+    key: 'telefono',
+    label: 'Teléfono',
+    required: true,
+    digitsOnly: true,
+    minLength: 7,
+    maxLength: 15,
+    hint: 'Solo números, entre 7 y 15.',
+  },
+  { key: 'direccion', label: 'Dirección', required: true, maxLength: 200 },
+]
 
 const mensajeEliminar = computed(() => {
   if (!deleting.value) return ''
@@ -93,20 +142,22 @@ function fecha(value) {
       @close="alert = null"
     />
 
-    <nav class="estado-tabs" aria-label="Filtrar empresas por estado">
-      <button
-        v-for="opcion in estadoOptions"
-        :key="opcion.value"
-        type="button"
-        class="estado-tabs__btn"
-        :class="{ activo: estado === opcion.value }"
-        :data-test="`estado-${opcion.value || 'todas'}`"
-        :aria-pressed="estado === opcion.value"
-        @click="estado = opcion.value"
-      >
-        {{ opcion.label }}
-      </button>
-    </nav>
+    <div class="empresas-filtros">
+      <label class="estado-filter">
+        Estado
+        <select v-model="estado" data-test="estado-filter">
+          <option
+            v-for="opcion in estadoOptions"
+            :key="opcion.value"
+            :value="opcion.value"
+            :data-test="`estado-${opcion.value || 'todas'}`"
+          >
+            {{ opcion.label }}
+          </option>
+        </select>
+      </label>
+      <LimpiarFiltrosBtn :visible="Boolean(estado || q)" @click="estado = ''; q = ''" />
+    </div>
 
     <DataTable
       :columns="columns"
@@ -140,51 +191,6 @@ function fecha(value) {
         >
           <Eye :size="14" aria-hidden="true" /><span>Ver</span>
         </button>
-        <button
-          v-if="row.estado === 'pendiente'"
-          type="button"
-          class="btn btn--small btn--primary"
-          data-test="aprobar"
-          @click="aprobar(row)"
-        >
-          <Check :size="14" aria-hidden="true" /><span>Aprobar</span>
-        </button>
-        <button
-          v-if="row.estado === 'pendiente'"
-          type="button"
-          class="btn btn--small btn--danger"
-          data-test="rechazar"
-          @click="abrirRechazo(row)"
-        >
-          <ShieldX :size="14" aria-hidden="true" /><span>Rechazar</span>
-        </button>
-        <button
-          v-if="row.estado === 'activa'"
-          type="button"
-          class="btn btn--small"
-          data-test="suspender"
-          @click="suspender(row)"
-        >
-          <Pause :size="14" aria-hidden="true" /><span>Suspender</span>
-        </button>
-        <button
-          v-if="row.estado === 'suspendida' || row.estado === 'rechazada'"
-          type="button"
-          class="btn btn--small btn--primary"
-          data-test="reactivar"
-          @click="reactivar(row)"
-        >
-          <Play :size="14" aria-hidden="true" /><span>Reactivar</span>
-        </button>
-        <button
-          v-if="(row.total_facturas ?? 0) === 0"
-          type="button"
-          class="btn btn--small btn--danger"
-          data-test="eliminar-empresa"
-          @click="askDelete(row)"
-        >
-          <Trash2 :size="14" aria-hidden="true" /><span>Eliminar</span>
-        </button>
       </template>
     </DataTable>
 
@@ -201,11 +207,37 @@ function fecha(value) {
       :open="detalleOpen"
       :empresa="detalleEmpresa"
       @close="closeDetalle"
+      @editar="abrirEditar"
+      @contrasena="abrirContrasena"
       @aprobar="aprobar"
       @rechazar="abrirRechazo"
       @suspender="suspender"
       @reactivar="reactivar"
       @eliminar="askDelete"
+    />
+
+    <FormModal
+      :open="editOpen"
+      title="Editar empresa"
+      :fields="EMPRESA_FIELDS"
+      :model-value="editForm"
+      submit-label="Guardar cambios"
+      :loading="editSaving"
+      @update:model-value="editForm = $event"
+      @submit="guardarEdicion"
+      @close="closeEditar"
+    />
+
+    <FormModal
+      :open="passwordOpen"
+      :title="`Cambiar contraseña — ${passwordEmpresa?.razon_social || ''}`"
+      :fields="PASSWORD_FIELDS"
+      :model-value="passwordForm"
+      submit-label="Actualizar contraseña"
+      :loading="passwordSaving"
+      @update:model-value="passwordForm = $event"
+      @submit="guardarContrasena"
+      @close="closeContrasena"
     />
 
     <ConfirmDelete
@@ -265,21 +297,27 @@ p {
   font-weight: 600;
 }
 
-.estado-tabs {
+.empresas-filtros {
   display: flex;
-  gap: 6px;
+  gap: 12px;
+  align-items: center;
   flex-wrap: wrap;
 }
 
-.estado-tabs__btn {
-  border: 1px solid #d1d5db;
-  background: #fff;
+.estado-filter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.9rem;
   color: #374151;
-  border-radius: 999px;
-  padding: 7px 14px;
-  font: inherit;
-  font-size: 0.85rem;
-  cursor: pointer;
+}
+
+.estado-filter select {
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  padding: 8px 10px;
+  background: #fff;
+  color: #1f2937;
 }
 
 .estado-tabs__btn.activo {

@@ -182,6 +182,8 @@ export function useCrud(config) {
       rows.value = rows.value.filter((row) => row.id !== deleting.value.id)
       total.value = Math.max(0, total.value - 1)
       confirmOpen.value = false
+      // Si el borrado se pidió desde el modal de edición, este también se cierra.
+      modalOpen.value = false
       alert.value = {
         type: 'success',
         message: resolver(mensajes.eliminado, deleting.value),
@@ -208,6 +210,11 @@ export function useCrud(config) {
       rows.value = rows.value.map((item) =>
         item.id === row.id ? { ...item, ...updated, estado: updated?.estado ?? nuevoEstado } : item,
       )
+      // Si el cambio salió del modal de edición, el registro en edición
+      // refleja el nuevo estado para que el botón cambie de texto.
+      if (editing.value && editing.value.id === row.id) {
+        editing.value = { ...editing.value, estado: updated?.estado ?? nuevoEstado }
+      }
       alert.value = {
         type: 'success',
         message: `${nuevoEstado ? 'Activado' : 'Desactivado'} correctamente.`,

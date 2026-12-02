@@ -100,11 +100,36 @@ describe('Test 13 — TiposView (CRUD por bodega con componentes)', () => {
     expect(api.list).toHaveBeenCalledWith({ q: '', page: 1, limit: 10, bodega_id: 2 })
   })
 
-  it('pide confirmación antes de eliminar', async () => {
+  it('un rol personalizado ve todas las bodegas y no se le auto-asigna ninguna', async () => {
+    useAuthStore().saveSession('token-123', {
+      nombre: 'Audi',
+      rol: 'auditor',
+      permisos: [{ nombre: 'tipos_view' }, { nombre: 'tipos_create' }],
+    })
     const wrapper = mount(TiposView)
     await flushPromises()
 
-    await wrapper.find('[data-test="delete"]').trigger('click')
+    // Sin auto-seleccionar la primera bodega: pide el listado completo.
+    expect(api.list).toHaveBeenCalledWith({ q: '', page: 1, limit: 10 })
+    const filtro = wrapper.find('[data-test="bodega-filter"]')
+    expect(filtro.exists()).toBe(true)
+    expect(filtro.find('option[value=""]').text()).toBe('Todas las bodegas')
+
+    // Crear un tipo arranca en "general" (sin bodega).
+    await wrapper.find('[data-test="create"]').trigger('click')
+    await wrapper.find('[data-test="field-nombre"]').setValue('Tipo general')
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    expect(api.create).toHaveBeenCalledWith({ nombre: 'Tipo general' })
+  })
+
+  it('pide confirmación antes de eliminar desde el modal de edición', async () => {
+    const wrapper = mount(TiposView)
+    await flushPromises()
+
+    await wrapper.find('[data-test="edit"]').trigger('click')
+    await wrapper.find('[data-test="modal-delete"]').trigger('click')
     expect(wrapper.find('[data-test="confirm-delete"]').exists()).toBe(true)
 
     await wrapper.find('[data-test="confirm"]').trigger('click')

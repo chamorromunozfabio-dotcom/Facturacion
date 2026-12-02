@@ -1,5 +1,5 @@
 import api from '../../../shared/api/axios'
-import { mockCambiarEstadoEmpresa } from '../../../shared/api/mocks'
+import { mockCambiarContrasenaEmpresa, mockCambiarEstadoEmpresa } from '../../../shared/api/mocks'
 import { resolveApiModes } from '../../../shared/config/apiModes'
 import { createCrudResource } from '../../catalogos/api/crud'
 
@@ -21,6 +21,11 @@ export const empresasApi = {
   cambiarEstado(id, payload) {
     if (catalogsMocks) return mockCambiarEstadoEmpresa(id, payload)
     return api.patch(`/empresas/${id}/estado`, payload).then((response) => response.data)
+  },
+
+  cambiarContrasena(id, payload) {
+    if (catalogsMocks) return mockCambiarContrasenaEmpresa(id, payload)
+    return api.patch(`/empresas/${id}/contrasena`, payload).then((response) => response.data)
   },
 }
 

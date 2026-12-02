@@ -111,6 +111,18 @@ export const facturasApi = {
     return accion(id, 'recibir')
   },
 
+  async obtenerPdfUrl(id, numero = 'factura') {
+    if (USE_MOCKS) return { url: '', filename: `${numero}.pdf`, isMock: true }
+    const response = await getFacturaPdf(id)
+    const filename = filenameFromDisposition(
+      response.headers['content-disposition'],
+      `${numero}.pdf`,
+    )
+    const blob = new Blob([response.data], { type: 'application/pdf' })
+    const url = typeof URL !== 'undefined' && URL.createObjectURL ? URL.createObjectURL(blob) : ''
+    return { url, filename, isMock: false }
+  },
+
   async descargarPdf(id, numero = 'factura') {
     if (USE_MOCKS) return `${numero}.pdf`
 

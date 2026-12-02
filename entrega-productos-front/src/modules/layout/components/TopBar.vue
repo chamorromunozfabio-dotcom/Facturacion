@@ -1,5 +1,6 @@
 <script setup>
 import { Menu } from '@lucide/vue'
+import UserAvatarMenu from './UserAvatarMenu.vue'
 
 /** Barra superior: abre el menú en pantallas chicas y cierra la sesión. */
 defineProps({
@@ -26,12 +27,9 @@ defineEmits(['toggle', 'logout'])
       <span class="menu-toggle__texto">Menú</span>
     </button>
 
-    <div class="user">
-      <strong>{{ nombre || 'Usuario' }}</strong>
-      <small v-if="rol">Rol: {{ rol }}</small>
-      <small v-if="empresa" class="user__empresa" data-test="empresa-topbar">{{ empresa }}</small>
+    <div class="topbar-actions">
+      <UserAvatarMenu />
     </div>
-    <button type="button" class="logout" @click="$emit('logout')">Cerrar sesión</button>
   </header>
 </template>
 
@@ -45,44 +43,10 @@ defineEmits(['toggle', 'logout'])
   border-bottom: 1px solid #e5e7eb;
 }
 
-.user {
-  min-width: 0;
+.topbar-actions {
   margin-left: auto;
-}
-
-.user strong,
-.user small {
-  display: block;
-}
-
-.user strong {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.user small {
-  color: var(--accent);
-  font-size: 0.78rem;
-  font-weight: 600;
-}
-
-.user__empresa {
-  color: #6b7280;
-  font-weight: 500;
-}
-
-.logout {
-  border: 1px solid #d1d5db;
-  background: #fff;
-  border-radius: 8px;
-  padding: 8px 14px;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.logout:hover {
-  background: #f9fafb;
+  display: flex;
+  align-items: center;
 }
 
 .menu-toggle {

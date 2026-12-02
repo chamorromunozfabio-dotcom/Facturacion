@@ -43,22 +43,16 @@ export function useFacturaForm(props, emit) {
     },
   )
 
-  // Cada bodega tiene su catálogo; los tipos generales (sin bodega) también valen.
+  // Solo se permiten los productos que pertenecen a la bodega de la factura.
   const tiposDisponibles = computed(() => {
     const todos = props.tipos ?? []
     if (!todos.length) return []
-    const conBodega = todos.filter(
-      (tipo) => tipo.bodega_id !== undefined && tipo.bodega_id !== null,
+    const tieneBodega = todos.some((tipo) => Object.hasOwn(tipo, 'bodega_id'))
+    if (!tieneBodega) return todos
+    if (!form.bodega_id) return []
+    return todos.filter(
+      (tipo) => tipo.bodega_id != null && String(tipo.bodega_id) === String(form.bodega_id),
     )
-    if (!conBodega.length) return todos
-    const generales = todos.filter(
-      (tipo) => tipo.bodega_id === undefined || tipo.bodega_id === null,
-    )
-    if (!form.bodega_id) return generales
-    return [
-      ...generales,
-      ...conBodega.filter((tipo) => String(tipo.bodega_id) === String(form.bodega_id)),
-    ]
   })
 
   const tieneTipo = computed(() => tiposDisponibles.value.length > 0)

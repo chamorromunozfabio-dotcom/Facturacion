@@ -598,6 +598,38 @@ export async function mockCambiarEstadoEmpresa(id, payload = {}) {
   return { ...empresa }
 }
 
+/** Cambia la contraseña de la cuenta de una empresa en modo demo. */
+export async function mockCambiarContrasenaEmpresa(id, payload = {}) {
+  await wait()
+  const empresa = rowsByResource.empresas.find((row) => String(row.id) === String(id))
+  if (!empresa) throw new Error('Empresa no encontrada')
+  if (String(payload.contrasena_nueva ?? '').length < 8) {
+    throw new Error('La nueva contraseña debe tener al menos 8 caracteres.')
+  }
+  return { detail: 'Contraseña actualizada correctamente' }
+}
+
+/** Actualiza teléfono y dirección del usuario autenticado en modo demo. */
+export async function mockUpdateMe(payload = {}) {
+  await wait()
+  return {
+    telefono: String(payload.telefono ?? '').trim(),
+    direccion: String(payload.direccion ?? '').trim(),
+  }
+}
+
+/** Cambia la contraseña del usuario autenticado en modo demo. */
+export async function mockChangePassword(payload = {}) {
+  await wait()
+  if (!String(payload.contrasena_actual ?? '').trim()) {
+    throw new Error('La contraseña actual es obligatoria.')
+  }
+  if (String(payload.contrasena_nueva ?? '').length < 8) {
+    throw new Error('La nueva contraseña debe tener al menos 8 caracteres.')
+  }
+  return { detail: 'Contraseña actualizada correctamente' }
+}
+
 function usuarioDemo(usuarioId) {
   const usuario = rowsByResource.usuarios.find((row) => row.id === Number(usuarioId))
   if (!usuario) throw new Error('Usuario no encontrado')
@@ -654,16 +686,24 @@ export async function mockRemovePermiso(usuarioId, permisoId) {
   return { ...usuario }
 }
 
-/** Reemplaza los permisos de un rol en modo demo (igual que el backend). */
+/** Reemplaza los permisos de un rol en modo demo y propaga el diferencial a sus usuarios. */
 export async function mockSetPermisos(rolId, permisosIds = []) {
   await wait()
   const rol = rowsByResource.roles.find((row) => row.id === Number(rolId))
   if (!rol) throw new Error('Rol no encontrado')
-  const ids = [...new Set(permisosIds.map(Number))]
-  rol.permisos = ids
-    .map((id) => rowsByResource.permisos.find((permiso) => permiso.id === id))
-    .filter(Boolean)
-    .map(({ id, nombre }) => ({ id, nombre }))
+  const idsAnteriores = new Set((rol.permisos ?? []).map((p) => Number(p.id)))
+  const idsNuevos = [...new Set(permisosIds.map(Number))]
+  const idsNuevosSet = new Set(idsNuevos)
+  const agregados = idsNuevos.filter((id) => !idsAnteriores.has(id))
+  const quitados = new Set([...idsAnteriores].filter((id) => !idsNuevosSet.has(id)))
+
+  rol.permisos = permisosResumen(idsNuevos)
+  for (const usuario of rowsByResource.usuarios) {
+    if (usuario.rol !== rol.nombre && Number(usuario.rol_id) !== rol.id) continue
+    const actuales = (usuario.permisos ?? []).map((p) => Number(p.id))
+    const actualizados = [...new Set([...actuales.filter((id) => !quitados.has(id)), ...agregados])]
+    usuario.permisos = permisosResumen(actualizados)
+  }
   return { ...rol }
 }
 
@@ -705,9 +745,10 @@ export async function mockResumenEstadisticas(params = {}) {
   }
   const rol = sesion?.rol ?? 'admin'
 
-  const fecha_inicio = params.fecha_inicio || params.desde || '2026-11-01'
-  const fecha_fin = params.fecha_fin || params.hasta || '2026-11-30'
-  const periodo = { fecha_inicio, fecha_fin, desde: fecha_inicio, hasta: fecha_fin }
+  const fecha_inicio = params.fecha_inicio || '2026-11-01'
+  const fecha_fin = params.fecha_fin || '2026-11-30'
+  // El contrato nuevo solo trae fecha_inicio/fecha_fin en `periodo`.
+  const periodo = { fecha_inicio, fecha_fin }
 
   // Factor simple por rango de fechas para que Hoy / 7 días / 30 días cambien las cifras.
   const dias = Math.max(
@@ -728,8 +769,24 @@ export async function mockResumenEstadisticas(params = {}) {
 
   if (rol === 'cliente') {
     const proveedores = [
-      { id: 1, empresa: 'Distribuidora Andina S.A.S.', total: 12, aceptadas: 9, pendientes: 2, rechazadas: 1, facturado: 8450000 },
-      { id: 2, empresa: 'Comercializadora del Caribe S.A.S.', total: 5, aceptadas: 4, pendientes: 1, rechazadas: 0, facturado: 3200000 },
+      {
+        id: 1,
+        razon_social: 'Distribuidora Andina S.A.S.',
+        nit: '900123456-1',
+        total_pedidos: 12,
+        aceptadas: 9,
+        pendientes: 2,
+        rechazadas: 1,
+      },
+      {
+        id: 2,
+        razon_social: 'Comercializadora del Caribe S.A.S.',
+        nit: '900987654-2',
+        total_pedidos: 5,
+        aceptadas: 4,
+        pendientes: 1,
+        rechazadas: 0,
+      },
     ]
     const filtrados = params.empresa_id
       ? proveedores.filter((p) => String(p.id) === String(params.empresa_id))
@@ -738,16 +795,15 @@ export async function mockResumenEstadisticas(params = {}) {
     const aceptadas = escalar(filtrados.reduce((acc, p) => acc + p.aceptadas, 0))
     const pendientes = escalar(filtrados.reduce((acc, p) => acc + p.pendientes, 0))
     const rechazadas = escalar(filtrados.reduce((acc, p) => acc + p.rechazadas, 0))
-    const facturado = escalar(filtrados.reduce((acc, p) => acc + p.facturado, 0))
 
-    const datosEstado = [
-      { etiqueta: 'Entregada', valor: pendientes },
-      { etiqueta: 'Firmada', valor: aceptadas },
-      { etiqueta: 'Rechazada', valor: rechazadas },
-    ].filter((d) => {
-      if (params.estado === 'pendientes') return d.etiqueta === 'Entregada'
-      if (params.estado === 'aceptadas') return d.etiqueta === 'Firmada'
-      if (params.estado === 'rechazadas') return d.etiqueta === 'Rechazada'
+    const movimientosBase = [
+      { factura_id: 88, numero_factura: 'FE-0088', empresa: 'Distribuidora Andina S.A.S.', estado: 'entregada', fecha: '2026-11-29' },
+      { factura_id: 81, numero_factura: 'FE-0081', empresa: 'Comercializadora del Caribe S.A.S.', estado: 'firmada', fecha: '2026-11-26' },
+      { factura_id: 74, numero_factura: 'FE-0074', empresa: 'Distribuidora Andina S.A.S.', estado: 'rechazada', fecha: '2026-11-20' },
+    ].filter((m) => {
+      if (params.estado === 'pendientes') return m.estado === 'entregada'
+      if (params.estado === 'aceptadas') return m.estado === 'firmada' || m.estado === 'recibida'
+      if (params.estado === 'rechazadas') return m.estado === 'rechazada'
       return true
     })
 
@@ -755,36 +811,23 @@ export async function mockResumenEstadisticas(params = {}) {
       periodo,
       generado_para: 'cliente',
       filtros_disponibles: {
-        empresas: proveedores.map((p) => ({ id: p.id, razon_social: p.empresa })),
+        empresas: proveedores.map((p) => ({ id: p.id, nombre: p.razon_social, razon_social: p.razon_social })),
         bodegas: [],
         bodegueros: [],
         tipos: [],
         estados: ['todas', 'pendientes', 'aceptadas', 'rechazadas'],
       },
-      kpis: [
-        { clave: 'pendientes_accion', titulo: 'Pendientes por firmar', valor: pendientes, formato: 'numero', alerta: pendientes > 0 },
-        { clave: 'recibidas_total', titulo: 'Facturas aceptadas', valor: aceptadas, formato: 'numero', alerta: false },
-        { clave: 'facturado_cliente', titulo: 'Total comprado', valor: facturado, formato: 'moneda', alerta: false },
-        { clave: 'empresas_proveedoras', titulo: 'Empresas proveedoras', valor: filtrados.length, formato: 'numero', alerta: false },
-      ],
-      desglose_principal: {
-        titulo: 'Resumen por Empresa Proveedora',
-        columnas: ['Empresa', 'Facturas', 'Aceptadas', 'Pendientes', 'Rechazadas'],
-        filas: filtrados.map((p) => ({
-          empresa: p.empresa,
-          total: escalar(p.total),
-          aceptadas: escalar(p.aceptadas),
-          pendientes: escalar(p.pendientes),
-          rechazadas: escalar(p.rechazadas),
-        })),
-      },
-      serie_temporal: temporal.slice(0, 3),
-      alertas_detalle: rechazadas > 0
-        ? [{ numero_factura: 'FE-0009', motivo_rechazo: 'Producto diferente al solicitado', fecha: '2026-11-20' }]
-        : [],
-      series: [
-        { clave: 'por_estado', titulo: 'Mis entregas por estado', tipo: 'barras', datos: datosEstado },
-      ],
+      accion_requerida: { pendientes_recibir_o_firmar: pendientes },
+      resumen_personal: { aceptadas, rechazadas },
+      proveedores: filtrados.map((p) => ({
+        id: p.id,
+        razon_social: p.razon_social,
+        nit: p.nit,
+        total_pedidos: escalar(p.total_pedidos),
+        aceptadas: escalar(p.aceptadas),
+        rechazadas: escalar(p.rechazadas),
+      })),
+      ultimos_movimientos: movimientosBase,
     }
   }
 
@@ -802,6 +845,8 @@ export async function mockResumenEstadisticas(params = {}) {
     const sinFirma = escalar(params.tipo_id ? 2 : 6)
     const completadas = escalar(filtrados.reduce((acc, p) => acc + p.completadas, 0))
     const rechazadas = escalar(filtrados.reduce((acc, p) => acc + p.rechazadas, 0))
+    const totalAsignadas = Math.max(completadas + porDespachar + sinFirma + rechazadas, completadas)
+    const porcentaje = totalAsignadas ? Number(((completadas / totalAsignadas) * 100).toFixed(1)) : 0
 
     return {
       periodo,
@@ -814,57 +859,57 @@ export async function mockResumenEstadisticas(params = {}) {
         estados: ['todas', 'pendientes', 'completadas', 'rechazadas'],
       },
       kpis: [
-        { clave: 'por_despachar', titulo: 'Por despachar', valor: porDespachar, formato: 'numero', alerta: porDespachar > 5 },
-        { clave: 'sin_firma', titulo: 'Esperando firma', valor: sinFirma, formato: 'numero', alerta: sinFirma > 0 },
-        { clave: 'completadas', titulo: 'Completadas', valor: completadas, formato: 'numero', alerta: false },
-        { clave: 'rechazadas', titulo: 'Rechazadas', valor: rechazadas, formato: 'numero', alerta: rechazadas > 0 },
-      ],
-      desglose_principal: {
-        titulo: 'Actividad por Tipo de Producto',
-        columnas: ['Tipo Producto', 'Emitidas', 'Completadas', 'Rechazadas'],
-        filas: filtrados.map((p) => ({
-          tipo: p.tipo,
-          emitidas: escalar(p.emitidas),
-          completadas: escalar(p.completadas),
-          rechazadas: escalar(p.rechazadas),
-        })),
-      },
-      serie_temporal: temporal,
-      alertas_detalle: rechazadas > 0
-        ? [{ numero_factura: 'FE-0018', motivo_rechazo: 'Caja averiada en transporte', fecha: '2026-11-22' }]
-        : [],
-      series: [
+        { clave: 'facturas', titulo: 'Facturas del periodo', valor: escalar(34), formato: 'numero' },
+        { clave: 'facturado', titulo: 'Facturado', valor: escalar(2145000), formato: 'moneda' },
+        { clave: 'pendientes', titulo: 'Pendientes de firma', valor: sinFirma, formato: 'numero' },
         {
-          clave: 'por_estado',
-          titulo: 'Cola operativa de mi bodega',
-          tipo: 'barras',
-          datos: [
-            { etiqueta: 'Emitida', valor: porDespachar },
-            { etiqueta: 'Entregada', valor: sinFirma },
-            { etiqueta: 'Completada', valor: completadas },
-            { etiqueta: 'Rechazada', valor: rechazadas },
-          ],
+          clave: 'rechazadas',
+          titulo: 'Rechazadas',
+          valor: rechazadas,
+          formato: 'numero',
+          alerta: rechazadas > 0,
         },
       ],
+      serie_temporal: temporal.map((t) => ({
+        fecha: t.fecha,
+        completadas: escalar(t.completadas),
+        rechazadas: escalar(t.rechazadas),
+      })),
+      meta_turno: { completadas, total_asignadas: totalAsignadas, porcentaje },
+      cola_operativa: { por_despachar: porDespachar, esperando_firma: sinFirma, rechazadas },
+      incidencias_recientes:
+        rechazadas > 0
+          ? [
+              {
+                factura_id: 18,
+                numero_factura: 'FE-0018',
+                cliente: 'Juan Pérez',
+                motivo_rechazo: 'Caja averiada en transporte',
+                fecha: '2026-11-22',
+              },
+            ]
+          : [],
     }
   }
 
   if (rol === 'empresa') {
     const bodegas = [
-      { id: 1, bodeguero_id: 2, nombre: 'Bodega Norte', emitidas: 90, completadas: 86, rechazadas: 4, efectividad: '95.5%', facturado: 14250000 },
-      { id: 2, bodeguero_id: 7, nombre: 'Bodega Centro', emitidas: 68, completadas: 54, rechazadas: 4, efectividad: '93.1%', facturado: 8550000 },
+      { id: 1, bodeguero_id: 2, bodeguero: 'Luis Gómez', nombre: 'Bodega Norte', emitidas: 90, completadas: 86, rechazadas: 4, efectividad: 95.5 },
+      { id: 2, bodeguero_id: 7, bodeguero: 'Carlos Ruiz', nombre: 'Bodega Centro', emitidas: 68, completadas: 54, rechazadas: 4, efectividad: 93.1 },
     ]
     let filtradas = bodegas
     if (params.bodega_id) filtradas = filtradas.filter((b) => String(b.id) === String(params.bodega_id))
     if (params.bodeguero_id) filtradas = filtradas.filter((b) => String(b.bodeguero_id) === String(params.bodeguero_id))
 
-    const totalFacturas = escalar(filtradas.reduce((acc, b) => acc + b.emitidas, 0))
-    const completadas = escalar(filtradas.reduce((acc, b) => acc + b.completadas, 0))
-    const rechazadas = escalar(filtradas.reduce((acc, b) => acc + b.rechazadas, 0))
-    const pendientes = Math.max(0, totalFacturas - completadas - rechazadas)
-    const tasaAceptacion = totalFacturas ? Number(((completadas / totalFacturas) * 100).toFixed(1)) : 0
-    const tasaRechazo = totalFacturas ? Number(((rechazadas / totalFacturas) * 100).toFixed(1)) : 0
-    const facturado = escalar(filtradas.reduce((acc, b) => acc + b.facturado, 0))
+    const sucursales = filtradas.map((b) => ({
+      id: b.id,
+      nombre: b.nombre,
+      bodeguero: b.bodeguero,
+      emitidas: escalar(b.emitidas),
+      completadas: escalar(b.completadas),
+      rechazadas: escalar(b.rechazadas),
+      efectividad: b.efectividad,
+    }))
 
     return {
       periodo,
@@ -877,44 +922,46 @@ export async function mockResumenEstadisticas(params = {}) {
         estados: [],
       },
       kpis: [
-        { clave: 'total_facturas', titulo: 'Facturas del periodo', valor: totalFacturas, formato: 'numero', alerta: false },
-        { clave: 'facturado_empresa', titulo: 'Facturado empresa', valor: facturado, formato: 'moneda', alerta: false },
-        { clave: 'pendientes_cierre', titulo: 'Pendientes de firma', valor: pendientes, formato: 'numero', alerta: pendientes > 0 },
-        { clave: 'tasa_aceptacion', titulo: 'Tasa de aceptación', valor: tasaAceptacion, formato: 'porcentaje', alerta: false },
-        { clave: 'tasa_rechazo', titulo: 'Tasa de rechazo', valor: tasaRechazo, formato: 'porcentaje', alerta: tasaRechazo > 10 },
-      ],
-      desglose_principal: {
-        titulo: 'Rendimiento por Bodega',
-        columnas: ['Bodega', 'Emitidas', 'Completadas', 'Rechazadas', 'Efectividad'],
-        filas: filtradas.map((b) => ({
-          nombre: b.nombre,
-          emitidas: escalar(b.emitidas),
-          completadas: escalar(b.completadas),
-          rechazadas: escalar(b.rechazadas),
-          efectividad: b.efectividad,
-        })),
-      },
-      serie_temporal: temporal,
-      alertas_detalle: [
-        { numero_factura: 'FE-0042', motivo_rechazo: 'Caja golpeada al momento de la entrega', fecha: '2026-11-23' },
-        { numero_factura: 'FE-0039', motivo_rechazo: 'Faltaron dos unidades en el despacho', fecha: '2026-11-21' },
-      ],
-      series: [
+        { clave: 'total', titulo: 'Facturas del periodo', valor: escalar(158), formato: 'numero' },
+        { clave: 'pendientes', titulo: 'Pendientes de firma', valor: escalar(9), formato: 'numero' },
+        { clave: 'tasa_aceptacion', titulo: 'Tasa de aceptación', valor: 93.2, formato: 'porcentaje' },
         {
-          clave: 'por_bodega',
-          titulo: 'Facturado por bodega',
-          tipo: 'barras',
-          datos: filtradas.map((b) => ({ etiqueta: b.nombre, valor: escalar(b.facturado) })),
+          clave: 'tasa_rechazo',
+          titulo: 'Tasa de rechazo',
+          valor: 6.8,
+          formato: 'porcentaje',
+          alerta: true,
         },
+      ],
+      serie_temporal: temporal.map((t) => ({
+        fecha: t.fecha,
+        completadas: escalar(t.completadas),
+        rechazadas: escalar(t.rechazadas),
+      })),
+      sucursales,
+      motivos_rechazo: [
+        { motivo: 'Caja golpeada al momento de la entrega', cantidad: escalar(5), porcentaje: 62.5 },
+        { motivo: 'Faltaron dos unidades en el despacho', cantidad: escalar(3), porcentaje: 37.5 },
+      ],
+      ranking_bodegueros: sucursales.map((s, idx) => ({
+        id: filtradas[idx].bodeguero_id,
+        nombre: s.bodeguero,
+        bodega: s.nombre,
+        completadas: s.completadas,
+        efectividad: s.efectividad,
+      })),
+      por_tipo: [
+        { nombre: 'Alimentos', cantidad: escalar(95), porcentaje: 60.1 },
+        { nombre: 'Bebidas', cantidad: escalar(63), porcentaje: 39.9 },
       ],
     }
   }
 
-  // Rol: admin (visión global de plataforma SaaS)
+  // Rol: admin (centro de comando SaaS)
   const empresasData = [
-    { id: 1, nombre: 'Distribuidora Andina S.A.S.', estado: 'activa', bodegas: 2, facturas: 148, rechazadas: 8, efectividad: '94.6%', facturado: 27105000 },
-    { id: 2, nombre: 'Comercializadora del Caribe S.A.S.', estado: 'pendiente', bodegas: 1, facturas: 45, rechazadas: 2, efectividad: '95.5%', facturado: 18495000 },
-    { id: 3, nombre: 'Logística Nacional S.A.S.', estado: 'suspendida', bodegas: 1, facturas: 22, rechazadas: 4, efectividad: '81.8%', facturado: 6400000 },
+    { id: 1, razon_social: 'Distribuidora Andina S.A.S.', estado: 'activa', bodegas: 2, facturas: 148, rechazadas: 8, efectividad: 94.6 },
+    { id: 2, razon_social: 'Comercializadora del Caribe S.A.S.', estado: 'pendiente', bodegas: 1, facturas: 45, rechazadas: 2, efectividad: 95.5 },
+    { id: 3, razon_social: 'Logística Nacional S.A.S.', estado: 'suspendida', bodegas: 1, facturas: 22, rechazadas: 4, efectividad: 81.8 },
   ]
   let empresasFiltradas = empresasData
   if (params.empresa_id) empresasFiltradas = empresasFiltradas.filter((e) => String(e.id) === String(params.empresa_id))
@@ -922,51 +969,51 @@ export async function mockResumenEstadisticas(params = {}) {
 
   const activas = empresasFiltradas.filter((e) => e.estado === 'activa').length
   const pendientesAprobacion = empresasFiltradas.filter((e) => e.estado === 'pendiente').length
-  const facturadoGlobal = escalar(empresasFiltradas.reduce((acc, e) => acc + e.facturado, 0))
+  const volumenFacturas = escalar(empresasFiltradas.reduce((acc, e) => acc + e.facturas, 0))
 
   return {
     periodo,
     generado_para: 'admin',
     filtros_disponibles: {
-      empresas: empresasData.map((e) => ({ id: e.id, razon_social: e.nombre })),
+      empresas: empresasData.map((e) => ({ id: e.id, nombre: e.razon_social, razon_social: e.razon_social })),
       bodegas: [],
       bodegueros: [],
       tipos: [],
       estados: ['activa', 'pendiente', 'suspendida'],
     },
     kpis: [
-      { clave: 'empresas_activas', titulo: 'Empresas activas', valor: activas, formato: 'numero', alerta: false },
-      { clave: 'empresas_pendientes', titulo: 'Empresas pendientes', valor: pendientesAprobacion, formato: 'numero', alerta: pendientesAprobacion > 0 },
-      { clave: 'clientes_globales', titulo: 'Clientes registrados', valor: 42, formato: 'numero', alerta: false },
-      { clave: 'facturado_global', titulo: 'Facturado global', valor: facturadoGlobal, formato: 'moneda', alerta: false },
-      { clave: 'tasa_entrega_global', titulo: 'Tasa de entrega global', valor: 88.4, formato: 'porcentaje', alerta: false },
-    ],
-    desglose_principal: {
-      titulo: 'Top Empresas por Volumen',
-      columnas: ['Empresa', 'Bodegas', 'Facturas', 'Rechazadas', 'Efectividad'],
-      filas: empresasFiltradas.map((e) => ({
-        nombre: e.nombre,
-        bodegas: e.bodegas,
-        facturas: escalar(e.facturas),
-        rechazadas: escalar(e.rechazadas),
-        efectividad: e.efectividad,
-      })),
-    },
-    serie_temporal: temporal,
-    alertas_detalle: [],
-    series: [
+      { clave: 'facturas', titulo: 'Facturas del periodo', valor: volumenFacturas, formato: 'numero' },
+      { clave: 'pendientes', titulo: 'Pendientes de firma', valor: escalar(12), formato: 'numero' },
+      { clave: 'rechazadas', titulo: 'Rechazadas del periodo', valor: escalar(14), formato: 'numero', alerta: true },
       {
-        clave: 'por_estado',
-        titulo: 'Facturas globales por estado',
-        tipo: 'barras',
-        datos: [
-          { etiqueta: 'Emitida', valor: escalar(18) },
-          { etiqueta: 'Entregada', valor: escalar(34) },
-          { etiqueta: 'Firmada', valor: escalar(56) },
-          { etiqueta: 'Rechazada', valor: escalar(14) },
-          { etiqueta: 'Recibida', valor: escalar(20) },
-        ],
+        clave: 'bodegas_activas',
+        titulo: 'Bodegas activas',
+        valor: empresasFiltradas.reduce((acc, e) => acc + e.bodegas, 0),
+        formato: 'numero',
       },
     ],
+    serie_temporal: temporal.map((t) => ({
+      fecha: t.fecha,
+      completadas: escalar(t.completadas),
+      rechazadas: escalar(t.rechazadas),
+    })),
+    gobernanza: {
+      empresas_activas: activas,
+      empresas_pendientes: pendientesAprobacion,
+      clientes_globales: 42,
+      volumen_facturas: volumenFacturas,
+    },
+    salud_ciclo: {
+      completadas_pct: 86.5,
+      en_transito_pct: 8.2,
+      rechazadas_pct: 5.3,
+    },
+    ranking_empresas: empresasFiltradas.map((e) => ({
+      id: e.id,
+      razon_social: e.razon_social,
+      bodegas: e.bodegas,
+      facturas: escalar(e.facturas),
+      efectividad: e.efectividad,
+    })),
   }
 }

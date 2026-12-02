@@ -1,5 +1,6 @@
 <script setup>
 import CrudPage from '../../../shared/ui/CrudPage.vue'
+import LimpiarFiltrosBtn from '../../../shared/ui/LimpiarFiltrosBtn.vue'
 import StatusBadge from '../../../shared/ui/StatusBadge.vue'
 import { computed, ref } from 'vue'
 import rolesApi from '../api/roles'
@@ -212,6 +213,8 @@ const {
     :can-delete="canDelete"
     :can-toggle-estado="true"
     :can-toggle-row="(row) => row.id !== auth.user?.id"
+    :can-delete-row="(row) => row.rol !== 'admin'"
+    :can-edit-row="(row) => row.rol !== 'admin'"
     :modal-open="modalOpen"
     :editing="editing"
     :fields="fields"
@@ -257,6 +260,10 @@ const {
         </select>
       </label>
       <EmpresaSelect v-if="esAdmin" v-model="empresaId" :empresas="empresaOpciones" />
+      <LimpiarFiltrosBtn
+        :visible="Boolean(roleFilter || empresaId || q)"
+        @click="roleFilter = ''; empresaId = ''; q = ''"
+      />
     </template>
   </CrudPage>
 </template>

@@ -74,7 +74,8 @@ describe('BotonBase y CampoNative — adaptadores web/móvil', () => {
   it('Estadísticas y catálogos usan los adaptadores sin ionicons', () => {
     const contratos = [
       ['../src/shared/ui/DataTable.vue', ['BotonBase', 'CampoNative']],
-      ['../src/modules/estadisticas/views/EstadisticasView.vue', ['BotonBase', 'CampoNative']],
+      ['../src/modules/estadisticas/views/EstadisticasView.vue', ['EstadisticasFiltros', 'DashboardAdmin']],
+      ['../src/modules/estadisticas/components/EstadisticasFiltros.vue', ['BotonBase', 'CampoNative']],
       ['../src/shared/ui/FormModal.vue', ['BotonBase']],
       ['../src/shared/ui/ConfirmDelete.vue', ['BotonBase']],
       ['../src/modules/permisos/components/PermisosBuscador.vue', ['BotonBase', 'CampoNative']],

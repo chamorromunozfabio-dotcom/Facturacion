@@ -12,6 +12,7 @@ export const TIPOS_DOCUMENTO = [
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const TELEFONO_RE = /^[0-9]{7,15}$/
 const DOCUMENTO_RE = /^[0-9]+$/
+const DOCUMENTO_ALFANUM_RE = /^[A-Za-z0-9]+$/
 // NIT con dígito de verificación separado por guion, como 900123456-1.
 const NIT_RE = /^[0-9]+-[0-9]$/
 
@@ -133,14 +134,33 @@ const CAMPOS_EMPRESA = [
   ...CAMPOS_COMUNES,
 ]
 
-export function camposDe(tipo) {
-  return tipo === 'empresa' ? CAMPOS_EMPRESA : CAMPOS_CLIENTE
+export function camposDe(tipo, tipoDocumento = 'CC') {
+  if (tipo === 'empresa') return CAMPOS_EMPRESA
+  // Solo CC es numérico: NIT, CE y PA (o cualquier otro) admiten letras y números.
+  const esNumerico = String(tipoDocumento ?? 'CC').toUpperCase() === 'CC'
+  return CAMPOS_CLIENTE.map((campo) =>
+    campo.key === 'numero_documento'
+      ? {
+          ...campo,
+          digitsOnly: esNumerico,
+          lettersDigitsOnly: !esNumerico,
+          pattern: esNumerico ? DOCUMENTO_RE : DOCUMENTO_ALFANUM_RE,
+          message: esNumerico
+            ? 'Solo números, sin puntos, guiones ni espacios.'
+            : 'Solo letras y números, sin símbolos.',
+          hint: esNumerico
+            ? 'Solo números, sin puntos ni guiones.'
+            : 'Letras y números, sin símbolos.',
+        }
+      : campo,
+  )
 }
 
 /** Filtra en vivo: el dato inválido no llega al modelo. */
 export function limpiarValor(campo, valor) {
   let texto = String(valor ?? '')
   if (campo.digitsOnly) texto = texto.replace(/[^0-9]/g, '')
+  if (campo.lettersDigitsOnly) texto = texto.replace(/[^A-Za-z0-9]/g, '')
   if (campo.nitOnly) texto = texto.replace(/[^0-9-]/g, '').replace(/-+/g, '-')
   if (campo.noSpaces) texto = texto.replace(/\s+/g, '')
   if (!campo.sinTrim) texto = texto.trimStart()
@@ -153,6 +173,7 @@ export function bloquearTecla(campo, evento) {
   if (!campo || evento.ctrlKey || evento.metaKey || evento.altKey) return
   if (evento.key.length !== 1) return
   if (campo.digitsOnly && !/[0-9]/.test(evento.key)) evento.preventDefault()
+  else if (campo.lettersDigitsOnly && !/[A-Za-z0-9]/.test(evento.key)) evento.preventDefault()
   else if (campo.nitOnly && !/[0-9-]/.test(evento.key)) evento.preventDefault()
   else if (campo.noSpaces && /\s/.test(evento.key)) evento.preventDefault()
 }

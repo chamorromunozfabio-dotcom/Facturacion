@@ -32,7 +32,7 @@ function bloquearTeclaNumero(evento) {
     <div class="lineas__header">
       <h3>Productos</h3>
       <button data-test="add-linea" type="button" class="btn btn--small" @click="$emit('add')">
-        + Agregar línea
+        + Agregar Producto
       </button>
     </div>
 

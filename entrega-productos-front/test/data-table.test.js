@@ -46,16 +46,23 @@ describe('Test 9 — DataTable', () => {
     expect(wrapper.emitted('update:page')).toEqual([[1], [3]])
   })
 
-  it('emite create, edit y delete con la fila correspondiente', async () => {
+  it('emite create y edit con la fila correspondiente; sin botones fuera del modal', async () => {
     const wrapper = mountTable()
 
     await wrapper.find('[data-test="create"]').trigger('click')
     await wrapper.find('[data-test="edit"]').trigger('click')
-    await wrapper.find('[data-test="delete"]').trigger('click')
 
     expect(wrapper.emitted('create')).toHaveLength(1)
     expect(wrapper.emitted('edit')[0][0]).toMatchObject({ id: 1 })
-    expect(wrapper.emitted('delete')[0][0]).toMatchObject({ id: 1 })
+    // Desactivar y eliminar viven dentro del modal de edición, no en la tabla.
+    expect(wrapper.find('[data-test="delete"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="toggle-estado"]').exists()).toBe(false)
+  })
+
+  it('respeta canEditRow para ocultar el botón de editar por fila', () => {
+    const wrapper = mountTable({ canEditRow: (row) => row.id !== 1 })
+
+    expect(wrapper.find('[data-test="edit"]').exists()).toBe(false)
   })
 
   it('muestra un mensaje cuando no hay registros', () => {

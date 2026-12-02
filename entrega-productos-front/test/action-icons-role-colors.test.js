@@ -72,6 +72,11 @@ describe('Test 26 — Iconos en acciones y color por rol', () => {
     setActivePinia(createPinia())
     vi.clearAllMocks()
     api.list.mockResolvedValue({ data: filas, total: filas.length, page: 1, limit: 10 })
+    api.get.mockImplementation((id) => ({
+      ...(filas.find((f) => f.id === Number(id)) ?? filas[0]),
+      detalle: [],
+      totales: { total: 0 },
+    }))
   })
 
   it('DataTable muestra iconos SVG y sigue emitiendo los mismos eventos', async () => {
@@ -83,17 +88,17 @@ describe('Test 26 — Iconos en acciones y color por rol', () => {
       },
     })
 
-    for (const test of ['create', 'edit', 'delete', 'prev', 'next']) {
+    // Eliminar y desactivar ya no están en la fila: viven en el modal de edición.
+    for (const test of ['create', 'edit', 'prev', 'next']) {
       expect(wrapper.find(`[data-test="${test}"] svg`).exists()).toBe(true)
     }
+    expect(wrapper.find('[data-test="delete"]').exists()).toBe(false)
 
     await wrapper.find('[data-test="create"]').trigger('click')
     await wrapper.find('[data-test="edit"]').trigger('click')
-    await wrapper.find('[data-test="delete"]').trigger('click')
 
     expect(wrapper.emitted('create')).toHaveLength(1)
     expect(wrapper.emitted('edit')[0][0]).toMatchObject({ id: 1 })
-    expect(wrapper.emitted('delete')[0][0]).toMatchObject({ id: 1 })
   })
 
   it('el layout marca el rol para aplicar su color de acento', () => {
@@ -109,15 +114,25 @@ describe('Test 26 — Iconos en acciones y color por rol', () => {
     const admin = await mountFacturas('admin')
     const emitida = admin.findAll('tbody tr')[0]
 
-    for (const test of ['ver', 'edit', 'delete', 'entregar', 'pdf']) {
+    // En la fila solo Ver y PDF: el resto vive dentro del detalle.
+    for (const test of ['ver', 'pdf']) {
       expect(emitida.find(`[data-test="${test}"] svg`).exists()).toBe(true)
+    }
+    expect(emitida.find('[data-test="entregar"]').exists()).toBe(false)
+
+    await emitida.find('[data-test="ver"]').trigger('click')
+    await flushPromises()
+    for (const test of ['detail-entregar', 'detail-editar', 'detail-eliminar']) {
+      expect(admin.find(`[data-test="${test}"] svg`).exists()).toBe(true)
     }
 
     const cliente = await mountFacturas('cliente')
     const entregada = cliente.findAll('tbody tr')[1]
+    await entregada.find('[data-test="ver"]').trigger('click')
+    await flushPromises()
 
-    expect(entregada.find('[data-test="aceptar"] svg').exists()).toBe(true)
-    expect(entregada.find('[data-test="rechazar"] svg').exists()).toBe(true)
-    expect(entregada.find('[data-test="entregar"]').exists()).toBe(false)
+    expect(cliente.find('[data-test="detail-aceptar"] svg').exists()).toBe(true)
+    expect(cliente.find('[data-test="detail-rechazar"] svg').exists()).toBe(true)
+    expect(cliente.find('[data-test="detail-entregar"]').exists()).toBe(false)
   })
 })

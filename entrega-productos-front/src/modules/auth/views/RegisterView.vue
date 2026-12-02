@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onUnmounted, reactive, ref, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
+import { Eye, EyeOff } from '@lucide/vue'
 import CampoNative from '../../../shared/ui/CampoNative.vue'
 import { getErrorMessage } from '../../../shared/api/axios'
 import { registrar } from '../api/register'
@@ -32,6 +33,7 @@ const form = reactive({
   confirmar: '',
 })
 const errores = reactive({})
+const verPass = reactive({})
 const tocados = reactive({})
 const intentado = ref(false)
 const enviando = ref(false)
@@ -39,7 +41,7 @@ const errorGeneral = ref('')
 const exito = ref(null)
 let redirectTimer
 
-const campos = computed(() => camposDe(tipo.value))
+const campos = computed(() => camposDe(tipo.value, form.tipo_documento))
 const puedeEnviar = computed(() => puedeRegistrar(tipo.value, form) && !enviando.value)
 
 function limpiarErrores() {
@@ -79,6 +81,20 @@ function setValor(campo, valor) {
   const aviso = validarCampo(campo, form)
   if (aviso) errores[campo.key] = aviso
   else delete errores[campo.key]
+
+  // Al cambiar el tipo de documento, el número se re-limita a la regla nueva:
+  // CC es numérico; NIT, CE y PA admiten letras y números.
+  if (campo.key === 'tipo_documento') {
+    const documento = campos.value.find((item) => item.key === 'numero_documento')
+    if (documento && form.numero_documento) {
+      form.numero_documento = limpiarValor(documento, form.numero_documento)
+      const avisoDocumento = validarCampo(documento, form)
+      if (tocados.numero_documento) {
+        if (avisoDocumento) errores.numero_documento = avisoDocumento
+        else delete errores.numero_documento
+      }
+    }
+  }
 
   // Al cambiar la contraseña, la confirmación se revalida en vivo.
   if (campo.key === 'contrasena' && tocados.confirmar) {
@@ -194,43 +210,67 @@ onUnmounted(() => clearTimeout(redirectTimer))
         </div>
 
         <form class="register-form" novalidate @submit.prevent="submit">
-          <div v-for="campo in campos" :key="campo.key" class="field">
-            <label :for="`register-${campo.key}`">
-              {{ campo.label }} <span class="required">*</span>
-            </label>
+          <div class="register-fields">
+            <div v-for="campo in campos" :key="campo.key" class="field">
+              <label :for="`register-${campo.key}`">
+                {{ campo.label }} <span class="required">*</span>
+              </label>
 
-            <select
-              v-if="campo.type === 'select'"
-              :id="`register-${campo.key}`"
-              :data-test="`field-${campo.key}`"
-              :value="form[campo.key] ?? ''"
-              :aria-invalid="mostrarError(campo)"
-              @change="setValor(campo, $event.target.value)"
-            >
-              <option v-for="option in campo.options" :key="option.value" :value="option.value">
-                {{ option.label }}
-              </option>
-            </select>
+              <select
+                v-if="campo.type === 'select'"
+                :id="`register-${campo.key}`"
+                :data-test="`field-${campo.key}`"
+                :value="form[campo.key] ?? ''"
+                :aria-invalid="mostrarError(campo)"
+                @change="setValor(campo, $event.target.value)"
+              >
+                <option v-for="option in campo.options" :key="option.value" :value="option.value">
+                  {{ option.label }}
+                </option>
+              </select>
 
-            <CampoNative
-              v-else
-              :id="`register-${campo.key}`"
-              :data-test="`field-${campo.key}`"
-              :type="campo.type || 'text'"
-              :model-value="form[campo.key] ?? ''"
-              :placeholder="campo.placeholder || ''"
-              :inputmode="campo.digitsOnly || campo.nitOnly ? 'numeric' : undefined"
-              :aria-invalid="mostrarError(campo)"
-              @update:model-value="setValor(campo, $event)"
-              @keydown="bloquearTecla(campo, $event)"
-            />
+              <div v-else-if="campo.type === 'password'" class="pass-wrap">
+                <CampoNative
+                  :id="`register-${campo.key}`"
+                  :data-test="`field-${campo.key}`"
+                  :type="verPass[campo.key] ? 'text' : 'password'"
+                  :model-value="form[campo.key] ?? ''"
+                  :placeholder="campo.placeholder || ''"
+                  :aria-invalid="mostrarError(campo)"
+                  @update:model-value="setValor(campo, $event)"
+                  @keydown="bloquearTecla(campo, $event)"
+                />
+                <button
+                  type="button"
+                  class="eye-btn"
+                  :aria-label="`Mostrar u ocultar ${campo.label}`"
+                  @click="verPass[campo.key] = !verPass[campo.key]"
+                >
+                  <EyeOff v-if="verPass[campo.key]" :size="16" aria-hidden="true" />
+                  <Eye v-else :size="16" aria-hidden="true" />
+                </button>
+              </div>
 
-            <small v-if="mostrarError(campo)" :data-test="`error-${campo.key}`" class="field-error">
-              {{ errores[campo.key] }}
-            </small>
-            <small v-else-if="campo.hint" :data-test="`hint-${campo.key}`" class="field-hint">
-              {{ campo.hint }}
-            </small>
+              <CampoNative
+                v-else
+                :id="`register-${campo.key}`"
+                :data-test="`field-${campo.key}`"
+                :type="campo.type || 'text'"
+                :model-value="form[campo.key] ?? ''"
+                :placeholder="campo.placeholder || ''"
+                :inputmode="campo.digitsOnly || campo.nitOnly ? 'numeric' : undefined"
+                :aria-invalid="mostrarError(campo)"
+                @update:model-value="setValor(campo, $event)"
+                @keydown="bloquearTecla(campo, $event)"
+              />
+
+              <small v-if="mostrarError(campo)" :data-test="`error-${campo.key}`" class="field-error">
+                {{ errores[campo.key] }}
+              </small>
+              <small v-else-if="campo.hint" :data-test="`hint-${campo.key}`" class="field-hint">
+                {{ campo.hint }}
+              </small>
+            </div>
           </div>
 
           <p v-if="errorGeneral" data-test="register-error" class="error" role="alert">
@@ -260,16 +300,55 @@ onUnmounted(() => clearTimeout(redirectTimer))
   display: grid;
   place-items: center;
   padding: 24px 16px;
-  background: linear-gradient(135deg, #1e3a8a, #2563eb);
+  background:
+    radial-gradient(1000px 500px at 110% -10%, #ccfbf1 0%, transparent 55%),
+    radial-gradient(900px 500px at -10% 110%, #dbeafe 0%, transparent 55%),
+    linear-gradient(150deg, #f8fafc, #f0fdfa);
 }
 
 .register-card {
   width: 100%;
-  max-width: 560px;
+  max-width: 600px;
   background: #fff;
+  border: 1px solid #e2e8f0;
+  border-top: 4px solid #0d9488;
   border-radius: 16px;
   padding: 28px 32px 32px;
-  box-shadow: 0 20px 40px rgb(0 0 0 / 20%);
+  box-shadow: 0 20px 40px rgb(15 118 110 / 12%);
+}
+
+.register-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.pass-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.pass-wrap :deep(input) {
+  padding-right: 38px;
+}
+
+.eye-btn {
+  position: absolute;
+  right: 8px;
+  border: 0;
+  background: transparent;
+  color: #6b7280;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  padding: 4px;
+}
+
+@media (max-width: 600px) {
+  .register-fields {
+    grid-template-columns: 1fr;
+  }
 }
 
 .register-card__logo {
@@ -284,12 +363,13 @@ h1 {
   margin: 0;
   text-align: center;
   font-size: 1.5rem;
+  color: #134e4a;
 }
 
 .subtitle {
   margin: 4px 0 20px;
   text-align: center;
-  color: #6b7280;
+  color: #64748b;
   font-size: 0.9rem;
 }
 
@@ -298,7 +378,8 @@ h1 {
   grid-template-columns: 1fr 1fr;
   gap: 8px;
   padding: 4px;
-  background: #f3f4f6;
+  background: #f0fdfa;
+  border: 1px solid #ccfbf1;
   border-radius: 10px;
   margin-bottom: 18px;
 }
@@ -310,14 +391,14 @@ h1 {
   padding: 10px;
   font: inherit;
   font-weight: 600;
-  color: #4b5563;
+  color: #475569;
   cursor: pointer;
 }
 
 .tipo-selector button.activo {
-  background: #fff;
-  color: #1d4ed8;
-  box-shadow: 0 1px 4px rgb(0 0 0 / 12%);
+  background: #0d9488;
+  color: #fff;
+  box-shadow: 0 1px 4px rgb(13 148 136 / 30%);
 }
 
 .register-form {
@@ -335,17 +416,24 @@ h1 {
 .field label {
   font-size: 0.85rem;
   font-weight: 600;
-  color: #374151;
+  color: #134e4a;
 }
 
 .field input,
 .field select {
   width: 100%;
-  border: 1px solid #d1d5db;
+  border: 1px solid #99f6e4;
   border-radius: 8px;
   padding: 9px 10px;
   font: inherit;
   background: #fff;
+}
+
+.field input:focus,
+.field select:focus {
+  outline: none;
+  border-color: #0d9488;
+  box-shadow: 0 0 0 3px rgb(13 148 136 / 18%);
 }
 
 .field input[aria-invalid='true'],
@@ -365,12 +453,12 @@ h1 {
 }
 
 .field-hint {
-  color: #6b7280;
+  color: #64748b;
   font-size: 0.75rem;
 }
 
 .btn {
-  border: 1px solid #d1d5db;
+  border: 1px solid #99f6e4;
   background: #fff;
   border-radius: 8px;
   padding: 10px 14px;
@@ -378,13 +466,19 @@ h1 {
   cursor: pointer;
   text-align: center;
   text-decoration: none;
+  color: #134e4a;
 }
 
 .btn--primary {
-  background: #2563eb;
-  border-color: #2563eb;
+  background: #0d9488;
+  border-color: #0d9488;
   color: #fff;
   font-weight: 600;
+}
+
+.btn--primary:hover:not(:disabled) {
+  background: #0f766e;
+  border-color: #0f766e;
 }
 
 .btn:disabled {
@@ -412,11 +506,12 @@ h1 {
 .exito h2 {
   margin: 0;
   font-size: 1.2rem;
+  color: #134e4a;
 }
 
 .exito p {
   margin: 0;
-  color: #4b5563;
+  color: #475569;
 }
 
 .pendiente {
@@ -437,12 +532,12 @@ h1 {
 .login-link {
   margin: 18px 0 0;
   text-align: center;
-  color: #6b7280;
+  color: #64748b;
   font-size: 0.9rem;
 }
 
 .login-link a {
-  color: #1d4ed8;
+  color: #0d9488;
   font-weight: 600;
 }
 

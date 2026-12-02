@@ -26,6 +26,7 @@ describe('RolesView — permisos al crear/editar y protección de roles base', (
     localStorage.clear()
     setActivePinia(createPinia())
     useAuthStore().saveSession('token-123', { nombre: 'Admin', rol: 'admin' })
+    useAuthStore().fetchMe = vi.fn().mockResolvedValue(null)
     vi.clearAllMocks()
 
     rolesApi.list.mockResolvedValue({
@@ -96,9 +97,31 @@ describe('RolesView — permisos al crear/editar y protección de roles base', (
   })
 
   it('protege el nombre de los roles base al editar y permite ajustar permisos', async () => {
+    rolesApi.list.mockResolvedValue({
+      data: [
+        { id: 1, nombre: 'admin', descripcion: 'Admin', estado: true, permisos: [] },
+        {
+          id: 5,
+          nombre: 'auditor',
+          descripcion: 'Solo lectura',
+          estado: true,
+          permisos: [{ id: 1, nombre: 'facturas_view' }],
+        },
+        {
+          id: 3,
+          nombre: 'cliente',
+          descripcion: 'Cliente',
+          estado: true,
+          permisos: [{ id: 1, nombre: 'facturas_view' }],
+        },
+      ],
+      total: 3,
+      page: 1,
+      limit: 10,
+    })
     rolesApi.setPermisos.mockResolvedValue({
-      id: 1,
-      nombre: 'admin',
+      id: 3,
+      nombre: 'cliente',
       permisos: [
         { id: 1, nombre: 'facturas_view' },
         { id: 2, nombre: 'estadisticas_view' },
@@ -108,7 +131,8 @@ describe('RolesView — permisos al crear/editar y protección de roles base', (
     const wrapper = mount(RolesView)
     await flushPromises()
 
-    await wrapper.find('[data-test="edit"]').trigger('click')
+    // El admin no se puede editar; 'cliente' (rol base) es el segundo botón.
+    await wrapper.findAll('[data-test="edit"]')[1].trigger('click')
     await flushPromises()
 
     expect(wrapper.find('[data-test="field-nombre"]').attributes('disabled')).toBeDefined()
@@ -117,21 +141,26 @@ describe('RolesView — permisos al crear/editar y protección de roles base', (
     await flushPromises()
 
     expect(rolesApi.update).not.toHaveBeenCalled()
-    expect(rolesApi.setPermisos).toHaveBeenCalledWith(1, [1, 2])
+    expect(rolesApi.setPermisos).toHaveBeenCalledWith(3, [1, 2])
   })
 
-  it('oculta activar/desactivar en roles base y lo permite en roles personalizados', async () => {
+  it('desactivar se hace desde el modal de edición y solo para roles personalizados', async () => {
     rolesApi.cambiarEstado.mockResolvedValue({ id: 5, nombre: 'auditor', estado: false })
 
     const wrapper = mount(RolesView)
     await flushPromises()
 
-    // Solo 'auditor' tiene botón toggle-estado ('admin' es rol base).
-    const botones = wrapper.findAll('[data-test="toggle-estado"]')
-    expect(botones).toHaveLength(1)
-    expect(botones[0].text()).toContain('Desactivar')
+    // El rol admin no tiene botón Editar, así que no puede abrir el modal.
+    const filas = wrapper.findAll('tbody tr')
+    const filaAdmin = filas.find((fila) => fila.text().includes('admin'))
+    expect(filaAdmin.find('[data-test="edit"]').exists()).toBe(false)
 
-    await botones[0].trigger('click')
+    await wrapper.find('[data-test="edit"]').trigger('click')
+    const toggle = wrapper.find('[data-test="modal-toggle-estado"]')
+    expect(toggle.exists()).toBe(true)
+    expect(toggle.text()).toContain('Desactivar')
+
+    await toggle.trigger('click')
     await flushPromises()
 
     expect(rolesApi.cambiarEstado).toHaveBeenCalledWith(5, false)
@@ -154,6 +183,44 @@ describe('RolesView — permisos al crear/editar y protección de roles base', (
     const wrapper = mount(RolesView)
     await flushPromises()
 
-    expect(wrapper.findAll('[data-test="toggle-estado"]')).toHaveLength(3)
+    // 4 roles, pero el admin queda protegido: solo 3 se pueden editar.
+    expect(wrapper.findAll('[data-test="edit"]')).toHaveLength(3)
+  })
+
+  it('no llama a setPermisos al crear un rol sin permisos marcados', async () => {
+    const wrapper = mount(RolesView)
+    await flushPromises()
+
+    await wrapper.find('[data-test="create"]').trigger('click')
+    await flushPromises()
+
+    // Ningún permiso viene marcado por defecto.
+    const marcados = wrapper
+      .findAll('input[type="checkbox"]')
+      .filter((check) => check.element.checked)
+    expect(marcados).toHaveLength(0)
+
+    await wrapper.find('[data-test="field-nombre"]').setValue('auditoria')
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    expect(rolesApi.create).toHaveBeenCalledWith({ nombre: 'auditoria', descripcion: '' })
+    expect(rolesApi.setPermisos).not.toHaveBeenCalled()
+  })
+
+  it('no se puede editar ni eliminar el rol admin; los personalizados sí', async () => {
+    const wrapper = mount(RolesView)
+    await flushPromises()
+
+    const filas = wrapper.findAll('tbody tr')
+    const filaAdmin = filas.find((fila) => fila.text().includes('admin'))
+    const filaAuditor = filas.find((fila) => fila.text().includes('auditor'))
+
+    // Sin botón Editar en admin → no llega al modal con Eliminar.
+    expect(filaAdmin.find('[data-test="edit"]').exists()).toBe(false)
+    expect(filaAuditor.find('[data-test="edit"]').exists()).toBe(true)
+
+    await filaAuditor.find('[data-test="edit"]').trigger('click')
+    expect(wrapper.find('[data-test="modal-delete"]').exists()).toBe(true)
   })
 })

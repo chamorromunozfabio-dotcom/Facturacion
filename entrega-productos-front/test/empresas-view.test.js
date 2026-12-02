@@ -4,7 +4,9 @@ import { flushPromises, mount } from '@vue/test-utils'
 const api = vi.hoisted(() => ({
   list: vi.fn(),
   cambiarEstado: vi.fn(),
+  cambiarContrasena: vi.fn(),
   remove: vi.fn(),
+  update: vi.fn(),
 }))
 
 const registerApi = vi.hoisted(() => ({
@@ -81,11 +83,11 @@ describe('Test 70 — Módulo Empresas (solo admin)', () => {
     expect(wrapper.find('[data-test="create"]').text()).toContain('Nueva empresa')
   })
 
-  it('filtra por estado desde las pestañas', async () => {
+  it('filtra por estado desde el desplegable', async () => {
     const wrapper = mount(EmpresasView)
     await flushPromises()
 
-    await wrapper.find('[data-test="estado-pendiente"]').trigger('click')
+    await wrapper.find('[data-test="estado-filter"]').setValue('pendiente')
     await esperarDebounce()
     await flushPromises()
 
@@ -110,23 +112,30 @@ describe('Test 70 — Módulo Empresas (solo admin)', () => {
     expect(api.list).toHaveBeenLastCalledWith({ q: 'andina', page: 1, limit: 10 })
   })
 
-  it('aprueba una empresa pendiente', async () => {
+  it('aprueba una empresa pendiente desde el detalle', async () => {
     const wrapper = mount(EmpresasView)
     await flushPromises()
 
-    await wrapper.find('[data-test="aprobar"]').trigger('click')
+    // Las acciones viven dentro del modal que abre "Ver".
+    await wrapper.find('[data-test="ver-detalle"]').trigger('click')
+    const detalle = wrapper.find('[data-test="empresa-detalle-modal"]')
+    expect(detalle.find('[data-test="detalle-aprobar"]').exists()).toBe(true)
+
+    await detalle.find('[data-test="detalle-aprobar"]').trigger('click')
     await flushPromises()
 
     expect(api.cambiarEstado).toHaveBeenCalledWith(2, { estado: 'activa' })
     expect(wrapper.text()).toContain('fue aprobada y ya puede ingresar')
-    expect(wrapper.find('[data-test="suspender"]').exists()).toBe(true)
+    // Con la empresa ya activa, el mismo modal ofrece suspender.
+    expect(wrapper.find('[data-test="detalle-suspender"]').exists()).toBe(true)
   })
 
   it('exige un motivo de mínimo 10 caracteres para rechazar', async () => {
     const wrapper = mount(EmpresasView)
     await flushPromises()
 
-    await wrapper.find('[data-test="rechazar"]').trigger('click')
+    await wrapper.find('[data-test="ver-detalle"]').trigger('click')
+    await wrapper.find('[data-test="detalle-rechazar"]').trigger('click')
 
     const modal = wrapper.find('[data-test="empresa-rechazo-modal"]')
     expect(modal.exists()).toBe(true)
@@ -154,19 +163,21 @@ describe('Test 70 — Módulo Empresas (solo admin)', () => {
     expect(wrapper.text()).toContain('fue rechazada')
   })
 
-  it('suspende una empresa activa y reactiva una suspendida', async () => {
+  it('suspende una empresa activa y reactiva una suspendida desde el detalle', async () => {
     const wrapper = mount(EmpresasView)
     await flushPromises()
 
-    await wrapper.find('[data-test="suspender"]').trigger('click')
+    // Fila 2 = activa → suspender.
+    await wrapper.findAll('[data-test="ver-detalle"]')[1].trigger('click')
+    await wrapper.find('[data-test="detalle-suspender"]').trigger('click')
     await flushPromises()
 
     expect(api.cambiarEstado).toHaveBeenCalledWith(1, { estado: 'suspendida' })
     expect(wrapper.text()).toContain('quedó suspendida')
 
-    // La fila 4 ya estaba suspendida; después de suspender la 1 hay dos botones.
-    const reactivar = wrapper.findAll('[data-test="reactivar"]')
-    await reactivar[reactivar.length - 1].trigger('click')
+    // Fila 3 = suspendida → reactivar.
+    await wrapper.findAll('[data-test="ver-detalle"]')[2].trigger('click')
+    await wrapper.find('[data-test="detalle-reactivar"]').trigger('click')
     await flushPromises()
 
     expect(api.cambiarEstado).toHaveBeenCalledWith(4, { estado: 'activa' })
@@ -245,10 +256,11 @@ describe('Test 70 — Módulo Empresas (solo admin)', () => {
     const wrapper = mount(EmpresasView)
     await flushPromises()
 
-    // Solo la empresa sin facturas muestra el botón Eliminar.
-    expect(wrapper.findAll('[data-test="eliminar-empresa"]')).toHaveLength(1)
+    // Solo el detalle de la empresa sin facturas ofrece Eliminar.
+    await wrapper.findAll('[data-test="ver-detalle"]')[0].trigger('click')
+    expect(wrapper.find('[data-test="detalle-eliminar"]').exists()).toBe(true)
 
-    await wrapper.find('[data-test="eliminar-empresa"]').trigger('click')
+    await wrapper.find('[data-test="detalle-eliminar"]').trigger('click')
     const confirm = wrapper.find('[data-test="confirm-delete"]')
     expect(confirm.exists()).toBe(true)
     expect(confirm.text()).toContain('2 bodegueros y 1 bodegas')
@@ -258,5 +270,70 @@ describe('Test 70 — Módulo Empresas (solo admin)', () => {
 
     expect(api.remove).toHaveBeenCalledWith(2)
     expect(wrapper.text()).toContain('fue eliminada definitivamente')
+  })
+
+  it('el detalle de una empresa con facturas no ofrece eliminar', async () => {
+    api.list.mockResolvedValueOnce({
+      data: [{ ...activa, total_bodegueros: 1, total_bodegas: 1, total_facturas: 4 }],
+      total: 1,
+      page: 1,
+      limit: 10,
+    })
+
+    const wrapper = mount(EmpresasView)
+    await flushPromises()
+
+    await wrapper.find('[data-test="ver-detalle"]').trigger('click')
+
+    expect(wrapper.find('[data-test="detalle-eliminar"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="detalle-suspender"]').exists()).toBe(true)
+  })
+
+  it('el admin edita los datos de una empresa desde el detalle', async () => {
+    api.update.mockResolvedValueOnce({ id: 2 })
+
+    const wrapper = mount(EmpresasView)
+    await flushPromises()
+
+    await wrapper.find('[data-test="ver-detalle"]').trigger('click')
+    await wrapper.find('[data-test="detalle-editar"]').trigger('click')
+
+    // El NIT no está en el formulario: lo controla el backend.
+    const modal = wrapper.find('[data-test="modal"]')
+    expect(modal.exists()).toBe(true)
+    expect(modal.find('[data-test="field-representante"]').element.value).toBe('Carlos Mendoza')
+
+    await modal.find('[data-test="field-representante"]').setValue('María Fernanda')
+    await modal.find('[data-test="field-telefono"]').setValue('3114445566')
+    await modal.find('form').trigger('submit')
+    await flushPromises()
+
+    expect(api.update).toHaveBeenCalledWith(
+      2,
+      expect.objectContaining({ representante: 'María Fernanda', telefono: '3114445566' }),
+    )
+    expect(wrapper.text()).toContain('quedó actualizada')
+  })
+
+  it('el admin puede cambiar la contraseña de una empresa desde el detalle', async () => {
+    api.cambiarContrasena.mockResolvedValueOnce({ detail: 'Contraseña actualizada correctamente' })
+
+    const wrapper = mount(EmpresasView)
+    await flushPromises()
+
+    await wrapper.find('[data-test="ver-detalle"]').trigger('click')
+    await wrapper.find('[data-test="detalle-contrasena"]').trigger('click')
+
+    const modal = wrapper.find('[data-test="modal"]')
+    expect(modal.exists()).toBe(true)
+    await modal.find('[data-test="field-contrasena_nueva"]').setValue('NuevaEmpresa123*')
+    await modal.find('[data-test="field-confirmar"]').setValue('NuevaEmpresa123*')
+    await modal.find('form').trigger('submit')
+    await flushPromises()
+
+    expect(api.cambiarContrasena).toHaveBeenCalledWith(2, {
+      contrasena_nueva: 'NuevaEmpresa123*',
+    })
+    expect(wrapper.text()).toContain('Contraseña de "Comercializadora del Caribe S.A.S." actualizada.')
   })
 })

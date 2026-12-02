@@ -16,12 +16,13 @@ const porNombre = (rutas, nombre) => rutas.find((r) => r.name === nombre)
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
-    ...authRoutes,
+    ...authRoutes.filter((r) => r.meta?.public),
     {
       path: '/',
       component: MainLayout,
       children: [
         porNombre(inicioRoutes, 'inicio'),
+        porNombre(authRoutes, 'perfil'),
         porNombre(catalogosRoutes, 'tipos'),
         porNombre(catalogosRoutes, 'bodegas'),
         porNombre(catalogosRoutes, 'usuarios'),
@@ -60,6 +61,11 @@ router.beforeEach((to) => {
     if (!tienePermiso(auth.permisos, auth.role, modulo, accion)) {
       return { name: 'inicio' }
     }
+  }
+
+  // Rutas exclusivas de un rol (por ejemplo, "Mi empresa" solo para `empresa`).
+  if (to.meta.roles && !to.meta.roles.includes(auth.role)) {
+    return { name: 'inicio' }
   }
 
   return true

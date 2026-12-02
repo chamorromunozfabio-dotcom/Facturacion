@@ -1,14 +1,16 @@
 <script setup>
 import { IonButton, IonList } from '@ionic/vue'
-import { Check, Eye, FileDown, PackageCheck, Pencil, Trash2, Truck, X } from '@lucide/vue'
+import { Eye, FileDown } from '@lucide/vue'
 import AlertMessage from "../../../shared/ui/AlertMessage.vue";
 import ConfirmDelete from "../../../shared/ui/ConfirmDelete.vue";
 import DataTable from "../../../shared/ui/DataTable.vue";
+import LimpiarFiltrosBtn from "../../../shared/ui/LimpiarFiltrosBtn.vue";
 import EmpresaSelect from "../../empresas/components/EmpresaSelect.vue";
 import FacturaForm from "../components/FacturaForm.vue";
 import FacturaDetailModal from "../components/FacturaDetailModal.vue";
 import FacturaFiltros from "../components/FacturaFiltros.vue";
 import FacturaFirmaModal from "../components/FacturaFirmaModal.vue";
+import FacturaPdfModal from "../components/FacturaPdfModal.vue";
 import FacturaRechazoModal from "../components/FacturaRechazoModal.vue";
 import StatusBadge from "../../../shared/ui/StatusBadge.vue";
 import { useFacturas } from "../composables/useFacturas";
@@ -62,6 +64,13 @@ const {
   confirmarRechazo,
   closeRechazo,
   descargar,
+  pdfOpen,
+  pdfFactura,
+  pdfUrl,
+  pdfLoading,
+  pdfError,
+  abrirPdf,
+  cerrarPdf,
   catalogos,
   clienteQuery,
   formOpen,
@@ -111,6 +120,10 @@ const {
           :empresas="empresaOpciones"
         />
         <FacturaFiltros v-model="estadoFilter" :options="estadoOptions" />
+        <LimpiarFiltrosBtn
+          :visible="Boolean(empresaId || estadoFilter || q)"
+          @click="empresaId = ''; estadoFilter = ''; q = ''"
+        />
       </div>
 
       <DataTable
@@ -144,71 +157,11 @@ const {
               <Eye :size="14" aria-hidden="true" /><span>Ver</span>
             </IonButton>
             <IonButton
-              v-if="canEdit && row.estado === 'emitida'"
-              data-test="edit"
-              type="button"
-              class="btn btn--small"
-              @click="openEdit(row)"
-              ><Pencil :size="14" aria-hidden="true" /><span
-                >Editar</span
-              ></IonButton
-            >
-            <IonButton
-              v-if="canDelete && row.estado === 'emitida'"
-              data-test="delete"
-              type="button"
-              class="btn btn--small btn--danger"
-              @click="askDelete(row)"
-              ><Trash2 :size="14" aria-hidden="true" /><span
-                >Eliminar</span
-              ></IonButton
-            >
-            <IonButton
-              v-if="canEntregar && row.estado === 'emitida'"
-              data-test="entregar"
-              type="button"
-              class="btn btn--small"
-              @click="entregar(row)"
-              ><Truck :size="14" aria-hidden="true" /><span
-                >Entregar</span
-              ></IonButton
-            >
-            <IonButton
-              v-if="canAceptar && row.estado === 'entregada'"
-              data-test="aceptar"
-              type="button"
-              class="btn btn--small btn--primary"
-              @click="openAceptar(row)"
-              ><Check :size="14" aria-hidden="true" /><span
-                >Aceptar</span
-              ></IonButton
-            >
-            <IonButton
-              v-if="canRechazar && row.estado === 'entregada'"
-              data-test="rechazar"
-              type="button"
-              class="btn btn--small btn--danger"
-              @click="openRechazar(row)"
-              ><X :size="14" aria-hidden="true" /><span
-                >Rechazar</span
-              ></IonButton
-            >
-            <IonButton
-              v-if="canRecibir && row.estado === 'firmada'"
-              data-test="recibir"
-              type="button"
-              class="btn btn--small"
-              @click="recibir(row)"
-              ><PackageCheck :size="14" aria-hidden="true" /><span
-                >Recibir</span
-              ></IonButton
-            >
-            <IonButton
               v-if="canPdf"
               data-test="pdf"
               type="button"
               class="btn btn--small"
-              @click="descargar(row)"
+              @click="abrirPdf(row)"
               ><FileDown :size="14" aria-hidden="true" /><span
                 >PDF</span
               ></IonButton
@@ -240,7 +193,29 @@ const {
       :loading="detailLoading"
       :factura="detalle"
       :mostrar-empresa="esAdmin || esCliente"
+      :can-aceptar="canAceptar"
+      :can-rechazar="canRechazar"
+      :can-entregar="canEntregar"
+      :can-recibir="canRecibir"
+      :can-edit="canEdit"
+      :can-delete="canDelete"
       @close="closeDetail"
+      @aceptar="(f) => { closeDetail(); openAceptar(f) }"
+      @rechazar="(f) => { closeDetail(); openRechazar(f) }"
+      @entregar="(f) => { closeDetail(); entregar(f) }"
+      @recibir="(f) => { closeDetail(); recibir(f) }"
+      @editar="(f) => { closeDetail(); openEdit(f) }"
+      @eliminar="(f) => { closeDetail(); askDelete(f) }"
+    />
+
+    <FacturaPdfModal
+      :open="pdfOpen"
+      :loading="pdfLoading"
+      :error="pdfError"
+      :pdf-url="pdfUrl"
+      :factura="pdfFactura"
+      @close="cerrarPdf"
+      @descargar="descargar"
     />
 
     <FacturaFirmaModal

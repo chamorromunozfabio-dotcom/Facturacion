@@ -26,9 +26,9 @@ describe('Test 17 — Botones según permiso', () => {
     api.list.mockResolvedValue({ data: rows, total: 1, page: 1, limit: 10 })
   })
 
-  it('DataTable oculta Crear/Editar/Eliminar sin permiso', () => {
+  it('DataTable oculta Crear/Editar sin permiso y nunca muestra eliminar en la tabla', () => {
     const wrapper = mount(DataTable, {
-      props: { columns, rows, canCreate: false, canEdit: false, canDelete: false },
+      props: { columns, rows, canCreate: false, canEdit: false, canDelete: true },
     })
 
     expect(wrapper.find('[data-test="create"]').exists()).toBe(false)
@@ -37,12 +37,12 @@ describe('Test 17 — Botones según permiso', () => {
     expect(wrapper.text()).toContain('Alimentos')
   })
 
-  it('DataTable muestra los botones por defecto', () => {
+  it('DataTable muestra los botones por defecto, sin eliminar fuera del modal', () => {
     const wrapper = mount(DataTable, { props: { columns, rows } })
 
     expect(wrapper.find('[data-test="create"]').exists()).toBe(true)
     expect(wrapper.find('[data-test="edit"]').exists()).toBe(true)
-    expect(wrapper.find('[data-test="delete"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="delete"]').exists()).toBe(false)
   })
 
   it('el bodeguero gestiona sus productos en Tipos', async () => {
@@ -54,7 +54,12 @@ describe('Test 17 — Botones según permiso', () => {
     expect(wrapper.text()).toContain('Alimentos')
     expect(wrapper.find('[data-test="create"]').exists()).toBe(true)
     expect(wrapper.find('[data-test="edit"]').exists()).toBe(true)
-    expect(wrapper.find('[data-test="delete"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="delete"]').exists()).toBe(false)
+
+    // Eliminar y desactivar salen dentro del modal de edición.
+    await wrapper.find('[data-test="edit"]').trigger('click')
+    expect(wrapper.find('[data-test="modal-delete"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="modal-toggle-estado"]').exists()).toBe(true)
   })
 
   it('el admin sí ve los botones en Tipos', async () => {
@@ -65,6 +70,9 @@ describe('Test 17 — Botones según permiso', () => {
 
     expect(wrapper.find('[data-test="create"]').exists()).toBe(true)
     expect(wrapper.find('[data-test="edit"]').exists()).toBe(true)
-    expect(wrapper.find('[data-test="delete"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="delete"]').exists()).toBe(false)
+
+    await wrapper.find('[data-test="edit"]').trigger('click')
+    expect(wrapper.find('[data-test="modal-delete"]').exists()).toBe(true)
   })
 })

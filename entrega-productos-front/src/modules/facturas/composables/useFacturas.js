@@ -280,6 +280,39 @@ export function useFacturas() {
     }
   }
 
+  const pdfOpen = ref(false)
+  const pdfFactura = ref(null)
+  const pdfUrl = ref('')
+  const pdfLoading = ref(false)
+  const pdfError = ref('')
+
+  async function abrirPdf(row) {
+    pdfFactura.value = row
+    pdfUrl.value = ''
+    pdfError.value = ''
+    pdfOpen.value = true
+    if (typeof facturasApi.obtenerPdfUrl !== 'function') return
+    pdfLoading.value = true
+    try {
+      const res = await facturasApi.obtenerPdfUrl(row.id, row.numero)
+      pdfUrl.value = res?.url ?? ''
+    } catch (error) {
+      pdfError.value = error?.message || 'No se pudo cargar la vista previa del PDF.'
+    } finally {
+      pdfLoading.value = false
+    }
+  }
+
+  function cerrarPdf() {
+    if (pdfUrl.value && typeof URL !== 'undefined' && URL.revokeObjectURL) {
+      URL.revokeObjectURL(pdfUrl.value)
+    }
+    pdfOpen.value = false
+    pdfFactura.value = null
+    pdfUrl.value = ''
+    pdfError.value = ''
+  }
+
   async function descargar(row) {
     try {
       const filename = await facturasApi.descargarPdf(row.id, row.numero)
@@ -443,6 +476,13 @@ export function useFacturas() {
     confirmarRechazo,
     closeRechazo,
     descargar,
+    pdfOpen,
+    pdfFactura,
+    pdfUrl,
+    pdfLoading,
+    pdfError,
+    abrirPdf,
+    cerrarPdf,
     catalogos,
     clienteQuery,
     buscandoClientes,

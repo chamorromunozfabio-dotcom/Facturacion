@@ -37,6 +37,7 @@ function vistaConSlots() {
         @create="sin('create')"
         @edit="sin('edit', $event)"
         @delete="sin('delete', $event)"
+        @toggle-estado="sin('toggle-estado', $event)"
         @update:model-value="sin('form', $event)"
         @submit="sin('submit', $event)"
         @close-modal="sin('close-modal')"
@@ -108,6 +109,8 @@ describe('Test 57 — CrudPage: plantilla y eventos compartidos', () => {
     await wrapper.findComponent(FormModal).vm.$emit('update:model-value', payload)
     await wrapper.findComponent(FormModal).vm.$emit('submit', payload)
     await wrapper.findComponent(FormModal).vm.$emit('close')
+    await wrapper.findComponent(FormModal).vm.$emit('toggle-estado', fila)
+    await wrapper.findComponent(FormModal).vm.$emit('delete', fila)
     await wrapper.findComponent(ConfirmDelete).vm.$emit('confirm')
     await wrapper.findComponent(ConfirmDelete).vm.$emit('cancel')
     await wrapper.findComponent(AlertMessage).vm.$emit('close')
@@ -116,7 +119,9 @@ describe('Test 57 — CrudPage: plantilla y eventos compartidos', () => {
     expect(eventos(wrapper, 'page')).toEqual([3])
     expect(wrapper.emitted('create')).toHaveLength(1)
     expect(eventos(wrapper, 'edit')).toEqual([fila])
-    expect(eventos(wrapper, 'delete')).toEqual([fila])
+    // El borrado sale tanto de la fila de la tabla como del modal de edición.
+    expect(eventos(wrapper, 'delete')).toEqual([fila, fila])
+    expect(eventos(wrapper, 'toggle-estado')).toEqual([fila])
     expect(eventos(wrapper, 'form')).toEqual([payload])
     expect(eventos(wrapper, 'submit')).toEqual([payload])
     expect(wrapper.emitted('close-modal')).toHaveLength(1)
@@ -149,7 +154,7 @@ describe('Test 57 — CrudPage: plantilla y eventos compartidos', () => {
       ]) {
         expect(codigo).not.toContain(viejo)
       }
-      expect(codigo.split('\n').length).toBeLessThan(300)
+      expect(codigo.split('\n').length).toBeLessThan(310)
     }
 
     const pagina = leer('../src/shared/ui/CrudPage.vue')

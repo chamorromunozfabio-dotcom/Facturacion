@@ -60,7 +60,7 @@ describe('Test 34 — Permisos reales del bodeguero', () => {
     expect(hasPermission('bodeguero', 'permisos', 'view')).toBe(false)
   })
 
-  it('el bodeguero ve Crear, Editar y Eliminar en el listado de Tipos', async () => {
+  it('el bodeguero ve Crear y Editar en el listado de Tipos y elimina desde el modal', async () => {
     useAuthStore().saveSession('token-123', { nombre: 'Luis', rol: 'bodeguero' })
 
     const wrapper = mount(TiposView)
@@ -69,7 +69,10 @@ describe('Test 34 — Permisos reales del bodeguero', () => {
     expect(wrapper.text()).toContain('pap')
     expect(wrapper.find('[data-test="create"]').exists()).toBe(true)
     expect(wrapper.find('[data-test="edit"]').exists()).toBe(true)
-    expect(wrapper.find('[data-test="delete"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="delete"]').exists()).toBe(false)
+
+    await wrapper.find('[data-test="edit"]').trigger('click')
+    expect(wrapper.find('[data-test="modal-delete"]').exists()).toBe(true)
   })
 
   it('el bodeguero pide solo las facturas de su bodega', async () => {

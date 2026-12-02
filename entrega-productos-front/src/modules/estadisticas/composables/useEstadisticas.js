@@ -25,6 +25,10 @@ const CONTEXTO_ROL = {
   cliente: { badge: 'Mis compras y entregas', tendencia: 'Historial de tus entregas' },
 }
 
+// Roles personalizados (ej. "auditor"): el backend les manda el panel del
+// bodeguero, pero ven todas las facturas que sus permisos les dejan, sin tener
+// una bodega propia. Los textos evitan decir "tu bodega" para no confundir.
+
 // El backend no devuelve `estados` en `filtros_disponibles`: son fijos por rol.
 const ESTADOS_POR_ROL = {
   admin: [
@@ -53,12 +57,14 @@ const ESTADOS_POR_ROL = {
 export function useEstadisticas() {
   const auth = useAuthStore()
 
-  const descripcion = computed(
-    () => DESCRIPCIONES_ROL[auth.role] ?? DESCRIPCIONES_ROL.cliente,
-  )
-  const contextoRol = computed(
-    () => CONTEXTO_ROL[auth.role] ?? CONTEXTO_ROL.cliente,
-  )
+  const descripcion = computed(() => {
+    if (DESCRIPCIONES_ROL[auth.role]) return DESCRIPCIONES_ROL[auth.role]
+    return 'Resumen operativo consolidado: todas las facturas que tus permisos te dejan ver, sin una bodega asignada.'
+  })
+  const contextoRol = computed(() => {
+    if (CONTEXTO_ROL[auth.role]) return CONTEXTO_ROL[auth.role]
+    return { badge: 'Visión consolidada', tendencia: '' }
+  })
 
   const inicial = rangoPorDefecto()
   const desde = ref(inicial.desde)
@@ -74,33 +80,52 @@ export function useEstadisticas() {
   const error = ref('')
 
   const invalido = computed(() => rangoInvalido(desde.value, hasta.value))
-  const tarjetas = computed(() => resumen.value.tarjetas)
+  const generadoPara = computed(() => resumen.value.generado_para || auth.role || 'cliente')
   const filtrosDisponibles = computed(() => {
     const base = resumen.value.filtros_disponibles
     const estados = base.estados.length ? base.estados : ESTADOS_POR_ROL[auth.role] ?? []
     return { ...base, estados }
   })
-  const desglosePrincipal = computed(() => resumen.value.desglose_principal)
-  const serieTemporal = computed(() => resumen.value.serie_temporal)
-  const alertasDetalle = computed(() => resumen.value.alertas_detalle)
-  const series = computed(() => resumen.value.series)
-  const barras = computed(() => series.value.filter(esSerieBarras))
-  const lineas = computed(() => series.value.filter(esSerieLinea))
 
   const hayFiltrosActivos = computed(() =>
-    Boolean(empresaId.value || bodegaId.value || bodegueroId.value || tipoId.value || estado.value),
+    Boolean(
+      empresaId.value ||
+        bodegaId.value ||
+        bodegueroId.value ||
+        tipoId.value ||
+        estado.value ||
+        desde.value !== inicial.desde ||
+        hasta.value !== inicial.hasta,
+    ),
   )
 
-  const sinDatos = computed(
-    () =>
-      !loading.value &&
-      !error.value &&
-      !tarjetas.value.length &&
-      !desglosePrincipal.value?.filas?.length &&
-      !serieTemporal.value.length &&
-      !barras.value.length &&
-      !lineas.value.length,
-  )
+  // Cada perfil tiene sus propios bloques: solo decimos "sin datos" cuando el
+  // perfil activo no trae NINGUNO. Un bloque vacío no oculta los demás, y cada
+  // dashboard muestra además sus estados vacíos por sección.
+  const HAY_DATOS_POR_PERFIL = {
+    admin: (r) =>
+      Boolean(r.gobernanza) || Boolean(r.salud_ciclo) || (r.ranking_empresas?.length ?? 0) > 0,
+    empresa: (r) =>
+      (r.sucursales?.length ?? 0) > 0 ||
+      (r.motivos_rechazo?.length ?? 0) > 0 ||
+      (r.ranking_bodegueros?.length ?? 0) > 0 ||
+      (r.por_tipo?.length ?? 0) > 0,
+    bodeguero: (r) =>
+      Boolean(r.meta_turno) ||
+      Boolean(r.cola_operativa) ||
+      (r.incidencias_recientes?.length ?? 0) > 0,
+    cliente: (r) =>
+      Boolean(r.accion_requerida) ||
+      Boolean(r.resumen_personal) ||
+      (r.proveedores?.length ?? 0) > 0 ||
+      (r.ultimos_movimientos?.length ?? 0) > 0,
+  }
+
+  const sinDatos = computed(() => {
+    if (loading.value || error.value) return false
+    const revisar = HAY_DATOS_POR_PERFIL[generadoPara.value] ?? HAY_DATOS_POR_PERFIL.bodeguero
+    return !revisar(resumen.value)
+  })
 
   function construirParams() {
     const params = {}
@@ -149,8 +174,10 @@ export function useEstadisticas() {
   watch([desde, hasta, empresaId, bodegaId, bodegueroId, tipoId, estado], () => cargar())
 
   return {
+    auth,
     descripcion,
     contextoRol,
+    generadoPara,
     desde,
     hasta,
     empresaId,
@@ -162,14 +189,7 @@ export function useEstadisticas() {
     loading,
     error,
     resumen,
-    tarjetas,
     filtrosDisponibles,
-    desglosePrincipal,
-    serieTemporal,
-    alertasDetalle,
-    series,
-    barras,
-    lineas,
     hayFiltrosActivos,
     sinDatos,
     cargar,

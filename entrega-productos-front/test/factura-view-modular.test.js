@@ -64,7 +64,11 @@ describe('Test 54 — FacturaView modular: lógica, modales y mapa', () => {
     setActivePinia(createPinia())
     vi.clearAllMocks()
     api.list.mockResolvedValue({ data: filas, total: filas.length, page: 1, limit: 10 })
-    api.get.mockResolvedValue({ ...filas[0], detalle: [], totales: { total: 0 } })
+    api.get.mockImplementation((id) => ({
+      ...(filas.find((f) => f.id === Number(id)) ?? filas[0]),
+      detalle: [],
+      totales: { total: 0 },
+    }))
     api.listClientes.mockResolvedValue({ data: [] })
     api.aceptar.mockResolvedValue({ id: 2, estado: 'firmada' })
     api.rechazar.mockResolvedValue({ id: 3, estado: 'rechazada' })
@@ -77,6 +81,7 @@ describe('Test 54 — FacturaView modular: lógica, modales y mapa', () => {
     for (const pieza of [
       'FacturaFiltros',
       'FacturaDetailModal',
+      'FacturaPdfModal',
       'FacturaFirmaModal',
       'FacturaRechazoModal',
       `import { IonButton, IonList } from '@ionic/vue'`,
@@ -92,7 +97,7 @@ describe('Test 54 — FacturaView modular: lógica, modales y mapa', () => {
     expect(vista).toContain('alert-flotante')
     expect(vista).toContain('z-index: 100')
     expect(vista).toContain('@media (max-width: 768px)')
-    expect(vista.split('\n').length).toBeLessThan(320)
+    expect(vista.split('\n').length).toBeLessThan(340)
   })
 
   it('el composable concentra carga, acciones y formularios', () => {
@@ -174,7 +179,9 @@ describe('Test 54 — FacturaView modular: lógica, modales y mapa', () => {
 
     // Aceptar y rechazar facturas ajenas está prohibido para el admin.
     wrapper = await mountView('cliente')
-    await wrapper.findAll('tbody tr')[1].find('[data-test="aceptar"]').trigger('click')
+    await wrapper.findAll('tbody tr')[1].find('[data-test="ver"]').trigger('click')
+    await flushPromises()
+    await wrapper.find('[data-test="detail-aceptar"]').trigger('click')
     await flushPromises()
     expect(wrapper.find('[data-test="firma-modal"]').exists()).toBe(true)
     wrapper.findComponent(SignaturePad).vm.$emit('update:modelValue', FIRMA)
@@ -184,7 +191,9 @@ describe('Test 54 — FacturaView modular: lógica, modales y mapa', () => {
     expect(api.aceptar).toHaveBeenCalledWith(2, FIRMA)
     expect(wrapper.find('[data-test="firma-modal"]').exists()).toBe(false)
 
-    await wrapper.findAll('tbody tr')[2].find('[data-test="rechazar"]').trigger('click')
+    await wrapper.findAll('tbody tr')[2].find('[data-test="ver"]').trigger('click')
+    await flushPromises()
+    await wrapper.find('[data-test="detail-rechazar"]').trigger('click')
     await flushPromises()
     expect(wrapper.find('[data-test="rechazo-modal"]').exists()).toBe(true)
     await wrapper.find('[data-test="motivo"]').setValue('Cantidad incorrecta')

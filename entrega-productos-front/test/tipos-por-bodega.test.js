@@ -150,14 +150,14 @@ describe('Test 45 — Tipos por bodega y buscador en facturas', () => {
     expect(await opciones(wrapper)).toEqual(['Limpieza'])
   })
 
-  it('los tipos generales se pueden usar en la factura junto a los de la bodega', async () => {
+  it('solo muestra los tipos de la bodega elegida y excluye tipos generales o de otra bodega', async () => {
     const wrapper = mount(FacturaForm, {
       props: {
         open: true,
         clientes: [{ id: 3, nombre: 'Juan' }],
         bodegas: BODEGAS,
         tipos: [
-          { id: 50, nombre: 'General' },
+          { id: 50, nombre: 'General', bodega_id: null },
           ...TIPOS,
         ],
       },
@@ -165,7 +165,7 @@ describe('Test 45 — Tipos por bodega y buscador en facturas', () => {
     await wrapper.find('[data-test="field-bodega_id"]').setValue('1')
 
     const visibles = await opciones(wrapper)
-    expect(visibles).toContain('General')
+    expect(visibles).not.toContain('General')
     expect(visibles).toContain('Arroz')
     expect(visibles).not.toContain('Limpieza')
   })

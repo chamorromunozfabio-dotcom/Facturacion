@@ -35,6 +35,12 @@ export function useEmpresas() {
   const detalleOpen = ref(false)
   const detalleEmpresa = ref(null)
 
+  // Edición de datos de una empresa (admin, desde el detalle).
+  const editOpen = ref(false)
+  const editEmpresa = ref(null)
+  const editForm = ref({})
+  const editSaving = ref(false)
+
   const crearOpen = ref(false)
   const crearSaving = ref(false)
   const crearError = ref('')
@@ -43,6 +49,10 @@ export function useEmpresas() {
   const confirmOpen = ref(false)
   const deleting = ref(null)
   const removing = ref(false)
+  const passwordOpen = ref(false)
+  const passwordEmpresa = ref(null)
+  const passwordForm = ref({ contrasena_nueva: '', confirmar: '' })
+  const passwordSaving = ref(false)
 
   let searchTimer
 
@@ -125,6 +135,42 @@ export function useEmpresas() {
     detalleOpen.value = false
   }
 
+  /** El admin edita los datos de contacto: el NIT y el estado no se tocan. */
+  function abrirEditar(row) {
+    detalleOpen.value = false
+    editEmpresa.value = row
+    editForm.value = {
+      razon_social: row.razon_social ?? '',
+      representante: row.representante ?? '',
+      correo: row.correo ?? '',
+      telefono: row.telefono ?? '',
+      direccion: row.direccion ?? '',
+    }
+    editOpen.value = true
+  }
+
+  function closeEditar() {
+    editOpen.value = false
+  }
+
+  async function guardarEdicion(payload) {
+    if (!editEmpresa.value) return
+    editSaving.value = true
+    try {
+      const actualizada = await empresasApi.update(editEmpresa.value.id, payload)
+      patchEmpresa(editEmpresa.value.id, { ...payload, ...actualizada })
+      editOpen.value = false
+      alert.value = {
+        type: 'success',
+        message: `"${payload.razon_social}" quedó actualizada.`,
+      }
+    } catch (error) {
+      alert.value = { type: 'error', message: getErrorMessage(error) }
+    } finally {
+      editSaving.value = false
+    }
+  }
+
   function abrirCrear() {
     crearError.value = ''
     crearFieldErrors.value = {}
@@ -133,6 +179,40 @@ export function useEmpresas() {
 
   function closeCrear() {
     crearOpen.value = false
+  }
+
+  function abrirContrasena(row) {
+    detalleOpen.value = false
+    passwordEmpresa.value = row
+    passwordForm.value = { contrasena_nueva: '', confirmar: '' }
+    passwordOpen.value = true
+  }
+
+  function closeContrasena() {
+    passwordOpen.value = false
+  }
+
+  async function guardarContrasena(payload) {
+    if (!passwordEmpresa.value) return
+    if (payload.contrasena_nueva !== payload.confirmar) {
+      alert.value = { type: 'error', message: 'Las contraseñas no coinciden.' }
+      return
+    }
+    passwordSaving.value = true
+    try {
+      await empresasApi.cambiarContrasena(passwordEmpresa.value.id, {
+        contrasena_nueva: payload.contrasena_nueva,
+      })
+      passwordOpen.value = false
+      alert.value = {
+        type: 'success',
+        message: `Contraseña de "${passwordEmpresa.value.razon_social}" actualizada.`,
+      }
+    } catch (error) {
+      alert.value = { type: 'error', message: getErrorMessage(error) }
+    } finally {
+      passwordSaving.value = false
+    }
   }
 
   function askDelete(row) {
@@ -241,6 +321,10 @@ export function useEmpresas() {
     rechazoValido,
     detalleOpen,
     detalleEmpresa,
+    editOpen,
+    editEmpresa,
+    editForm,
+    editSaving,
     crearOpen,
     crearSaving,
     crearError,
@@ -248,12 +332,22 @@ export function useEmpresas() {
     confirmOpen,
     deleting,
     removing,
+    passwordOpen,
+    passwordEmpresa,
+    passwordForm,
+    passwordSaving,
     load,
     aprobar,
     suspender,
     reactivar,
     abrirDetalle,
     closeDetalle,
+    abrirEditar,
+    closeEditar,
+    guardarEdicion,
+    abrirContrasena,
+    closeContrasena,
+    guardarContrasena,
     abrirCrear,
     closeCrear,
     crearEmpresa,

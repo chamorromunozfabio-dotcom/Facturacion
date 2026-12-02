@@ -13,7 +13,7 @@ export const IDS_POR_DEFECTO = Object.fromEntries(
 export const DOCUMENT_OPTIONS = ['CC', 'NIT', 'CE', 'PA'].map((value) => ({ value, label: value }))
 
 const PHONE_PATTERN = /^[0-9]{7,15}$/
-const DOCUMENT_PATTERNS = { numerico: /^[0-9]+$/, pasaporte: /^[A-Za-z0-9]+$/ }
+const DOCUMENT_PATTERNS = { numerico: /^[0-9]+$/, alfanumerico: /^[A-Za-z0-9]+$/ }
 
 export function rolNombreDe(row) {
   if (!row) return ''
@@ -46,7 +46,9 @@ export function normalizarUsuarioFila(usuario, roleOptions = [], empresaOpciones
 }
 
 export function camposCliente(tipoDocumento) {
-  const esPasaporte = String(tipoDocumento ?? '').toUpperCase() === 'PA'
+  const tipo = String(tipoDocumento ?? '').toUpperCase()
+  // Solo CC (o sin elegir) es numérico; NIT, CE y PA admiten letras y números.
+  const esNumerico = tipo === '' || tipo === 'CC'
   return [
     {
       key: 'tipo_documento',
@@ -58,13 +60,13 @@ export function camposCliente(tipoDocumento) {
       key: 'numero_documento',
       label: 'Número de documento',
       maxLength: 20,
-      digitsOnly: !esPasaporte,
-      lettersDigitsOnly: esPasaporte,
-      pattern: esPasaporte ? DOCUMENT_PATTERNS.pasaporte : DOCUMENT_PATTERNS.numerico,
-      message: esPasaporte
-        ? 'Solo letras y números, sin símbolos.'
-        : 'Solo números, sin puntos, guiones ni espacios.',
-      hint: esPasaporte ? 'Letras y números, sin símbolos.' : 'Solo números, sin puntos ni guiones.',
+      digitsOnly: esNumerico,
+      lettersDigitsOnly: !esNumerico,
+      pattern: esNumerico ? DOCUMENT_PATTERNS.numerico : DOCUMENT_PATTERNS.alfanumerico,
+      message: esNumerico
+        ? 'Solo números, sin puntos, guiones ni espacios.'
+        : 'Solo letras y números, sin símbolos.',
+      hint: esNumerico ? 'Solo números, sin puntos ni guiones.' : 'Letras y números, sin símbolos.',
     },
     {
       key: 'telefono',

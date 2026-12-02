@@ -102,13 +102,16 @@ describe('Test 31 — Mensajes claros para el usuario', () => {
     expect(wrapper.find('.badge').text()).toBe('Catálogo')
     expect(wrapper.find('[data-test="create"]').text()).toBe('Nuevo producto')
 
-    await wrapper.find('[data-test="delete"]').trigger('click')
+    // Eliminar vive dentro del modal de edición, con su confirmación.
+    await wrapper.find('[data-test="edit"]').trigger('click')
+    await wrapper.find('[data-test="modal-delete"]').trigger('click')
 
     expect(wrapper.find('[data-test="confirm-delete"]').text()).toContain(
       'no se puede deshacer',
     )
 
-    await wrapper.find('[data-test="cancel"]').trigger('click')
+    await wrapper.find('[data-test="confirm-delete"]').find('[data-test="cancel"]').trigger('click')
+    await wrapper.find('[data-test="close-x"]').trigger('click')
     await wrapper.find('[data-test="create"]').trigger('click')
 
     expect(wrapper.find('[data-test="submit"]').text()).toBe('Crear producto')

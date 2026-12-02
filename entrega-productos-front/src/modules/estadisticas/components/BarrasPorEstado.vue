@@ -53,7 +53,7 @@ function ancho(valor) {
 
 .barras__fila {
   display: grid;
-  grid-template-columns: minmax(90px, 140px) 1fr 44px;
+  grid-template-columns: minmax(90px, 140px) 1fr auto;
   align-items: center;
   gap: 10px;
   font-size: 0.85rem;
@@ -81,6 +81,9 @@ function ancho(valor) {
 .barras__valor {
   text-align: right;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  min-width: 48px;
   color: #1f2937;
 }
 

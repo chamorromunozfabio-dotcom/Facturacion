@@ -1,5 +1,6 @@
 <script setup>
 import { computed, reactive, watch } from 'vue'
+import { Eye, EyeOff, Power, Trash2 } from '@lucide/vue'
 import ModalBase from './ModalBase.vue'
 import BotonBase from './BotonBase.vue'
 import { useModalA11y } from '../composables/useModalA11y'
@@ -10,6 +11,9 @@ import { useModalA11y } from '../composables/useModalA11y'
  *
  * fields: [{ key: 'nombre', label: 'Nombre', required: true, type: 'text' }]
  * Se usa con v-model:modelValue para recibir y devolver los valores.
+ *
+ * En edición (`editing`) puede mostrar además los botones de
+ * activar/desactivar y eliminar: avisan al padre con toggle-estado y delete.
  */
 const props = defineProps({
   open: { type: Boolean, default: false },
@@ -18,9 +22,32 @@ const props = defineProps({
   modelValue: { type: Object, default: () => ({}) },
   submitLabel: { type: String, default: 'Guardar' },
   loading: { type: Boolean, default: false },
+  /** Fila que se está editando; si es null el modal está creando. */
+  editing: { type: Object, default: null },
+  canToggleEstado: { type: Boolean, default: false },
+  canDelete: { type: Boolean, default: false },
+  canToggleRow: { type: Function, default: () => true },
+  canDeleteRow: { type: Function, default: () => true },
 })
 
-const emit = defineEmits(['update:modelValue', 'submit', 'close'])
+const emit = defineEmits(['update:modelValue', 'submit', 'close', 'toggle-estado', 'delete'])
+
+/** Impide reactivar un registro en la UI cuando su empresa no está activa. */
+const bloqueadoPorEmpresa = computed(() =>
+  Boolean(
+    props.editing?.estado === false &&
+      props.editing?.empresa_estado &&
+      props.editing.empresa_estado !== 'activa',
+  ),
+)
+
+const puedeCambiarEstado = computed(
+  () => props.editing && props.canToggleEstado && props.canToggleRow(props.editing),
+)
+
+const puedeEliminar = computed(
+  () => props.editing && props.canDelete && props.canDeleteRow(props.editing),
+)
 
 useModalA11y(computed(() => props.open), () => emit('close'))
 
@@ -32,6 +59,7 @@ function toRegExp(pattern) {
 
 const form = reactive({ ...props.modelValue })
 const errores = reactive({})
+const verPasswords = reactive({})
 const tocados = new Set()
 
 function limpiarErrores() {
@@ -182,57 +210,119 @@ function handleSubmit() {
     </header>
 
     <form class="modal__body" @submit.prevent="handleSubmit">
-      <div v-for="field in fields" :key="field.key" class="modal__field">
-        <label :for="`field-${field.key}`">
-          {{ field.label }}
-          <span v-if="field.required">*</span>
-        </label>
-
-        <textarea
-          v-if="field.type === 'textarea'"
-          :id="`field-${field.key}`"
-          :data-test="`field-${field.key}`"
-          :value="form[field.key] ?? ''"
-          :placeholder="field.placeholder || ''"
-          @input="setValue(field.key, $event.target.value)"
-        />
-
-        <select
-          v-else-if="field.type === 'select'"
-          :id="`field-${field.key}`"
-          :data-test="`field-${field.key}`"
-          :value="form[field.key] ?? ''"
-          @change="setValue(field.key, $event.target.value)"
+      <div class="modal__fields">
+        <div
+          v-for="field in fields"
+          :key="field.key"
+          class="modal__field"
+          :class="{ 'modal__field--full': field.type === 'textarea' || field.fullWidth }"
         >
-          <option v-for="option in field.options" :key="option.value" :value="option.value">
-            {{ option.label }}
-          </option>
-        </select>
+          <label :for="`field-${field.key}`">
+            {{ field.label }}
+            <span v-if="field.required">*</span>
+          </label>
 
-        <input
-          v-else
-          :id="`field-${field.key}`"
-          :data-test="`field-${field.key}`"
-          :type="field.type || 'text'"
-          :value="form[field.key] ?? ''"
-          :placeholder="field.placeholder || ''"
-          :disabled="Boolean(field.disabled)"
-          :inputmode="field.digitsOnly || field.lettersDigitsOnly ? 'numeric' : undefined"
-          @keydown="bloquearTecla(field, $event)"
-          @input="setValue(field.key, $event.target.value)"
-        />
+          <textarea
+            v-if="field.type === 'textarea'"
+            :id="`field-${field.key}`"
+            :data-test="`field-${field.key}`"
+            :value="form[field.key] ?? ''"
+            :placeholder="field.placeholder || ''"
+            @input="setValue(field.key, $event.target.value)"
+          />
 
-        <small v-if="errores[field.key]" :data-test="`error-${field.key}`" class="campo-error">
-          {{ errores[field.key] }}
-        </small>
-        <small v-else-if="field.hint" :data-test="`hint-${field.key}`" class="campo-hint">
-          {{ field.hint }}
-        </small>
+          <select
+            v-else-if="field.type === 'select'"
+            :id="`field-${field.key}`"
+            :data-test="`field-${field.key}`"
+            :value="form[field.key] ?? ''"
+            @change="setValue(field.key, $event.target.value)"
+          >
+            <option v-for="option in field.options" :key="option.value" :value="option.value">
+              {{ option.label }}
+            </option>
+          </select>
+
+          <div v-else-if="field.type === 'password'" class="pass-wrap">
+            <input
+              :id="`field-${field.key}`"
+              :data-test="`field-${field.key}`"
+              :type="verPasswords[field.key] ? 'text' : 'password'"
+              :value="form[field.key] ?? ''"
+              :placeholder="field.placeholder || ''"
+              :disabled="Boolean(field.disabled)"
+              @keydown="bloquearTecla(field, $event)"
+              @input="setValue(field.key, $event.target.value)"
+            />
+            <button
+              type="button"
+              class="eye-btn"
+              :aria-label="`Mostrar u ocultar ${field.label}`"
+              @click="verPasswords[field.key] = !verPasswords[field.key]"
+            >
+              <EyeOff v-if="verPasswords[field.key]" :size="16" aria-hidden="true" />
+              <Eye v-else :size="16" aria-hidden="true" />
+            </button>
+          </div>
+
+          <input
+            v-else
+            :id="`field-${field.key}`"
+            :data-test="`field-${field.key}`"
+            :type="field.type || 'text'"
+            :value="form[field.key] ?? ''"
+            :placeholder="field.placeholder || ''"
+            :disabled="Boolean(field.disabled)"
+            :inputmode="field.digitsOnly || field.lettersDigitsOnly ? 'numeric' : undefined"
+            @keydown="bloquearTecla(field, $event)"
+            @input="setValue(field.key, $event.target.value)"
+          />
+
+          <small v-if="errores[field.key]" :data-test="`error-${field.key}`" class="campo-error">
+            {{ errores[field.key] }}
+          </small>
+          <small v-else-if="field.hint" :data-test="`hint-${field.key}`" class="campo-hint">
+            {{ field.hint }}
+          </small>
+        </div>
       </div>
 
       <slot name="extra" :form="form" />
 
       <footer class="modal__footer">
+        <div
+          v-if="editing && (puedeCambiarEstado || puedeEliminar)"
+          class="modal__footer-actions"
+          data-test="modal-actions"
+        >
+          <BotonBase
+            v-if="puedeCambiarEstado"
+            data-test="modal-toggle-estado"
+            type="button"
+            class="btn"
+            :disabled="loading || bloqueadoPorEmpresa"
+            :title="
+              bloqueadoPorEmpresa
+                ? 'No se puede activar mientras la empresa esté suspendida o inactiva'
+                : undefined
+            "
+            @click="emit('toggle-estado', editing)"
+          >
+            <Power :size="14" aria-hidden="true" />
+            <span>{{ editing.estado === false ? 'Activar' : 'Desactivar' }}</span>
+          </BotonBase>
+          <BotonBase
+            v-if="puedeEliminar"
+            data-test="modal-delete"
+            type="button"
+            class="btn btn--danger"
+            :disabled="loading"
+            @click="emit('delete', editing)"
+          >
+            <Trash2 :size="14" aria-hidden="true" />
+            <span>Eliminar</span>
+          </BotonBase>
+        </div>
         <small v-if="camposInvalidos && !loading" class="campo-hint form-hint" data-test="form-hint">
           Completa los campos marcados para guardar.
         </small>
@@ -252,14 +342,37 @@ function handleSubmit() {
 h2 { margin: 0; font-size: 1.1rem; }
 .modal__close { border: 0; background: transparent; font-size: 1.6rem; cursor: pointer; color: #6b7280; }
 .modal__body { padding: 20px; }
-.modal__field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
+.modal__fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.modal__field { display: flex; flex-direction: column; gap: 4px; }
+.modal__field--full { grid-column: 1 / -1; }
 .modal__field label { font-size: 0.85rem; font-weight: 600; color: #374151; }
-input, select, textarea { width: 100%; border: 1px solid #d1d5db; border-radius: 8px; padding: 8px; font: inherit; }
+input, select, textarea { width: 100%; border: 1px solid #d1d5db; border-radius: 8px; padding: 8px; font: inherit; color: #1f2937; background: #fff; }
+.pass-wrap { position: relative; display: flex; align-items: center; }
+.pass-wrap input { padding-right: 36px; }
+.eye-btn { position: absolute; right: 8px; border: 0; background: transparent; color: #6b7280; cursor: pointer; display: grid; place-items: center; padding: 4px; }
 .campo-error { color: #b91c1c; font-size: 0.78rem; font-weight: 500; line-height: 1.25; }
 .campo-hint { color: #6b7280; font-size: 0.75rem; line-height: 1.25; }
-.modal__footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+.modal__footer {
+  position: sticky;
+  bottom: 0;
+  background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 16px -20px -20px;
+  padding: 12px 20px;
+  border-top: 1px solid #e5e7eb;
+  z-index: 2;
+}
+.modal__footer-actions { display: flex; align-items: center; gap: 8px; margin-right: auto; }
 .modal__footer .form-hint { margin-right: auto; align-self: center; color: #92400e; }
-.btn { border: 1px solid #d1d5db; background: #fff; border-radius: 8px; padding: 8px 14px; cursor: pointer; }
+.btn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #d1d5db; background: #fff; border-radius: 8px; padding: 8px 14px; cursor: pointer; color: #1f2937; }
 .btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .btn--primary { background: #4f46e5; border-color: #4f46e5; color: #fff; }
+.btn--danger { color: #b91c1c; border-color: #fca5a5; }
+@media (max-width: 600px) {
+  .modal__fields { grid-template-columns: 1fr; }
+}
 </style>

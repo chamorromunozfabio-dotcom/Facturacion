@@ -1,15 +1,40 @@
 <script setup>
-import { AlertTriangle } from '@lucide/vue'
+import { computed } from 'vue'
+import {
+  AlertTriangle,
+  BarChart3,
+  Building2,
+  CheckCircle2,
+  Clock,
+  FileText,
+  Package,
+  Users,
+} from '@lucide/vue'
 import { formatearValor } from '../utils/estadisticas'
 
-defineProps({
+const props = defineProps({
   clave: { type: String, required: true },
   etiqueta: { type: String, required: true },
+  subtitulo: { type: String, default: '' },
+  icono: { type: String, default: '' },
   valor: { type: [Number, String], default: 0 },
   sufijo: { type: String, default: '' },
   formato: { type: String, default: 'numero' },
   alerta: { type: Boolean, default: false },
 })
+
+const ICONOS = {
+  FileText,
+  Clock,
+  CheckCircle2,
+  AlertTriangle,
+  Building2,
+  Users,
+  Package,
+  BarChart3,
+}
+
+const IconoComp = computed(() => ICONOS[props.icono] || BarChart3)
 </script>
 
 <template>
@@ -19,6 +44,10 @@ defineProps({
     data-test="stat-card"
     :data-estadistica="clave"
   >
+    <div class="stat-card__head">
+      <span class="stat-card__etiqueta">{{ etiqueta }}</span>
+      <component :is="IconoComp" :size="16" class="stat-card__icono" aria-hidden="true" />
+    </div>
     <div class="stat-card__top">
       <strong class="stat-card__valor">{{ formatearValor(valor, sufijo, formato) }}</strong>
       <span v-if="alerta" class="stat-card__badge" data-test="stat-alerta" title="Requiere atención">
@@ -26,7 +55,7 @@ defineProps({
         <span>Atención</span>
       </span>
     </div>
-    <span class="stat-card__etiqueta">{{ etiqueta }}</span>
+    <small v-if="subtitulo" class="stat-card__subtitulo">{{ subtitulo }}</small>
   </article>
 </template>
 
@@ -47,6 +76,18 @@ defineProps({
   background: #fffbeb;
 }
 
+.stat-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.stat-card__icono {
+  color: var(--accent, #2563eb);
+  flex-shrink: 0;
+}
+
 .stat-card__top {
   display: flex;
   align-items: center;
@@ -56,7 +97,13 @@ defineProps({
 
 .stat-card__valor {
   font-size: 1.6rem;
+  font-variant-numeric: tabular-nums;
   color: #1d4ed8;
+}
+
+.stat-card__subtitulo {
+  color: #6b7280;
+  font-size: 0.78rem;
 }
 
 .stat-card--alerta .stat-card__valor {

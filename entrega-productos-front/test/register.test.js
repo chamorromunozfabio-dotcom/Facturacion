@@ -91,6 +91,24 @@ describe('Test 69 — Registro público de cliente y empresa', () => {
     expect(wrapper.find('[data-test="field-telefono"]').element.value).toBe('300123')
   })
 
+  it('el documento solo es numérico con CC y admite letras con otros tipos', async () => {
+    const wrapper = mount(RegisterView)
+
+    // CE: letras y números, sin símbolos.
+    await wrapper.find('[data-test="field-tipo_documento"]').setValue('CE')
+    const documento = wrapper.find('[data-test="field-numero_documento"]')
+    await documento.setValue('PE-12345')
+    expect(documento.element.value).toBe('PE12345')
+
+    const evento = new KeyboardEvent('keydown', { key: 'a', cancelable: true })
+    documento.element.dispatchEvent(evento)
+    expect(evento.defaultPrevented).toBe(false)
+
+    // Al volver a CC, el valor se re-limita: solo quedan los dígitos.
+    await wrapper.find('[data-test="field-tipo_documento"]').setValue('CC')
+    expect(wrapper.find('[data-test="field-numero_documento"]').element.value).toBe('12345')
+  })
+
   it('el NIT solo acepta números y guiones', async () => {
     const wrapper = mount(RegisterView)
     await wrapper.find('[data-test="tipo-empresa"]').trigger('click')

@@ -81,4 +81,55 @@ describe('Test 10 — FormModal', () => {
 
     expect(wrapper.emitted('close')).toHaveLength(1)
   })
+
+  it('al crear no muestra acciones de estado ni de eliminar', () => {
+    const wrapper = mountModal({ canToggleEstado: true, canDelete: true })
+
+    expect(wrapper.find('[data-test="modal-actions"]').exists()).toBe(false)
+  })
+
+  it('en edición muestra desactivar y eliminar dentro del modal y emite la fila', async () => {
+    const wrapper = mountModal({
+      editing: { id: 3, nombre: 'Arroz', estado: true },
+      canToggleEstado: true,
+      canDelete: true,
+    })
+
+    expect(wrapper.find('[data-test="modal-actions"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="modal-toggle-estado"]').text()).toContain('Desactivar')
+    expect(wrapper.find('[data-test="modal-delete"]').text()).toContain('Eliminar')
+
+    await wrapper.find('[data-test="modal-toggle-estado"]').trigger('click')
+    await wrapper.find('[data-test="modal-delete"]').trigger('click')
+
+    expect(wrapper.emitted('toggle-estado')[0][0]).toMatchObject({ id: 3 })
+    expect(wrapper.emitted('delete')[0][0]).toMatchObject({ id: 3 })
+  })
+
+  it('respeta canToggleRow y bloquea reactivar con la empresa suspendida', () => {
+    const oculto = mountModal({
+      editing: { id: 3, nombre: 'Arroz', estado: false },
+      canToggleEstado: true,
+      canToggleRow: () => false,
+    })
+    expect(oculto.find('[data-test="modal-toggle-estado"]').exists()).toBe(false)
+    expect(oculto.find('[data-test="modal-delete"]').exists()).toBe(false)
+
+    const bloqueado = mountModal({
+      editing: { id: 3, nombre: 'Arroz', estado: false, empresa_estado: 'suspendida' },
+      canToggleEstado: true,
+    })
+    expect(bloqueado.find('[data-test="modal-toggle-estado"]').text()).toContain('Activar')
+    expect(bloqueado.find('[data-test="modal-toggle-estado"]').attributes('disabled')).toBeDefined()
+  })
+
+  it('oculta eliminar en el modal cuando canDeleteRow lo impide', () => {
+    const wrapper = mountModal({
+      editing: { id: 1, nombre: 'admin' },
+      canDelete: true,
+      canDeleteRow: (row) => row.nombre !== 'admin',
+    })
+
+    expect(wrapper.find('[data-test="modal-delete"]').exists()).toBe(false)
+  })
 })
