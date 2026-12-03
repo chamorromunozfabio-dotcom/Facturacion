@@ -17,7 +17,7 @@ import PermisosCabecera from '../components/PermisosCabecera.vue'
 import PermisosMatriz from '../components/PermisosMatriz.vue'
 import PermisosConfirmacion from '../components/PermisosConfirmacion.vue'
 import { usePermisos } from '../composables/usePermisos'
-import { CATALOGO_PERMISOS } from '../../../shared/config/permissions'
+import { CATALOGO_PERMISOS } from '../../../shared/config/reglasPermisos'
 
 const ICONOS_MODULO = {
   facturas: ReceiptText,

@@ -16,7 +16,7 @@ vi.mock('vue-router', () => ({
 }))
 
 import LoginView from '../src/modules/auth/views/LoginView.vue'
-import { useAuthStore } from '../src/modules/auth/store/auth'
+import { useAuthStore } from '../src/modules/auth/store/authStore'
 
 describe('Test 7 — LoginView', () => {
   beforeEach(() => {

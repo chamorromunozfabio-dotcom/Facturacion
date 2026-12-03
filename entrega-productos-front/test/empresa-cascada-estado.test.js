@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { mount } from '@vue/test-utils'
 import FormModal from '../src/shared/ui/FormModal.vue'
-import { mockCambiarEstadoEmpresa, mockList, mockUpdate } from '../src/shared/api/mocks'
+import { mockCambiarEstadoEmpresa, mockList, mockUpdate } from '../src/shared/api/datosDemo'
 
 describe('Cascada y bloqueo de estado por empresa', () => {
   it('suspende en cascada y restaura el estado previo al reactivar la empresa', async () => {

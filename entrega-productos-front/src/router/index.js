@@ -1,15 +1,15 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import { useAuthStore } from '../modules/auth/store/auth'
-import { tienePermiso } from '../shared/config/permissions'
+import { useAuthStore } from '../modules/auth/store/authStore'
+import { tienePermiso } from '../shared/config/reglasPermisos'
 import MainLayout from '../modules/layout/layouts/MainLayout.vue'
 
-import authRoutes from '../modules/auth/routes'
-import catalogosRoutes from '../modules/catalogos/routes'
-import empresasRoutes from '../modules/empresas/routes'
-import estadisticasRoutes from '../modules/estadisticas/routes'
-import facturasRoutes from '../modules/facturas/routes'
-import inicioRoutes from '../modules/inicio/routes'
-import permisosRoutes from '../modules/permisos/routes'
+import authRoutes from '../modules/auth/routes/authRoutes'
+import catalogosRoutes from '../modules/catalogos/routes/catalogosRoutes'
+import empresasRoutes from '../modules/empresas/routes/empresasRoutes'
+import estadisticasRoutes from '../modules/estadisticas/routes/estadisticasRoutes'
+import facturasRoutes from '../modules/facturas/routes/facturasRoutes'
+import inicioRoutes from '../modules/inicio/routes/inicioRoutes'
+import permisosRoutes from '../modules/permisos/routes/permisosRoutes'
 
 const porNombre = (rutas, nombre) => rutas.find((r) => r.name === nombre)
 

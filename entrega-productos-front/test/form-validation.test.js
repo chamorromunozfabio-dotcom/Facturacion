@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import FormModal from '../src/shared/ui/FormModal.vue'
-import { isDuplicateError } from '../src/shared/api/axios'
+import { isDuplicateError } from '../src/shared/api/clienteHttp'
 
 const fields = [{ key: 'nombre', label: 'Nombre', required: true, maxLength: 5 }]
 

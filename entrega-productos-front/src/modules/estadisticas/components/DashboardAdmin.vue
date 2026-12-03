@@ -2,9 +2,9 @@
 import * as vueRouter from 'vue-router'
 import { computed } from 'vue'
 import { Building2, FileText, ShieldAlert, TrendingUp, Trophy, Users } from '@lucide/vue'
-import { formatearValor } from '../utils/estadisticas'
-import FilaKpis from './FilaKpis.vue'
-import SerieActividad from './SerieActividad.vue'
+import { formatearValor } from '../utils/formatoEstadisticas'
+import TarjetasIndicadores from './TarjetasIndicadores.vue'
+import GraficoActividadMensual from './GraficoActividadMensual.vue'
 
 const props = defineProps({
   resumen: { type: Object, required: true },
@@ -77,7 +77,7 @@ const indicadores = computed(() => {
       </article>
     </div>
 
-    <FilaKpis :kpis="resumen.kpis ?? []" />
+    <TarjetasIndicadores :kpis="resumen.kpis ?? []" />
 
     <div class="split-60-40">
       <section class="panel">
@@ -145,7 +145,7 @@ const indicadores = computed(() => {
       </div>
     </section>
 
-    <SerieActividad
+    <GraficoActividadMensual
       :serie="resumen.serie_temporal"
       titulo="Actividad de la red — entregas completadas vs rechazadas"
     />

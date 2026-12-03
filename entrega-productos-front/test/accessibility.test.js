@@ -3,7 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import FormModal from '../src/shared/ui/FormModal.vue'
 import ConfirmDelete from '../src/shared/ui/ConfirmDelete.vue'
 import FacturaForm from '../src/modules/facturas/components/FacturaForm.vue'
-import SignaturePad from '../src/shared/ui/SignaturePad.vue'
+import PanelFirma from '../src/shared/ui/PanelFirma.vue'
 
 const montados = []
 
@@ -28,7 +28,7 @@ describe('Test 29 — Accesibilidad de modales y firma', () => {
     const firmaForm = mountVisible(FacturaForm, {
       props: { open: true, clientes: [], bodegas: [], tipos: [] },
     })
-    const canvas = mountVisible(SignaturePad)
+    const canvas = mountVisible(PanelFirma)
 
     expect(formModal.find('[data-test="close-x"]').attributes('aria-label')).toBe('Cerrar ventana')
     expect(confirm.find('[role="alertdialog"]').attributes('aria-label')).toBe(

@@ -15,14 +15,14 @@ const api = vi.hoisted(() => ({
   descargarPdf: vi.fn(),
 }))
 
-vi.mock('../src/modules/facturas/api/facturas', async () => {
-  const actual = await vi.importActual('../src/modules/facturas/api/facturas')
+vi.mock('../src/modules/facturas/api/facturasApi', async () => {
+  const actual = await vi.importActual('../src/modules/facturas/api/facturasApi')
   return { ...actual, default: api }
 })
-vi.mock('../src/modules/catalogos/api/usuarios', () => ({ default: { list: vi.fn().mockResolvedValue({ data: [] }) } }))
-vi.mock('../src/modules/catalogos/api/bodegas', () => ({ default: { list: vi.fn().mockResolvedValue({ data: [] }) } }))
-vi.mock('../src/modules/catalogos/api/tipos', () => ({ default: { list: vi.fn().mockResolvedValue({ data: [] }) } }))
-vi.mock('../src/shared/api/axios', () => ({
+vi.mock('../src/modules/catalogos/api/usuariosApi', () => ({ default: { list: vi.fn().mockResolvedValue({ data: [] }) } }))
+vi.mock('../src/modules/catalogos/api/bodegasApi', () => ({ default: { list: vi.fn().mockResolvedValue({ data: [] }) } }))
+vi.mock('../src/modules/catalogos/api/tiposApi', () => ({ default: { list: vi.fn().mockResolvedValue({ data: [] }) } }))
+vi.mock('../src/shared/api/clienteHttp', () => ({
   default: {},
   getErrorMessage: vi.fn(
     (error) => error?.response?.data?.detail || error?.message || 'Error',
@@ -30,8 +30,8 @@ vi.mock('../src/shared/api/axios', () => ({
   isDuplicateError: vi.fn(() => false),
 }))
 
-import FacturaView from '../src/modules/facturas/views/FacturaView.vue'
-import { useAuthStore } from '../src/modules/auth/store/auth'
+import FacturasView from '../src/modules/facturas/views/FacturasView.vue'
+import { useAuthStore } from '../src/modules/auth/store/authStore'
 
 const PERMISOS = [{ nombre: 'facturas_view' }, { nombre: 'facturas_create' }]
 
@@ -52,7 +52,7 @@ async function montarComo(rol, idUsuario, datos = filasReales) {
     permisos: PERMISOS,
   })
   api.list.mockResolvedValue({ data: datos, total: datos.length, page: 1, limit: 10 })
-  const wrapper = mount(FacturaView)
+  const wrapper = mount(FacturasView)
   await flushPromises()
   return wrapper
 }

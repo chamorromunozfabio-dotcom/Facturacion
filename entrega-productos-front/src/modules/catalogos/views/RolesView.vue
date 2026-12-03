@@ -2,12 +2,12 @@
 import { computed, ref } from 'vue'
 import CrudPage from '../../../shared/ui/CrudPage.vue'
 import StatusBadge from '../../../shared/ui/StatusBadge.vue'
-import { useAuthStore } from '../../auth/store/auth'
-import permisosApi from '../../permisos/api/permisos'
-import rolesApi from '../api/roles'
+import { useAuthStore } from '../../auth/store/authStore'
+import permisosApi from '../../permisos/api/permisosApi'
+import rolesApi from '../api/rolesApi'
 import RolPermisosField from '../components/RolPermisosField.vue'
 import { useCrud } from '../composables/useCrud'
-import { changedFields, errorMessage } from '../utils/crud'
+import { changedFields, errorMessage } from '../utils/helpersCrud'
 
 const auth = useAuthStore()
 const ROLES_BASE = new Set(['admin', 'bodeguero', 'empresa', 'cliente'])

@@ -21,17 +21,17 @@ const usuarios = vi.hoisted(() => ({
 const roles = vi.hoisted(() => ({ list: vi.fn() }))
 const empresas = vi.hoisted(() => ({ listActivas: vi.fn() }))
 
-vi.mock('../src/modules/catalogos/api/bodegas', () => ({ default: bodegas }))
-vi.mock('../src/modules/catalogos/api/usuarios', () => ({ default: usuarios }))
-vi.mock('../src/modules/catalogos/api/roles', () => ({ default: roles }))
-vi.mock('../src/modules/empresas/api/empresas', () => ({ default: empresas }))
+vi.mock('../src/modules/catalogos/api/bodegasApi', () => ({ default: bodegas }))
+vi.mock('../src/modules/catalogos/api/usuariosApi', () => ({ default: usuarios }))
+vi.mock('../src/modules/catalogos/api/rolesApi', () => ({ default: roles }))
+vi.mock('../src/modules/empresas/api/empresasApi', () => ({ default: empresas }))
 
-import { resolveApiModes } from '../src/shared/config/apiModes'
-import facturasApi from '../src/modules/facturas/api/facturas'
+import { resolveApiModes } from '../src/shared/config/modosApi'
+import facturasApi from '../src/modules/facturas/api/facturasApi'
 import BodegasView from '../src/modules/catalogos/views/BodegasView.vue'
 import UsuariosView from '../src/modules/catalogos/views/UsuariosView.vue'
 import StatusBadge from '../src/shared/ui/StatusBadge.vue'
-import { useAuthStore } from '../src/modules/auth/store/auth'
+import { useAuthStore } from '../src/modules/auth/store/authStore'
 
 describe('Test 33 — Contrato definitivo del backend', () => {
   beforeEach(() => {

@@ -1,11 +1,11 @@
 import axios from 'axios'
-import { marcarSesionVencida } from '../../modules/auth/config/sessionNotice'
+import { marcarSesionVencida } from '../../modules/auth/config/avisoSesion'
 import {
   clearSession,
   getAccessToken,
   getRefreshToken,
   saveTokens,
-} from '../../modules/auth/config/sessionTokens'
+} from '../../modules/auth/config/almacenSesion'
 
 const baseURL = import.meta.env.VITE_API_URL || 'http://localhost:8000'
 

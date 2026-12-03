@@ -17,29 +17,29 @@ const api = vi.hoisted(() => ({
   descargarPdf: vi.fn(),
 }))
 
-vi.mock('../src/modules/facturas/api/facturas', async () => {
-  const actual = await vi.importActual('../src/modules/facturas/api/facturas')
+vi.mock('../src/modules/facturas/api/facturasApi', async () => {
+  const actual = await vi.importActual('../src/modules/facturas/api/facturasApi')
   return { ...actual, default: api }
 })
-vi.mock('../src/modules/catalogos/api/bodegas', () => ({ default: { list: vi.fn().mockResolvedValue({ data: [] }) } }))
-vi.mock('../src/modules/catalogos/api/tipos', () => ({ default: { list: vi.fn().mockResolvedValue({ data: [] }) } }))
-vi.mock('../src/shared/api/axios', () => ({
+vi.mock('../src/modules/catalogos/api/bodegasApi', () => ({ default: { list: vi.fn().mockResolvedValue({ data: [] }) } }))
+vi.mock('../src/modules/catalogos/api/tiposApi', () => ({ default: { list: vi.fn().mockResolvedValue({ data: [] }) } }))
+vi.mock('../src/shared/api/clienteHttp', () => ({
   default: {},
   getErrorMessage: vi.fn((error) => error?.message || 'Error'),
   getFieldErrors: vi.fn(() => ({})),
   isDuplicateError: vi.fn(() => false),
 }))
 
-import FacturaView from '../src/modules/facturas/views/FacturaView.vue'
-import SignaturePad from '../src/shared/ui/SignaturePad.vue'
-import { useAuthStore } from '../src/modules/auth/store/auth'
+import FacturasView from '../src/modules/facturas/views/FacturasView.vue'
+import PanelFirma from '../src/shared/ui/PanelFirma.vue'
+import { useAuthStore } from '../src/modules/auth/store/authStore'
 import {
   COLUMNAS,
   aFormModel,
   creadorDe,
   estadosPara,
   mensajeCreacion,
-} from '../src/modules/facturas/utils/facturas'
+} from '../src/modules/facturas/utils/formatoFacturas'
 
 const leer = (ruta) => readFileSync(new URL(ruta, import.meta.url), 'utf8')
 const FIRMA = 'data:image/png;base64,YWJj'
@@ -53,12 +53,12 @@ const filas = [
 
 const mountView = async (rol = 'admin') => {
   useAuthStore().saveSession('token-123', { nombre: 'Ana', rol })
-  const wrapper = mount(FacturaView)
+  const wrapper = mount(FacturasView)
   await flushPromises()
   return wrapper
 }
 
-describe('Test 54 — FacturaView modular: lógica, modales y mapa', () => {
+describe('Test 54 — FacturasView modular: lógica, modales y mapa', () => {
   beforeEach(() => {
     localStorage.clear()
     setActivePinia(createPinia())
@@ -75,7 +75,7 @@ describe('Test 54 — FacturaView modular: lógica, modales y mapa', () => {
   })
 
   it('la vista delega y conserva la alerta flotante y su responsive', () => {
-    const vista = leer('../src/modules/facturas/views/FacturaView.vue')
+    const vista = leer('../src/modules/facturas/views/FacturasView.vue')
 
     expect(vista).toContain('useFacturas')
     for (const pieza of [
@@ -120,7 +120,7 @@ describe('Test 54 — FacturaView modular: lógica, modales y mapa', () => {
     expect(COLUMNAS.map((columna) => columna.key)).toContain('numero')
     expect(estadosPara(true)).not.toContain('emitida')
     expect(estadosPara(false)).toContain('emitida')
-    expect(leer('../src/modules/facturas/utils/facturas.js')).not.toContain('textoAlcancePara')
+    expect(leer('../src/modules/facturas/utils/formatoFacturas.js')).not.toContain('textoAlcancePara')
     expect(creadorDe({ creado_por_id: '7' })).toBe(7)
     expect(creadorDe({})).toBeNull()
     expect(mensajeCreacion({ numero: 'FE-0009' })).toContain('FE-0009')
@@ -184,7 +184,7 @@ describe('Test 54 — FacturaView modular: lógica, modales y mapa', () => {
     await wrapper.find('[data-test="detail-aceptar"]').trigger('click')
     await flushPromises()
     expect(wrapper.find('[data-test="firma-modal"]').exists()).toBe(true)
-    wrapper.findComponent(SignaturePad).vm.$emit('update:modelValue', FIRMA)
+    wrapper.findComponent(PanelFirma).vm.$emit('update:modelValue', FIRMA)
     await flushPromises()
     await wrapper.find('[data-test="firma-confirm"]').trigger('click')
     await flushPromises()

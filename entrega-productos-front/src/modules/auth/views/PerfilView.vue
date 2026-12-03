@@ -3,10 +3,10 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { Building2, Eye, EyeOff, KeyRound, User } from '@lucide/vue'
 import AlertMessage from '../../../shared/ui/AlertMessage.vue'
 import StatusBadge from '../../../shared/ui/StatusBadge.vue'
-import { getErrorMessage } from '../../../shared/api/axios'
-import { actualizarPerfil, cambiarContrasena } from '../api/perfil'
-import { saveUser } from '../config/sessionTokens'
-import { useAuthStore } from '../store/auth'
+import { getErrorMessage } from '../../../shared/api/clienteHttp'
+import { actualizarPerfil, cambiarContrasena } from '../api/perfilApi'
+import { saveUser } from '../config/almacenSesion'
+import { useAuthStore } from '../store/authStore'
 
 const auth = useAuthStore()
 

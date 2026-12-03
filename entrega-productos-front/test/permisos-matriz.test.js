@@ -18,17 +18,17 @@ const usuarios = vi.hoisted(() => ({
   removePermiso: vi.fn(),
 }))
 
-vi.mock('../src/modules/permisos/api/permisos', () => ({ default: permisos }))
-vi.mock('../src/modules/catalogos/api/roles', () => ({ default: roles }))
-vi.mock('../src/modules/catalogos/api/usuarios', () => ({ default: usuarios }))
+vi.mock('../src/modules/permisos/api/permisosApi', () => ({ default: permisos }))
+vi.mock('../src/modules/catalogos/api/rolesApi', () => ({ default: roles }))
+vi.mock('../src/modules/catalogos/api/usuariosApi', () => ({ default: usuarios }))
 
 import {
   CATALOGO_PERMISOS,
   MODULOS_PERMISO,
   claveDelNombreBackend,
-} from '../src/shared/config/permissions'
+} from '../src/shared/config/reglasPermisos'
 import PermisosView from '../src/modules/permisos/views/PermisosView.vue'
-import { useAuthStore } from '../src/modules/auth/store/auth'
+import { useAuthStore } from '../src/modules/auth/store/authStore'
 
 const USUARIOS = [
   { id: 1, nombre: 'Ana', correo: 'ana@entrega.com', rol: 'admin', rol_id: 1 },

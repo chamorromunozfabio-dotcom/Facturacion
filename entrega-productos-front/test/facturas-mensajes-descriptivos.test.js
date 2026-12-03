@@ -17,22 +17,22 @@ const api = vi.hoisted(() => ({
   descargarPdf: vi.fn(),
 }))
 
-vi.mock('../src/modules/facturas/api/facturas', async () => {
-  const actual = await vi.importActual('../src/modules/facturas/api/facturas')
+vi.mock('../src/modules/facturas/api/facturasApi', async () => {
+  const actual = await vi.importActual('../src/modules/facturas/api/facturasApi')
   return { ...actual, default: api }
 })
-vi.mock('../src/modules/catalogos/api/usuarios', () => ({ default: { list: vi.fn().mockResolvedValue({ data: [] }) } }))
-vi.mock('../src/modules/catalogos/api/bodegas', () => ({ default: { list: vi.fn().mockResolvedValue({ data: [] }) } }))
-vi.mock('../src/modules/catalogos/api/tipos', () => ({ default: { list: vi.fn().mockResolvedValue({ data: [] }) } }))
-vi.mock('../src/shared/api/axios', () => ({
+vi.mock('../src/modules/catalogos/api/usuariosApi', () => ({ default: { list: vi.fn().mockResolvedValue({ data: [] }) } }))
+vi.mock('../src/modules/catalogos/api/bodegasApi', () => ({ default: { list: vi.fn().mockResolvedValue({ data: [] }) } }))
+vi.mock('../src/modules/catalogos/api/tiposApi', () => ({ default: { list: vi.fn().mockResolvedValue({ data: [] }) } }))
+vi.mock('../src/shared/api/clienteHttp', () => ({
   default: {},
   getErrorMessage: vi.fn((error) => error?.message || 'Error'),
   isDuplicateError: vi.fn(() => false),
 }))
 
 import FacturaForm from '../src/modules/facturas/components/FacturaForm.vue'
-import FacturaView from '../src/modules/facturas/views/FacturaView.vue'
-import { useAuthStore } from '../src/modules/auth/store/auth'
+import FacturasView from '../src/modules/facturas/views/FacturasView.vue'
+import { useAuthStore } from '../src/modules/auth/store/authStore'
 
 const mountForm = () =>
   mount(FacturaForm, {
@@ -139,14 +139,14 @@ describe('Test 37 — Facturas: mensajes descriptivos y alerta visible', () => {
     useAuthStore().saveSession('token-123', { nombre: 'Ana', rol: 'admin' })
     api.list.mockRejectedValue(new Error('Fallo de red'))
 
-    const wrapper = mount(FacturaView)
+    const wrapper = mount(FacturasView)
     await flushPromises()
 
     const flotante = wrapper.find('[data-test="alert-flotante"]')
     expect(flotante.exists()).toBe(true)
     expect(flotante.find('[role="alert"]').text()).toContain('Fallo de red')
 
-    const codigo = readFileSync(resolve(process.cwd(), 'src/modules/facturas/views/FacturaView.vue'), 'utf8')
+    const codigo = readFileSync(resolve(process.cwd(), 'src/modules/facturas/views/FacturasView.vue'), 'utf8')
     expect(codigo).toContain('alert-flotante')
     expect(codigo).toContain('z-index: 100')
   })

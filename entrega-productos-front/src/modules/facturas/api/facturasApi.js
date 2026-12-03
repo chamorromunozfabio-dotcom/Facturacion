@@ -1,7 +1,7 @@
-import api from '../../../shared/api/axios'
-import { createCrudResource } from '../../catalogos/api/crud'
-import { mockBuscarClientes, mockFacturaAction, mockList, wait } from '../../../shared/api/mocks'
-import { resolveApiModes } from '../../../shared/config/apiModes'
+import api from '../../../shared/api/clienteHttp'
+import { createCrudResource } from '../../catalogos/api/crudApi'
+import { mockBuscarClientes, mockFacturaAction, mockList, wait } from '../../../shared/api/datosDemo'
+import { resolveApiModes } from '../../../shared/config/modosApi'
 import { abrirPdfNativo, esPlataformaNativa } from '../utils/pdfNativo'
 
 const USE_MOCKS = resolveApiModes().facturasMocks

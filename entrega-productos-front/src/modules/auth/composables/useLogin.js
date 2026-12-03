@@ -1,9 +1,9 @@
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { getErrorMessage, useAuthStore } from '../store/auth'
-import { resolveApiModes } from '../../../shared/config/apiModes'
-import { avisoSesionVencida, prepararAvisoSesionVencida } from '../config/sessionNotice'
-import { avisoBoton, mensajeValidacion, puedeEnviar, validarCredenciales } from '../utils/login'
+import { getErrorMessage, useAuthStore } from '../store/authStore'
+import { resolveApiModes } from '../../../shared/config/modosApi'
+import { avisoSesionVencida, prepararAvisoSesionVencida } from '../config/avisoSesion'
+import { avisoBoton, mensajeValidacion, puedeEnviar, validarCredenciales } from '../utils/validacionLogin'
 
 /**
  * Estado y acciones de la pantalla de ingreso.

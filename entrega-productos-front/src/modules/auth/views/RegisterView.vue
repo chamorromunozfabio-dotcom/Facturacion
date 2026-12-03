@@ -2,9 +2,9 @@
 import { computed, onUnmounted, reactive, ref, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { Eye, EyeOff } from '@lucide/vue'
-import CampoNative from '../../../shared/ui/CampoNative.vue'
-import { getErrorMessage } from '../../../shared/api/axios'
-import { registrar } from '../api/register'
+import InputNativo from '../../../shared/ui/InputNativo.vue'
+import { getErrorMessage } from '../../../shared/api/clienteHttp'
+import { registrar } from '../api/registroApi'
 import {
   bloquearTecla,
   camposDe,
@@ -13,7 +13,7 @@ import {
   payloadDe,
   puedeRegistrar,
   validarCampo,
-} from '../utils/registro'
+} from '../utils/validacionRegistro'
 
 const router = useRouter()
 const logoUrl = `${import.meta.env.BASE_URL}logo.png`
@@ -230,7 +230,7 @@ onUnmounted(() => clearTimeout(redirectTimer))
               </select>
 
               <div v-else-if="campo.type === 'password'" class="pass-wrap">
-                <CampoNative
+                <InputNativo
                   :id="`register-${campo.key}`"
                   :data-test="`field-${campo.key}`"
                   :type="verPass[campo.key] ? 'text' : 'password'"
@@ -251,7 +251,7 @@ onUnmounted(() => clearTimeout(redirectTimer))
                 </button>
               </div>
 
-              <CampoNative
+              <InputNativo
                 v-else
                 :id="`register-${campo.key}`"
                 :data-test="`field-${campo.key}`"

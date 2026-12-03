@@ -13,7 +13,7 @@ vi.mock('vue-router', () => ({
   useRouter: () => ({ push: mocks.push }),
 }))
 
-vi.mock('../src/modules/auth/store/auth', () => ({
+vi.mock('../src/modules/auth/store/authStore', () => ({
   useAuthStore: () => ({ login: mocks.login }),
   getErrorMessage: (error) => error?.message || 'Error',
 }))
@@ -25,7 +25,7 @@ import {
   puedeEnviar,
   validarContrasena,
   validarCredenciales,
-} from '../src/modules/auth/utils/login'
+} from '../src/modules/auth/utils/validacionLogin'
 
 const leer = (ruta) => readFileSync(new URL(ruta, import.meta.url), 'utf8')
 
@@ -139,7 +139,7 @@ describe('Test 58 — Login modular: reglas puras, composable y formulario', () 
     expect(composable).toContain('validarCredenciales')
     expect(composable).not.toContain('<template>')
 
-    const utils = leer('../src/modules/auth/utils/login.js')
+    const utils = leer('../src/modules/auth/utils/validacionLogin.js')
     expect(utils).toContain('export function validarCredenciales')
     expect(utils).toContain('export function mensajeValidacion')
 
@@ -154,7 +154,7 @@ describe('Test 58 — Login modular: reglas puras, composable y formulario', () 
       'data-test="ingresar"',
       'data-test="cuenta"',
       '@blur="touched.correo = true"',
-      'CampoNative',
+      'InputNativo',
       'btn--primary',
     ]) {
       expect(form).toContain(fragmento)

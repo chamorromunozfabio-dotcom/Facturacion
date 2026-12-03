@@ -17,11 +17,11 @@ const perfilApi = vi.hoisted(() => ({
   cambiarContrasena: vi.fn(),
 }))
 
-vi.mock('../src/modules/auth/api/perfil', () => perfilApi)
+vi.mock('../src/modules/auth/api/perfilApi', () => perfilApi)
 
 import UserAvatarMenu from '../src/modules/layout/components/UserAvatarMenu.vue'
 import PerfilView from '../src/modules/auth/views/PerfilView.vue'
-import { useAuthStore } from '../src/modules/auth/store/auth'
+import { useAuthStore } from '../src/modules/auth/store/authStore'
 import router from '../src/router'
 
 describe('UserAvatarMenu y PerfilView (incluye datos de empresa en Mi perfil)', () => {

@@ -1,8 +1,8 @@
 import { computed, onMounted, ref, watch } from 'vue'
-import empresasApi from '../api/empresas'
-import { getErrorMessage } from '../../../shared/api/axios'
-import { registrar } from '../../auth/api/register'
-import { erroresDelBackend } from '../../auth/utils/registro'
+import empresasApi from '../api/empresasApi'
+import { getErrorMessage } from '../../../shared/api/clienteHttp'
+import { registrar } from '../../auth/api/registroApi'
+import { erroresDelBackend } from '../../auth/utils/validacionRegistro'
 
 const ESTADOS = [
   { value: '', label: 'Todas' },

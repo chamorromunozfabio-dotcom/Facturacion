@@ -10,11 +10,11 @@ const usuarios = vi.hoisted(() => ({
   remove: vi.fn(),
 }))
 
-vi.mock('../src/modules/catalogos/api/roles', () => ({ default: roles }))
-vi.mock('../src/modules/catalogos/api/usuarios', () => ({ default: usuarios }))
+vi.mock('../src/modules/catalogos/api/rolesApi', () => ({ default: roles }))
+vi.mock('../src/modules/catalogos/api/usuariosApi', () => ({ default: usuarios }))
 
 import UsuariosView from '../src/modules/catalogos/views/UsuariosView.vue'
-import { useAuthStore } from '../src/modules/auth/store/auth'
+import { useAuthStore } from '../src/modules/auth/store/authStore'
 
 const ROLES_INICIALES = [
   { id: 1, nombre: 'admin', estado: true },

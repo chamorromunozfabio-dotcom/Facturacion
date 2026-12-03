@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
-import SignaturePad from '../src/shared/ui/SignaturePad.vue'
-import { scalePoint } from '../src/modules/facturas/utils/signature'
+import PanelFirma from '../src/shared/ui/PanelFirma.vue'
+import { scalePoint } from '../src/modules/facturas/utils/lienzoFirma'
 
 const contextMock = {
   lineWidth: 0,
@@ -21,9 +21,9 @@ function mockCanvas(dataUrl = 'data:image/png;base64,YWJj') {
   HTMLCanvasElement.prototype.toDataURL = vi.fn(() => dataUrl)
 }
 
-const mountPad = (props = {}) => mount(SignaturePad, { props })
+const mountPad = (props = {}) => mount(PanelFirma, { props })
 
-describe('Test 20 — SignaturePad (firma con canvas)', () => {
+describe('Test 20 — PanelFirma (firma con canvas)', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mockCanvas()

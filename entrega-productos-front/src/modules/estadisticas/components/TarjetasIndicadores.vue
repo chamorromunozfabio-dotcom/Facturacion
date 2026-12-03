@@ -1,5 +1,5 @@
 <script setup>
-import { formatearValor } from '../utils/estadisticas'
+import { formatearValor } from '../utils/formatoEstadisticas'
 
 /**
  * Cinturón de KPIs del backend: chips compactos con título y valor formateado.

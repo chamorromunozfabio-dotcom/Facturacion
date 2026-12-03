@@ -1,6 +1,6 @@
-import api from '../../../shared/api/axios'
-import { mockResumenEstadisticas } from '../../../shared/api/mocks'
-import { resolveApiModes } from '../../../shared/config/apiModes'
+import api from '../../../shared/api/clienteHttp'
+import { mockResumenEstadisticas } from '../../../shared/api/datosDemo'
+import { resolveApiModes } from '../../../shared/config/modosApi'
 
 const { catalogsMocks } = resolveApiModes()
 

@@ -16,14 +16,14 @@ const api = vi.hoisted(() => ({
   descargarPdf: vi.fn(),
 }))
 
-vi.mock('../src/modules/facturas/api/facturas', async () => {
-  const actual = await vi.importActual('../src/modules/facturas/api/facturas')
+vi.mock('../src/modules/facturas/api/facturasApi', async () => {
+  const actual = await vi.importActual('../src/modules/facturas/api/facturasApi')
   return { ...actual, default: api }
 })
-vi.mock('../src/modules/catalogos/api/usuarios', () => ({ default: { list: vi.fn().mockResolvedValue({ data: [] }) } }))
-vi.mock('../src/modules/catalogos/api/bodegas', () => ({ default: { list: vi.fn().mockResolvedValue({ data: [] }) } }))
-vi.mock('../src/modules/catalogos/api/tipos', () => ({ default: { list: vi.fn().mockResolvedValue({ data: [] }) } }))
-vi.mock('../src/shared/api/axios', () => ({
+vi.mock('../src/modules/catalogos/api/usuariosApi', () => ({ default: { list: vi.fn().mockResolvedValue({ data: [] }) } }))
+vi.mock('../src/modules/catalogos/api/bodegasApi', () => ({ default: { list: vi.fn().mockResolvedValue({ data: [] }) } }))
+vi.mock('../src/modules/catalogos/api/tiposApi', () => ({ default: { list: vi.fn().mockResolvedValue({ data: [] }) } }))
+vi.mock('../src/shared/api/clienteHttp', () => ({
   default: {},
   getErrorMessage: vi.fn((error) => error?.message || 'Error'),
   isDuplicateError: vi.fn(() => false),
@@ -31,9 +31,9 @@ vi.mock('../src/shared/api/axios', () => ({
 
 import StatusBadge from '../src/shared/ui/StatusBadge.vue'
 import DataTable from '../src/shared/ui/DataTable.vue'
-import FacturaDetail from '../src/modules/facturas/components/FacturaDetail.vue'
-import FacturaView from '../src/modules/facturas/views/FacturaView.vue'
-import { useAuthStore } from '../src/modules/auth/store/auth'
+import FacturaDetalleContenido from '../src/modules/facturas/components/FacturaDetalleContenido.vue'
+import FacturasView from '../src/modules/facturas/views/FacturasView.vue'
+import { useAuthStore } from '../src/modules/auth/store/authStore'
 
 const ESTADOS = ['emitida', 'entregada', 'firmada', 'rechazada', 'recibida']
 
@@ -83,7 +83,7 @@ describe('Test 27 — Badge de estado con color', () => {
     })
     useAuthStore().saveSession('token-123', { nombre: 'Ana', rol: 'admin' })
 
-    const wrapper = mount(FacturaView)
+    const wrapper = mount(FacturasView)
     await flushPromises()
 
     for (const estado of ESTADOS) {
@@ -108,7 +108,7 @@ describe('Test 27 — Badge de estado con color', () => {
       software: {},
     }
 
-    const wrapper = mount(FacturaDetail, { props: { factura } })
+    const wrapper = mount(FacturaDetalleContenido, { props: { factura } })
     const badge = wrapper.find('[data-test="detail-estado"]')
 
     expect(badge.classes()).toContain('status-badge--rechazada')

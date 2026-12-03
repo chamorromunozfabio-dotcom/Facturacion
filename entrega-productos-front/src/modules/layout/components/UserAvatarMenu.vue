@@ -2,7 +2,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import * as vueRouter from 'vue-router'
 import { ChevronDown, LogOut, User } from '@lucide/vue'
-import { useAuthStore } from '../../auth/store/auth'
+import { useAuthStore } from '../../auth/store/authStore'
 
 const auth = useAuthStore()
 const router = typeof vueRouter.useRouter === 'function' ? vueRouter.useRouter() : null

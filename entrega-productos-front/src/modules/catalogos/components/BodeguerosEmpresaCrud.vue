@@ -2,10 +2,10 @@
 import { computed } from 'vue'
 import CrudPage from '../../../shared/ui/CrudPage.vue'
 import StatusBadge from '../../../shared/ui/StatusBadge.vue'
-import { useAuthStore } from '../../auth/store/auth'
-import usuariosApi from '../api/usuarios'
+import { useAuthStore } from '../../auth/store/authStore'
+import usuariosApi from '../api/usuariosApi'
 import { useCrud } from '../composables/useCrud'
-import { quitarVacios } from '../utils/crud'
+import { quitarVacios } from '../utils/helpersCrud'
 
 const emit = defineEmits(['changed'])
 const auth = useAuthStore()

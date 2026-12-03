@@ -33,26 +33,26 @@ const facturas = vi.hoisted(() => ({
 
 const empresas = vi.hoisted(() => ({ listActivas: vi.fn() }))
 
-vi.mock('../src/modules/catalogos/api/bodegas', () => ({ default: bodegas }))
-vi.mock('../src/modules/catalogos/api/usuarios', () => ({ default: usuarios }))
-vi.mock('../src/modules/catalogos/api/tipos', () => ({ default: { list: vi.fn().mockResolvedValue({ data: [] }) } }))
-vi.mock('../src/modules/empresas/api/empresas', () => ({ default: empresas }))
-vi.mock('../src/modules/facturas/api/facturas', async () => {
-  const actual = await vi.importActual('../src/modules/facturas/api/facturas')
+vi.mock('../src/modules/catalogos/api/bodegasApi', () => ({ default: bodegas }))
+vi.mock('../src/modules/catalogos/api/usuariosApi', () => ({ default: usuarios }))
+vi.mock('../src/modules/catalogos/api/tiposApi', () => ({ default: { list: vi.fn().mockResolvedValue({ data: [] }) } }))
+vi.mock('../src/modules/empresas/api/empresasApi', () => ({ default: empresas }))
+vi.mock('../src/modules/facturas/api/facturasApi', async () => {
+  const actual = await vi.importActual('../src/modules/facturas/api/facturasApi')
   return { ...actual, default: facturas }
 })
-vi.mock('../src/shared/api/axios', () => ({
+vi.mock('../src/shared/api/clienteHttp', () => ({
   default: {},
   getErrorMessage: vi.fn((error) => error?.message || 'Error'),
   isDuplicateError: vi.fn(() => false),
 }))
 
-import { hasPermission } from '../src/shared/config/permissions'
-import { visibleMenuFor } from '../src/shared/config/navigation'
+import { hasPermission } from '../src/shared/config/reglasPermisos'
+import { visibleMenuFor } from '../src/shared/config/menuNavegacion'
 import router from '../src/router'
 import BodegasView from '../src/modules/catalogos/views/BodegasView.vue'
-import FacturaView from '../src/modules/facturas/views/FacturaView.vue'
-import { useAuthStore } from '../src/modules/auth/store/auth'
+import FacturasView from '../src/modules/facturas/views/FacturasView.vue'
+import { useAuthStore } from '../src/modules/auth/store/authStore'
 
 describe('Test 35 — Contrato v2: bodegas propias y sin Usuarios', () => {
   beforeEach(() => {
@@ -159,7 +159,7 @@ describe('Test 35 — Contrato v2: bodegas propias y sin Usuarios', () => {
   it('el selector de clientes de facturas usa /clientes/buscar', async () => {
     useAuthStore().saveSession('token-123', { nombre: 'Luis', rol: 'bodeguero' })
 
-    const wrapper = mount(FacturaView)
+    const wrapper = mount(FacturasView)
     await flushPromises()
     await wrapper.find('[data-test="create"]').trigger('click')
     await flushPromises()

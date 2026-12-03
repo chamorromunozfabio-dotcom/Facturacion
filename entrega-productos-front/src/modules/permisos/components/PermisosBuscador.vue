@@ -1,8 +1,8 @@
 <script setup>
 import { Search, Users, X } from '@lucide/vue'
 import BotonBase from '../../../shared/ui/BotonBase.vue'
-import CampoNative from '../../../shared/ui/CampoNative.vue'
-import { iniciales } from '../utils/permisos'
+import InputNativo from '../../../shared/ui/InputNativo.vue'
+import { iniciales } from '../utils/catalogoPermisos'
 
 /** Paso 1: busca a la persona a la que se van a revisar los permisos. */
 defineProps({
@@ -28,7 +28,7 @@ defineEmits(['update:modelValue', 'select'])
 
     <div class="buscador">
       <Search class="buscador__icono" :size="18" aria-hidden="true" />
-      <CampoNative
+      <InputNativo
         :model-value="modelValue"
         data-test="user-search"
         type="search"

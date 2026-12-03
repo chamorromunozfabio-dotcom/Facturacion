@@ -9,11 +9,11 @@ const api = vi.hoisted(() => ({
   remove: vi.fn(),
 }))
 
-vi.mock('../src/modules/catalogos/api/tipos', () => ({ default: api }))
+vi.mock('../src/modules/catalogos/api/tiposApi', () => ({ default: api }))
 
 import DataTable from '../src/shared/ui/DataTable.vue'
 import TiposView from '../src/modules/catalogos/views/TiposView.vue'
-import { useAuthStore } from '../src/modules/auth/store/auth'
+import { useAuthStore } from '../src/modules/auth/store/authStore'
 
 const columns = [{ key: 'nombre', label: 'Nombre' }]
 const rows = [{ id: 1, nombre: 'Alimentos' }]

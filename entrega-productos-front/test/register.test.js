@@ -16,7 +16,7 @@ vi.mock('vue-router', () => ({
   },
 }))
 
-vi.mock('../src/modules/auth/api/register', () => ({
+vi.mock('../src/modules/auth/api/registroApi', () => ({
   registrar: mocks.registrar,
 }))
 

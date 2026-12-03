@@ -10,7 +10,7 @@ import {
   Package,
   Users,
 } from '@lucide/vue'
-import { formatearValor } from '../utils/estadisticas'
+import { formatearValor } from '../utils/formatoEstadisticas'
 
 const props = defineProps({
   clave: { type: String, required: true },

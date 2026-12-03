@@ -8,7 +8,7 @@ const { push } = vi.hoisted(() => ({ push: vi.fn() }))
 vi.mock('vue-router', () => ({ useRouter: () => ({ push }) }))
 
 import MainLayout from '../src/modules/layout/layouts/MainLayout.vue'
-import { useAuthStore } from '../src/modules/auth/store/auth'
+import { useAuthStore } from '../src/modules/auth/store/authStore'
 
 const RouterLinkStub = {
   props: ['to'],

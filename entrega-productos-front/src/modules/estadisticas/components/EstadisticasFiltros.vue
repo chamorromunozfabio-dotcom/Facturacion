@@ -2,7 +2,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { Calendar } from '@lucide/vue'
 import BotonBase from '../../../shared/ui/BotonBase.vue'
-import CampoNative from '../../../shared/ui/CampoNative.vue'
+import InputNativo from '../../../shared/ui/InputNativo.vue'
 import LimpiarFiltrosBtn from '../../../shared/ui/LimpiarFiltrosBtn.vue'
 
 const props = defineProps({
@@ -90,7 +90,7 @@ onUnmounted(() => {
         <div v-show="abiertoRango" class="rango-popover" data-test="rango-popover">
           <label>
             Desde
-            <CampoNative
+            <InputNativo
               :model-value="desde"
               data-test="filtro-desde"
               type="date"
@@ -101,7 +101,7 @@ onUnmounted(() => {
           </label>
           <label>
             Hasta
-            <CampoNative
+            <InputNativo
               :model-value="hasta"
               data-test="filtro-hasta"
               type="date"

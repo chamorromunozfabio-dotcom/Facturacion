@@ -16,25 +16,25 @@ const api = vi.hoisted(() => ({
   descargarPdf: vi.fn(),
 }))
 
-vi.mock('../src/modules/facturas/api/facturas', async () => {
-  const actual = await vi.importActual('../src/modules/facturas/api/facturas')
+vi.mock('../src/modules/facturas/api/facturasApi', async () => {
+  const actual = await vi.importActual('../src/modules/facturas/api/facturasApi')
   return { ...actual, default: api }
 })
 
-vi.mock('../src/modules/catalogos/api/usuarios', () => ({ default: { list: vi.fn().mockResolvedValue({ data: [] }) } }))
-vi.mock('../src/modules/catalogos/api/bodegas', () => ({ default: { list: vi.fn().mockResolvedValue({ data: [] }) } }))
-vi.mock('../src/modules/catalogos/api/tipos', () => ({ default: { list: vi.fn().mockResolvedValue({ data: [] }) } }))
+vi.mock('../src/modules/catalogos/api/usuariosApi', () => ({ default: { list: vi.fn().mockResolvedValue({ data: [] }) } }))
+vi.mock('../src/modules/catalogos/api/bodegasApi', () => ({ default: { list: vi.fn().mockResolvedValue({ data: [] }) } }))
+vi.mock('../src/modules/catalogos/api/tiposApi', () => ({ default: { list: vi.fn().mockResolvedValue({ data: [] }) } }))
 
-vi.mock('../src/shared/api/axios', () => ({
+vi.mock('../src/shared/api/clienteHttp', () => ({
   default: {},
   getErrorMessage: vi.fn((error) => error?.message || 'Error'),
   isDuplicateError: vi.fn(() => false),
 }))
 
-import FacturaView from '../src/modules/facturas/views/FacturaView.vue'
-import SignaturePad from '../src/shared/ui/SignaturePad.vue'
-import FacturaDetail from '../src/modules/facturas/components/FacturaDetail.vue'
-import { useAuthStore } from '../src/modules/auth/store/auth'
+import FacturasView from '../src/modules/facturas/views/FacturasView.vue'
+import PanelFirma from '../src/shared/ui/PanelFirma.vue'
+import FacturaDetalleContenido from '../src/modules/facturas/components/FacturaDetalleContenido.vue'
+import { useAuthStore } from '../src/modules/auth/store/authStore'
 
 const FIRMA = 'data:image/png;base64,YWJj'
 
@@ -48,12 +48,12 @@ const filas = [
 
 const mountView = async (rol = 'admin') => {
   useAuthStore().saveSession('token-123', { nombre: 'Usuario', rol })
-  const wrapper = mount(FacturaView)
+  const wrapper = mount(FacturasView)
   await flushPromises()
   return wrapper
 }
 
-describe('Test 24 — FacturaView (listado, detalle y acciones)', () => {
+describe('Test 24 — FacturasView (listado, detalle y acciones)', () => {
   beforeEach(() => {
     localStorage.clear()
     setActivePinia(createPinia())
@@ -186,7 +186,7 @@ describe('Test 24 — FacturaView (listado, detalle y acciones)', () => {
     await wrapper.find('[data-test="firma-confirm"]').trigger('click')
     expect(wrapper.find('[data-test="firma-error"]').text()).toContain('imagen PNG')
 
-    wrapper.findComponent(SignaturePad).vm.$emit('update:modelValue', FIRMA)
+    wrapper.findComponent(PanelFirma).vm.$emit('update:modelValue', FIRMA)
     await nextTick()
     await wrapper.find('[data-test="firma-confirm"]').trigger('click')
     await flushPromises()
@@ -247,6 +247,6 @@ describe('Test 24 — FacturaView (listado, detalle y acciones)', () => {
 
     expect(api.get).toHaveBeenCalledWith(1)
     expect(wrapper.find('[data-test="detail-modal"]').exists()).toBe(true)
-    expect(wrapper.findComponent(FacturaDetail).exists()).toBe(true)
+    expect(wrapper.findComponent(FacturaDetalleContenido).exists()).toBe(true)
   })
 })

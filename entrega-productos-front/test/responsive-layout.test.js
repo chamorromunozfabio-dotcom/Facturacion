@@ -41,7 +41,7 @@ describe('Test 50 — Reglas responsive para distintos dispositivos', () => {
   })
 
   it('la alerta de facturas deja de flotar en tablet', () => {
-    const css = leer('../src/modules/facturas/views/FacturaView.vue')
+    const css = leer('../src/modules/facturas/views/FacturasView.vue')
 
     expect(css).toMatch(/@media \(max-width: 768px\)[\s\S]*\.alert-flotante[\s\S]*position:\s*static/)
   })
@@ -51,7 +51,7 @@ describe('Test 50 — Reglas responsive para distintos dispositivos', () => {
   })
 
   it('el filtro de estado no queda pegado a la tabla de facturas', () => {
-    const css = leer('../src/modules/facturas/views/FacturaView.vue')
+    const css = leer('../src/modules/facturas/views/FacturasView.vue')
 
     expect(css).toMatch(/\.facturas-page__bloque\s*\{[^}]*gap:\s*16px/s)
     expect(css).not.toContain('<IonCard')

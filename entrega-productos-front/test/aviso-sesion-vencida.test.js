@@ -17,7 +17,7 @@ vi.mock('vue-router', () => ({
 }))
 
 import LoginView from '../src/modules/auth/views/LoginView.vue'
-import { avisoSesionVencida, marcarSesionVencida } from '../src/modules/auth/config/sessionNotice'
+import { avisoSesionVencida, marcarSesionVencida } from '../src/modules/auth/config/avisoSesion'
 
 describe('Test 49 — Aviso de sesión vencida en el login', () => {
   beforeEach(() => {

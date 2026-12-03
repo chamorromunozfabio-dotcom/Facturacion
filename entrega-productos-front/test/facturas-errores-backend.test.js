@@ -11,22 +11,22 @@ const api = vi.hoisted(() => ({
   remove: vi.fn(),
 }))
 
-vi.mock('../src/modules/facturas/api/facturas', async () => {
-  const actual = await vi.importActual('../src/modules/facturas/api/facturas')
+vi.mock('../src/modules/facturas/api/facturasApi', async () => {
+  const actual = await vi.importActual('../src/modules/facturas/api/facturasApi')
   return { ...actual, default: api }
 })
-vi.mock('../src/modules/catalogos/api/usuarios', () => ({ default: { list: vi.fn().mockResolvedValue({ data: [] }) } }))
-vi.mock('../src/modules/catalogos/api/bodegas', () => ({
+vi.mock('../src/modules/catalogos/api/usuariosApi', () => ({ default: { list: vi.fn().mockResolvedValue({ data: [] }) } }))
+vi.mock('../src/modules/catalogos/api/bodegasApi', () => ({
   default: { list: vi.fn().mockResolvedValue({ data: [{ id: 1, nombre: 'Bodega Central' }] }) },
 }))
-vi.mock('../src/modules/catalogos/api/tipos', () => ({
+vi.mock('../src/modules/catalogos/api/tiposApi', () => ({
   default: { list: vi.fn().mockResolvedValue({ data: [{ id: 5, nombre: 'Alimentos' }] }) },
 }))
 
-import { getFieldErrors } from '../src/shared/api/axios'
+import { getFieldErrors } from '../src/shared/api/clienteHttp'
 import FacturaForm from '../src/modules/facturas/components/FacturaForm.vue'
-import FacturaView from '../src/modules/facturas/views/FacturaView.vue'
-import { useAuthStore } from '../src/modules/auth/store/auth'
+import FacturasView from '../src/modules/facturas/views/FacturasView.vue'
+import { useAuthStore } from '../src/modules/auth/store/authStore'
 
 const error422 = {
   response: {
@@ -102,7 +102,7 @@ describe('Test 38 — Errores 422 del backend en el formulario', () => {
     api.buscarClientes.mockResolvedValue({ data: [{ id: 3, nombre: 'Juan Pérez' }] })
     api.create.mockRejectedValue(error422)
 
-    const wrapper = mount(FacturaView)
+    const wrapper = mount(FacturasView)
     await flushPromises()
 
     await wrapper.find('[data-test="create"]').trigger('click')

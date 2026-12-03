@@ -2,9 +2,9 @@
 import { ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { Eye, EyeOff } from '@lucide/vue'
-import CampoNative from '../../../shared/ui/CampoNative.vue'
-import { MOCK_ACCOUNTS } from '../../../shared/api/mocks'
-import { MENSAJE_SESION_VENCIDA } from '../config/sessionNotice'
+import InputNativo from '../../../shared/ui/InputNativo.vue'
+import { MOCK_ACCOUNTS } from '../../../shared/api/datosDemo'
+import { MENSAJE_SESION_VENCIDA } from '../config/avisoSesion'
 import { useLogin } from '../composables/useLogin'
 
 const verClave = ref(false)
@@ -55,7 +55,7 @@ const {
         <span class="field__label">
           Correo o número de documento <span class="required">*</span>
         </span>
-        <CampoNative
+        <InputNativo
           id="login-correo"
           data-test="correo"
           :model-value="credentials.correo"
@@ -77,7 +77,7 @@ const {
           Contraseña <span class="required">*</span>
         </span>
         <div class="pass-wrap">
-          <CampoNative
+          <InputNativo
             id="login-contrasena"
             data-test="clave"
             :model-value="credentials.contrasena"
@@ -205,7 +205,7 @@ h1 {
   color: #cbd5e1;
 }
 
-/* CampoNative pinta un input HTML en navegador: se estiliza acá. */
+/* InputNativo pinta un input HTML en navegador: se estiliza acá. */
 .field input {
   width: 100%;
   box-sizing: border-box;

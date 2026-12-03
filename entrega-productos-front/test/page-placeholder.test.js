@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
-import PagePlaceholder from '../src/shared/ui/PagePlaceholder.vue'
+import PaginaEnConstruccion from '../src/shared/ui/PaginaEnConstruccion.vue'
 
-describe('Test 6 — componente PagePlaceholder', () => {
+describe('Test 6 — componente PaginaEnConstruccion', () => {
   it('muestra el título y el badge del día', () => {
-    const wrapper = mount(PagePlaceholder, {
+    const wrapper = mount(PaginaEnConstruccion, {
       props: { title: 'Tipos de producto', day: 'Día 3' },
     })
 
@@ -13,13 +13,13 @@ describe('Test 6 — componente PagePlaceholder', () => {
   })
 
   it('no muestra el badge si no se pasa day', () => {
-    const wrapper = mount(PagePlaceholder, { props: { title: 'Bodegas' } })
+    const wrapper = mount(PaginaEnConstruccion, { props: { title: 'Bodegas' } })
 
     expect(wrapper.find('.badge').exists()).toBe(false)
   })
 
   it('usa el texto por defecto si no hay description', () => {
-    const wrapper = mount(PagePlaceholder, { props: { title: 'Usuarios' } })
+    const wrapper = mount(PaginaEnConstruccion, { props: { title: 'Usuarios' } })
 
     expect(wrapper.find('.placeholder__text').text()).toBe(
       'Esta pantalla ya tiene su ruta lista. Falta conectarla a la API.',
@@ -27,7 +27,7 @@ describe('Test 6 — componente PagePlaceholder', () => {
   })
 
   it('muestra la descripción recibida', () => {
-    const wrapper = mount(PagePlaceholder, {
+    const wrapper = mount(PaginaEnConstruccion, {
       props: { title: 'Órdenes', description: 'Listado de órdenes.' },
     })
 
@@ -35,7 +35,7 @@ describe('Test 6 — componente PagePlaceholder', () => {
   })
 
   it('muestra las 3 notas pendientes del líder', () => {
-    const wrapper = mount(PagePlaceholder, { props: { title: 'Factura' } })
+    const wrapper = mount(PaginaEnConstruccion, { props: { title: 'Factura' } })
 
     expect(wrapper.findAll('li')).toHaveLength(3)
     expect(wrapper.text()).toContain('Pendiente de confirmar con el líder:')

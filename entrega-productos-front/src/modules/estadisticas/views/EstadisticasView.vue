@@ -7,7 +7,7 @@ import DashboardEmpresa from '../components/DashboardEmpresa.vue'
 import DashboardBodeguero from '../components/DashboardBodeguero.vue'
 import DashboardCliente from '../components/DashboardCliente.vue'
 import { useEstadisticas } from '../composables/useEstadisticas'
-import { rangoPorDefecto } from '../utils/estadisticas'
+import { rangoPorDefecto } from '../utils/formatoEstadisticas'
 
 const {
   auth,

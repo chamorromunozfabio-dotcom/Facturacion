@@ -4,8 +4,8 @@ import { useRouter } from 'vue-router'
 import SidebarMenu from '../components/SidebarMenu.vue'
 import TopBar from '../components/TopBar.vue'
 import LayoutBase from './LayoutBase.vue'
-import { visibleMenuFor } from '../../../shared/config/navigation'
-import { useAuthStore } from '../../auth/store/auth'
+import { visibleMenuFor } from '../../../shared/config/menuNavegacion'
+import { useAuthStore } from '../../auth/store/authStore'
 
 const auth = useAuthStore()
 const router = useRouter()

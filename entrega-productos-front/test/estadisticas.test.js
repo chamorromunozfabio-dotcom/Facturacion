@@ -4,10 +4,10 @@ import { defineComponent } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
 import { readFileSync } from 'node:fs'
 
-import { CATALOGO_PERMISOS, claveDelNombreBackend, tienePermiso } from '../src/shared/config/permissions'
-import { menuItems, visibleMenuFor } from '../src/shared/config/navigation'
-import { getResumen } from '../src/modules/estadisticas/api/estadisticas'
-import estadisticasApi from '../src/modules/estadisticas/api/estadisticas'
+import { CATALOGO_PERMISOS, claveDelNombreBackend, tienePermiso } from '../src/shared/config/reglasPermisos'
+import { menuItems, visibleMenuFor } from '../src/shared/config/menuNavegacion'
+import { getResumen } from '../src/modules/estadisticas/api/estadisticasApi'
+import estadisticasApi from '../src/modules/estadisticas/api/estadisticasApi'
 import {
   esSerieBarras,
   esSerieLinea,
@@ -16,12 +16,12 @@ import {
   normalizarResumen,
   rangoInvalido,
   rangoPorDefecto,
-} from '../src/modules/estadisticas/utils/estadisticas'
-import { getErrorMessage } from '../src/shared/api/axios'
+} from '../src/modules/estadisticas/utils/formatoEstadisticas'
+import { getErrorMessage } from '../src/shared/api/clienteHttp'
 import { useEstadisticas } from '../src/modules/estadisticas/composables/useEstadisticas'
 import EstadisticasView from '../src/modules/estadisticas/views/EstadisticasView.vue'
-import SerieActividad from '../src/modules/estadisticas/components/SerieActividad.vue'
-import FilaKpis from '../src/modules/estadisticas/components/FilaKpis.vue'
+import GraficoActividadMensual from '../src/modules/estadisticas/components/GraficoActividadMensual.vue'
+import TarjetasIndicadores from '../src/modules/estadisticas/components/TarjetasIndicadores.vue'
 
 const leer = (ruta) => readFileSync(new URL(ruta, import.meta.url), 'utf8')
 
@@ -102,7 +102,7 @@ describe('Test 59 — Estadísticas personalizadas por rol', () => {
   })
 
   it('el composable carga la ruta y maneja errores sin romper la vista', async () => {
-    const codigo = leer('../src/modules/estadisticas/routes/index.js')
+    const codigo = leer('../src/modules/estadisticas/routes/estadisticasRoutes.js')
     expect(codigo).toContain("path: 'estadisticas'")
     expect(leer('../src/router/index.js')).toContain('estadisticasRoutes')
 
@@ -303,8 +303,8 @@ describe('Test 59 — Estadísticas personalizadas por rol', () => {
     }
   })
 
-  it('SerieActividad pinta un grupo por fecha con su leyenda', () => {
-    const wrapper = mount(SerieActividad, {
+  it('GraficoActividadMensual pinta un grupo por fecha con su leyenda', () => {
+    const wrapper = mount(GraficoActividadMensual, {
       props: {
         titulo: 'Ritmo de entregas',
         serie: [
@@ -322,11 +322,11 @@ describe('Test 59 — Estadísticas personalizadas por rol', () => {
     expect(wrapper.findAll('.bar--ok')).toHaveLength(2)
   })
 
-  it('SerieActividad no se dibuja sin datos y FilaKpis formatea valores', () => {
-    const vacia = mount(SerieActividad, { props: { serie: [] } })
+  it('GraficoActividadMensual no se dibuja sin datos y TarjetasIndicadores formatea valores', () => {
+    const vacia = mount(GraficoActividadMensual, { props: { serie: [] } })
     expect(vacia.find('[data-test="serie-actividad"]').exists()).toBe(false)
 
-    const kpis = mount(FilaKpis, {
+    const kpis = mount(TarjetasIndicadores, {
       props: {
         kpis: [
           { clave: 'facturado', titulo: 'Facturado', valor: 2145000, formato: 'moneda' },
@@ -402,8 +402,8 @@ describe('Test 59 — Estadísticas personalizadas por rol', () => {
 
   it('conserva todos los componentes modulares documentados', () => {
     for (const archivo of [
-      '../src/modules/estadisticas/api/estadisticas.js',
-      '../src/modules/estadisticas/utils/estadisticas.js',
+      '../src/modules/estadisticas/api/estadisticasApi.js',
+      '../src/modules/estadisticas/utils/formatoEstadisticas.js',
       '../src/modules/estadisticas/composables/useEstadisticas.js',
       '../src/modules/estadisticas/components/EstadisticasFiltros.vue',
       '../src/modules/estadisticas/components/DashboardAdmin.vue',

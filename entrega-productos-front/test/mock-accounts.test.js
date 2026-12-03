@@ -16,8 +16,8 @@ vi.mock('vue-router', () => ({
 }))
 
 import LoginView from '../src/modules/auth/views/LoginView.vue'
-import { useAuthStore } from '../src/modules/auth/store/auth'
-import { MOCK_ACCOUNTS } from '../src/shared/api/mocks'
+import { useAuthStore } from '../src/modules/auth/store/authStore'
+import { MOCK_ACCOUNTS } from '../src/shared/api/datosDemo'
 
 describe('Test 30 — Cuentas demo por rol', () => {
   beforeEach(() => {

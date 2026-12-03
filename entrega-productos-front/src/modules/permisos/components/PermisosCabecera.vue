@@ -1,7 +1,7 @@
 <script setup>
 import { ChevronLeft, KeyRound } from "@lucide/vue";
 import BotonBase from "../../../shared/ui/BotonBase.vue";
-import { iniciales } from "../utils/permisos";
+import { iniciales } from "../utils/catalogoPermisos";
 
 /** Paso 2, cabecera: quién se está editando y cuántos permisos tiene. */
 defineProps({

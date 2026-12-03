@@ -1,6 +1,6 @@
 import { computed, onMounted, ref } from 'vue'
-import empresasApi from '../api/empresas'
-import { useAuthStore } from '../../auth/store/auth'
+import empresasApi from '../api/empresasApi'
+import { useAuthStore } from '../../auth/store/authStore'
 
 /**
  * Selector de empresa para el admin (multiempresa).

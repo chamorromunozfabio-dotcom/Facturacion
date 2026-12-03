@@ -1,5 +1,5 @@
 <script setup>
-import TipoSearch from './TipoSearch.vue'
+import BuscadorProducto from './BuscadorProducto.vue'
 import { sanitizarDecimal } from '../utils/facturaCampos'
 
 /** Productos de la factura. Cada línea es un renglón editable. */
@@ -47,7 +47,7 @@ function bloquearTeclaNumero(evento) {
     <div v-for="(linea, index) in lineas" :key="index" class="linea" data-test="linea">
       <label class="linea__tipo">
         Producto *
-        <TipoSearch
+        <BuscadorProducto
           :tipos="tiposDisponibles"
           :model-value="linea.tipo_id"
           :data-test="`linea-tipo_id-${index}`"

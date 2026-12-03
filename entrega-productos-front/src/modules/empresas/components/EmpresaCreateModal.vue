@@ -9,7 +9,7 @@ import {
   payloadDe,
   puedeRegistrar,
   validarCampo,
-} from '../../auth/utils/registro'
+} from '../../auth/utils/validacionRegistro'
 
 const props = defineProps({
   open: { type: Boolean, default: false },

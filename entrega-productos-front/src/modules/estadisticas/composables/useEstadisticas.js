@@ -1,7 +1,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
-import estadisticasApi from '../api/estadisticas'
-import { getErrorMessage } from '../../../shared/api/axios'
-import { useAuthStore } from '../../auth/store/auth'
+import estadisticasApi from '../api/estadisticasApi'
+import { getErrorMessage } from '../../../shared/api/clienteHttp'
+import { useAuthStore } from '../../auth/store/authStore'
 import {
   esSerieBarras,
   esSerieLinea,
@@ -9,7 +9,7 @@ import {
   rangoInvalido,
   rangoPorDefecto,
   rangoPreset,
-} from '../utils/estadisticas'
+} from '../utils/formatoEstadisticas'
 
 const DESCRIPCIONES_ROL = {
   admin: 'Métricas globales de empresas, clientes y operación de la plataforma.',

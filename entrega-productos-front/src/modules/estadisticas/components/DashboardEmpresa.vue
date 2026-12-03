@@ -2,8 +2,8 @@
 import * as vueRouter from 'vue-router'
 import { computed } from 'vue'
 import { AlertOctagon, CheckCircle2, Trophy, TrendingUp, Warehouse } from '@lucide/vue'
-import FilaKpis from './FilaKpis.vue'
-import SerieActividad from './SerieActividad.vue'
+import TarjetasIndicadores from './TarjetasIndicadores.vue'
+import GraficoActividadMensual from './GraficoActividadMensual.vue'
 
 const props = defineProps({
   resumen: { type: Object, required: true },
@@ -40,7 +40,7 @@ const sucursalDestacada = computed(() => {
 
 <template>
   <div class="dashboard-empresa" data-test="dashboard-empresa">
-    <FilaKpis :kpis="resumen.kpis ?? []" />
+    <TarjetasIndicadores :kpis="resumen.kpis ?? []" />
 
     <section>
       <h2><Warehouse :size="18" aria-hidden="true" /> Matriz de Sucursales</h2>
@@ -153,7 +153,7 @@ const sucursalDestacada = computed(() => {
       </div>
     </section>
 
-    <SerieActividad
+    <GraficoActividadMensual
       :serie="resumen.serie_temporal"
       titulo="Ritmo de entregas vs rechazos en tus bodegas"
     />

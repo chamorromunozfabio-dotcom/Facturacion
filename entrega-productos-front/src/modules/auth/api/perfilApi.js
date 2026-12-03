@@ -1,6 +1,6 @@
-import api from '../../../shared/api/axios'
-import { mockChangePassword, mockUpdateMe } from '../../../shared/api/mocks'
-import { resolveApiModes } from '../../../shared/config/apiModes'
+import api from '../../../shared/api/clienteHttp'
+import { mockChangePassword, mockUpdateMe } from '../../../shared/api/datosDemo'
+import { resolveApiModes } from '../../../shared/config/modosApi'
 
 const { authMocks } = resolveApiModes()
 

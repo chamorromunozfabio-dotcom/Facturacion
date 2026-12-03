@@ -1,5 +1,5 @@
 /** Reglas puras compartidas por los listados CRUD. No usan Vue ni la API. */
-import { getErrorMessage, isDuplicateError } from '../../../shared/api/axios'
+import { getErrorMessage, isDuplicateError } from '../../../shared/api/clienteHttp'
 
 /** Compara el payload con la fila editada y devuelve solo lo que cambió. */
 export function changedFields(payload, actual, normalizar = (_key, valor) => valor) {

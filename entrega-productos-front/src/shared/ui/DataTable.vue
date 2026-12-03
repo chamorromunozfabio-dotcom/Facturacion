@@ -2,7 +2,7 @@
 import { computed, useSlots } from 'vue'
 import { ChevronLeft, ChevronRight, Pencil, Plus, Search } from '@lucide/vue'
 import BotonBase from './BotonBase.vue'
-import CampoNative from './CampoNative.vue'
+import InputNativo from './InputNativo.vue'
 import LimpiarFiltrosBtn from './LimpiarFiltrosBtn.vue'
 
 /**
@@ -57,7 +57,7 @@ function goTo(page) {
       <label v-if="searchable" class="data-table__search">
         <Search :size="16" aria-hidden="true" />
         <span>Buscar</span>
-        <CampoNative
+        <InputNativo
           data-test="search"
           type="search"
           :model-value="q"

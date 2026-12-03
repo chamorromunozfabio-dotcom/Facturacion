@@ -12,13 +12,13 @@ const api = vi.hoisted(() => ({
 const roles = vi.hoisted(() => ({ list: vi.fn() }))
 const empresas = vi.hoisted(() => ({ listActivas: vi.fn() }))
 
-vi.mock('../src/modules/catalogos/api/usuarios', () => ({ default: api }))
-vi.mock('../src/modules/catalogos/api/roles', () => ({ default: roles }))
-vi.mock('../src/modules/empresas/api/empresas', () => ({ default: empresas }))
+vi.mock('../src/modules/catalogos/api/usuariosApi', () => ({ default: api }))
+vi.mock('../src/modules/catalogos/api/rolesApi', () => ({ default: roles }))
+vi.mock('../src/modules/empresas/api/empresasApi', () => ({ default: empresas }))
 
-import { hasPermission, plantillaDelRol, tienePermiso } from '../src/shared/config/permissions'
-import { visibleMenuFor } from '../src/shared/config/navigation'
-import { useAuthStore } from '../src/modules/auth/store/auth'
+import { hasPermission, plantillaDelRol, tienePermiso } from '../src/shared/config/reglasPermisos'
+import { visibleMenuFor } from '../src/shared/config/menuNavegacion'
+import { useAuthStore } from '../src/modules/auth/store/authStore'
 import UsuariosView from '../src/modules/catalogos/views/UsuariosView.vue'
 
 const ROLES_BACKEND = [

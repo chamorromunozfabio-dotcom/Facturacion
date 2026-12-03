@@ -6,13 +6,13 @@ const mocks = vi.hoisted(() => ({
   abrirPdfNativo: vi.fn(),
 }))
 
-vi.mock('../src/shared/api/axios', () => ({
+vi.mock('../src/shared/api/clienteHttp', () => ({
   default: { get: mocks.get, post: vi.fn(), put: vi.fn(), delete: vi.fn() },
   getErrorMessage: vi.fn((error) => error?.message || 'Error'),
   isDuplicateError: vi.fn(() => false),
 }))
 
-vi.mock('../src/shared/config/apiModes', () => ({
+vi.mock('../src/shared/config/modosApi', () => ({
   resolveApiModes: () => ({ facturasMocks: false, catalogsMocks: false }),
 }))
 
@@ -21,7 +21,7 @@ vi.mock('../src/modules/facturas/utils/pdfNativo', () => ({
   abrirPdfNativo: mocks.abrirPdfNativo,
 }))
 
-import facturasApi from '../src/modules/facturas/api/facturas'
+import facturasApi from '../src/modules/facturas/api/facturasApi'
 
 describe('descargarPdf en plataforma nativa', () => {
   beforeEach(() => {

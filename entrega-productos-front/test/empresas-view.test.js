@@ -13,8 +13,8 @@ const registerApi = vi.hoisted(() => ({
   registrar: vi.fn(),
 }))
 
-vi.mock('../src/modules/empresas/api/empresas', () => ({ default: api }))
-vi.mock('../src/modules/auth/api/register', () => registerApi)
+vi.mock('../src/modules/empresas/api/empresasApi', () => ({ default: api }))
+vi.mock('../src/modules/auth/api/registroApi', () => registerApi)
 
 import EmpresasView from '../src/modules/empresas/views/EmpresasView.vue'
 

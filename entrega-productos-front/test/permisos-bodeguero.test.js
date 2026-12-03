@@ -22,23 +22,23 @@ const facturas = vi.hoisted(() => ({
   descargarPdf: vi.fn(),
 }))
 
-vi.mock('../src/modules/catalogos/api/tipos', () => ({ default: tipos }))
-vi.mock('../src/modules/facturas/api/facturas', async () => {
-  const actual = await vi.importActual('../src/modules/facturas/api/facturas')
+vi.mock('../src/modules/catalogos/api/tiposApi', () => ({ default: tipos }))
+vi.mock('../src/modules/facturas/api/facturasApi', async () => {
+  const actual = await vi.importActual('../src/modules/facturas/api/facturasApi')
   return { ...actual, default: facturas }
 })
-vi.mock('../src/modules/catalogos/api/usuarios', () => ({ default: { list: vi.fn().mockResolvedValue({ data: [] }) } }))
-vi.mock('../src/modules/catalogos/api/bodegas', () => ({ default: { list: vi.fn().mockResolvedValue({ data: [] }) } }))
-vi.mock('../src/shared/api/axios', () => ({
+vi.mock('../src/modules/catalogos/api/usuariosApi', () => ({ default: { list: vi.fn().mockResolvedValue({ data: [] }) } }))
+vi.mock('../src/modules/catalogos/api/bodegasApi', () => ({ default: { list: vi.fn().mockResolvedValue({ data: [] }) } }))
+vi.mock('../src/shared/api/clienteHttp', () => ({
   default: {},
   getErrorMessage: vi.fn((error) => error?.message || 'Error'),
   isDuplicateError: vi.fn(() => false),
 }))
 
-import { hasPermission } from '../src/shared/config/permissions'
+import { hasPermission } from '../src/shared/config/reglasPermisos'
 import TiposView from '../src/modules/catalogos/views/TiposView.vue'
-import FacturaView from '../src/modules/facturas/views/FacturaView.vue'
-import { useAuthStore } from '../src/modules/auth/store/auth'
+import FacturasView from '../src/modules/facturas/views/FacturasView.vue'
+import { useAuthStore } from '../src/modules/auth/store/authStore'
 
 describe('Test 34 — Permisos reales del bodeguero', () => {
   beforeEach(() => {
@@ -82,7 +82,7 @@ describe('Test 34 — Permisos reales del bodeguero', () => {
       bodega_id: 5,
     })
 
-    mount(FacturaView)
+    mount(FacturasView)
     await flushPromises()
 
     expect(facturas.list).toHaveBeenCalledWith(
@@ -98,7 +98,7 @@ describe('Test 34 — Permisos reales del bodeguero', () => {
       setActivePinia(createPinia())
       useAuthStore().saveSession('token-123', { nombre: 'Ana', rol, bodega_id: 5 })
 
-      mount(FacturaView)
+      mount(FacturasView)
       await flushPromises()
 
       const params = facturas.list.mock.calls[0][0]

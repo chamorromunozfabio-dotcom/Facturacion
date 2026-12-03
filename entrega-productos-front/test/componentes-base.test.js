@@ -9,11 +9,11 @@ vi.mock('@capacitor/core', () => ({
 }))
 
 import BotonBase from '../src/shared/ui/BotonBase.vue'
-import CampoNative from '../src/shared/ui/CampoNative.vue'
+import InputNativo from '../src/shared/ui/InputNativo.vue'
 
 const leer = (ruta) => readFileSync(new URL(ruta, import.meta.url), 'utf8')
 
-describe('BotonBase y CampoNative — adaptadores web/móvil', () => {
+describe('BotonBase y InputNativo — adaptadores web/móvil', () => {
   it('en navegador el botón sigue siendo un <button> con sus atributos', () => {
     esMovil.mockReturnValue(false)
 
@@ -44,7 +44,7 @@ describe('BotonBase y CampoNative — adaptadores web/móvil', () => {
   it('en navegador el campo es un <input> y mantiene v-model', async () => {
     esMovil.mockReturnValue(false)
 
-    const wrapper = mount(CampoNative, {
+    const wrapper = mount(InputNativo, {
       props: { modelValue: 'abc' },
       attrs: { 'data-test': 'campo', type: 'text' },
     })
@@ -60,7 +60,7 @@ describe('BotonBase y CampoNative — adaptadores web/móvil', () => {
   it('en móvil el campo usa IonInput y también mantiene v-model', async () => {
     esMovil.mockReturnValue(true)
 
-    const wrapper = mount(CampoNative, {
+    const wrapper = mount(InputNativo, {
       props: { modelValue: '' },
       attrs: { 'data-test': 'campo', type: 'date' },
     })
@@ -73,12 +73,12 @@ describe('BotonBase y CampoNative — adaptadores web/móvil', () => {
 
   it('Estadísticas y catálogos usan los adaptadores sin ionicons', () => {
     const contratos = [
-      ['../src/shared/ui/DataTable.vue', ['BotonBase', 'CampoNative']],
+      ['../src/shared/ui/DataTable.vue', ['BotonBase', 'InputNativo']],
       ['../src/modules/estadisticas/views/EstadisticasView.vue', ['EstadisticasFiltros', 'DashboardAdmin']],
-      ['../src/modules/estadisticas/components/EstadisticasFiltros.vue', ['BotonBase', 'CampoNative']],
+      ['../src/modules/estadisticas/components/EstadisticasFiltros.vue', ['BotonBase', 'InputNativo']],
       ['../src/shared/ui/FormModal.vue', ['BotonBase']],
       ['../src/shared/ui/ConfirmDelete.vue', ['BotonBase']],
-      ['../src/modules/permisos/components/PermisosBuscador.vue', ['BotonBase', 'CampoNative']],
+      ['../src/modules/permisos/components/PermisosBuscador.vue', ['BotonBase', 'InputNativo']],
       ['../src/modules/permisos/components/PermisosMatriz.vue', ['BotonBase']],
       ['../src/modules/permisos/components/PermisosCabecera.vue', ['BotonBase']],
       ['../src/modules/permisos/components/PermisosConfirmacion.vue', ['BotonBase']],

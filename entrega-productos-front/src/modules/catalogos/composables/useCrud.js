@@ -1,8 +1,8 @@
 import { computed, onMounted, ref, unref, watch } from 'vue'
-import { getErrorMessage } from '../../../shared/api/axios'
-import { tienePermiso } from '../../../shared/config/permissions'
-import { useAuthStore } from '../../auth/store/auth'
-import { changedFields, errorMessage, paramsLista } from '../utils/crud'
+import { getErrorMessage } from '../../../shared/api/clienteHttp'
+import { tienePermiso } from '../../../shared/config/reglasPermisos'
+import { useAuthStore } from '../../auth/store/authStore'
+import { changedFields, errorMessage, paramsLista } from '../utils/helpersCrud'
 
 /** Resuelve arrays, refs, computeds y funciones con la misma interfaz. */
 function resolver(valor, ...args) {

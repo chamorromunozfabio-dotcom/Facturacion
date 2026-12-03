@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue'
-import { construirModulosDesdeBackend } from '../../../shared/config/permissions'
+import { construirModulosDesdeBackend } from '../../../shared/config/reglasPermisos'
 
 /** Matriz de permisos plantilla para crear o editar un rol. */
 const props = defineProps({

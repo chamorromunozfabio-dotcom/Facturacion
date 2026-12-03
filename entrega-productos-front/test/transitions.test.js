@@ -22,14 +22,14 @@ const facturas = vi.hoisted(() => ({
   descargarPdf: vi.fn(),
 }))
 
-vi.mock('../src/modules/catalogos/api/tipos', () => ({ default: tipos }))
-vi.mock('../src/modules/facturas/api/facturas', async () => {
-  const actual = await vi.importActual('../src/modules/facturas/api/facturas')
+vi.mock('../src/modules/catalogos/api/tiposApi', () => ({ default: tipos }))
+vi.mock('../src/modules/facturas/api/facturasApi', async () => {
+  const actual = await vi.importActual('../src/modules/facturas/api/facturasApi')
   return { ...actual, default: facturas }
 })
-vi.mock('../src/modules/catalogos/api/usuarios', () => ({ default: { list: vi.fn().mockResolvedValue({ data: [] }) } }))
-vi.mock('../src/modules/catalogos/api/bodegas', () => ({ default: { list: vi.fn().mockResolvedValue({ data: [] }) } }))
-vi.mock('../src/shared/api/axios', () => ({
+vi.mock('../src/modules/catalogos/api/usuariosApi', () => ({ default: { list: vi.fn().mockResolvedValue({ data: [] }) } }))
+vi.mock('../src/modules/catalogos/api/bodegasApi', () => ({ default: { list: vi.fn().mockResolvedValue({ data: [] }) } }))
+vi.mock('../src/shared/api/clienteHttp', () => ({
   default: {},
   getErrorMessage: vi.fn((error) => error?.message || 'Error'),
   isDuplicateError: vi.fn(() => false),
@@ -39,9 +39,9 @@ vi.mock('vue-router', () => ({ useRouter: () => ({ push: vi.fn() }) }))
 import FormModal from '../src/shared/ui/FormModal.vue'
 import ConfirmDelete from '../src/shared/ui/ConfirmDelete.vue'
 import FacturaForm from '../src/modules/facturas/components/FacturaForm.vue'
-import FacturaView from '../src/modules/facturas/views/FacturaView.vue'
+import FacturasView from '../src/modules/facturas/views/FacturasView.vue'
 import TiposView from '../src/modules/catalogos/views/TiposView.vue'
-import { useAuthStore } from '../src/modules/auth/store/auth'
+import { useAuthStore } from '../src/modules/auth/store/authStore'
 
 const nombresTransicion = (wrapper) =>
   wrapper.findAllComponents({ name: 'Transition' }).map((transition) => transition.props('name'))
@@ -70,10 +70,10 @@ describe('Test 28 — Transiciones en modales y alertas', () => {
     expect(facturaForm.find('[data-test="factura-form"]').exists()).toBe(true)
   })
 
-  it('FacturaView envuelve la alerta y sus tres modales propios', async () => {
+  it('FacturasView envuelve la alerta y sus tres modales propios', async () => {
     facturas.list.mockResolvedValue({ data: [], total: 0, page: 1, limit: 10 })
 
-    const wrapper = mount(FacturaView)
+    const wrapper = mount(FacturasView)
     await flushPromises()
 
     const nombres = nombresTransicion(wrapper)

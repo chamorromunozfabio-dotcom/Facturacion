@@ -11,11 +11,11 @@ const api = vi.hoisted(() => ({
 
 const roles = vi.hoisted(() => ({ list: vi.fn() }))
 
-vi.mock('../src/modules/catalogos/api/usuarios', () => ({ default: api }))
-vi.mock('../src/modules/catalogos/api/roles', () => ({ default: roles }))
+vi.mock('../src/modules/catalogos/api/usuariosApi', () => ({ default: api }))
+vi.mock('../src/modules/catalogos/api/rolesApi', () => ({ default: roles }))
 
 import UsuariosView from '../src/modules/catalogos/views/UsuariosView.vue'
-import { useAuthStore } from '../src/modules/auth/store/auth'
+import { useAuthStore } from '../src/modules/auth/store/authStore'
 
 const adminRow = { id: 1, nombre: 'Ana Pérez', correo: 'ana@entrega.com', rol: 'admin', rol_id: 1 }
 const clientRow = {

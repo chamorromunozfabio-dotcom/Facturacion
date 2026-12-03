@@ -1,8 +1,8 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
-import api, { getErrorMessage } from '../../../shared/api/axios'
-import { MOCK_ACCOUNTS, mockUser, wait } from '../../../shared/api/mocks'
-import { resolveApiModes } from '../../../shared/config/apiModes'
+import api, { getErrorMessage } from '../../../shared/api/clienteHttp'
+import { MOCK_ACCOUNTS, mockUser, wait } from '../../../shared/api/datosDemo'
+import { resolveApiModes } from '../../../shared/config/modosApi'
 import {
   clearSession,
   getAccessToken,
@@ -10,7 +10,7 @@ import {
   getUser,
   saveTokens,
   saveUser,
-} from '../config/sessionTokens'
+} from '../config/almacenSesion'
 
 const authMocks = resolveApiModes().authMocks
 

@@ -1,7 +1,7 @@
-import api from '../../../shared/api/axios'
-import { mockCambiarContrasenaEmpresa, mockCambiarEstadoEmpresa } from '../../../shared/api/mocks'
-import { resolveApiModes } from '../../../shared/config/apiModes'
-import { createCrudResource } from '../../catalogos/api/crud'
+import api from '../../../shared/api/clienteHttp'
+import { mockCambiarContrasenaEmpresa, mockCambiarEstadoEmpresa } from '../../../shared/api/datosDemo'
+import { resolveApiModes } from '../../../shared/config/modosApi'
+import { createCrudResource } from '../../catalogos/api/crudApi'
 
 const { catalogsMocks } = resolveApiModes()
 const crud = createCrudResource('empresas')

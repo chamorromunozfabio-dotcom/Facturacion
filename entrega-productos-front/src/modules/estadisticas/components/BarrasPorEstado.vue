@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue'
-import { maximoDe } from '../utils/estadisticas'
+import { maximoDe } from '../utils/formatoEstadisticas'
 
 const props = defineProps({
   titulo: { type: String, default: '' },

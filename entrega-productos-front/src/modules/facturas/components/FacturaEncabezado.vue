@@ -1,5 +1,5 @@
 <script setup>
-import ClienteSearch from './ClienteSearch.vue'
+import BuscadorCliente from './BuscadorCliente.vue'
 import { formaPagoOptions, medioPagoOptions } from '../utils/facturaCampos'
 
 /** Datos generales de la factura: cliente, bodega, pagos, fecha y notas. */
@@ -21,7 +21,7 @@ defineEmits(['marcar', 'buscar-cliente', 'update:empresaId'])
   <div class="grid">
     <label>
       Cliente *
-      <ClienteSearch
+      <BuscadorCliente
         v-model="form.cliente_id"
         :clientes="clientes"
         :query="clienteQuery"

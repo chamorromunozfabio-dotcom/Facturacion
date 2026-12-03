@@ -1,5 +1,5 @@
 export default [
-  { path: '', name: 'inicio', component: () => import('../views/DashboardView.vue') },
+  { path: '', name: 'inicio', component: () => import('../views/InicioView.vue') },
   {
     path: '/:pathMatch(.*)*',
     name: 'not-found',

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import api from '../src/shared/api/axios'
+import api from '../src/shared/api/clienteHttp'
 
 const adapterOk = (captured) => (config) => {
   captured.config = config

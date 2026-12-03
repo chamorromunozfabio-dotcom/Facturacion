@@ -1,4 +1,4 @@
-import { getFieldErrors } from '../../../shared/api/axios'
+import { getFieldErrors } from '../../../shared/api/clienteHttp'
 
 /** Reglas puras del registro público. No usan Vue ni llaman a la API. */
 

@@ -16,17 +16,17 @@ const api = vi.hoisted(() => ({
   descargarPdf: vi.fn(),
 }))
 
-vi.mock('../src/modules/facturas/api/facturas', () => ({ default: api }))
-vi.mock('../src/modules/catalogos/api/bodegas', () => ({ default: { list: vi.fn().mockResolvedValue({ data: [] }) } }))
-vi.mock('../src/modules/catalogos/api/tipos', () => ({ default: { list: vi.fn().mockResolvedValue({ data: [] }) } }))
-vi.mock('../src/modules/empresas/api/empresas', () => ({
+vi.mock('../src/modules/facturas/api/facturasApi', () => ({ default: api }))
+vi.mock('../src/modules/catalogos/api/bodegasApi', () => ({ default: { list: vi.fn().mockResolvedValue({ data: [] }) } }))
+vi.mock('../src/modules/catalogos/api/tiposApi', () => ({ default: { list: vi.fn().mockResolvedValue({ data: [] }) } }))
+vi.mock('../src/modules/empresas/api/empresasApi', () => ({
   default: { listActivas: vi.fn().mockResolvedValue({ data: [] }) },
 }))
 
-import FacturaView from '../src/modules/facturas/views/FacturaView.vue'
-import FacturaDetail from '../src/modules/facturas/components/FacturaDetail.vue'
+import FacturasView from '../src/modules/facturas/views/FacturasView.vue'
+import FacturaDetalleContenido from '../src/modules/facturas/components/FacturaDetalleContenido.vue'
 import StatusBadge from '../src/shared/ui/StatusBadge.vue'
-import { useAuthStore } from '../src/modules/auth/store/auth'
+import { useAuthStore } from '../src/modules/auth/store/authStore'
 
 const filas = [
   { id: 1, numero: 'FE-0001', empresa_nombre: 'Andina S.A.S.', cliente_nombre: 'Juan Pérez', estado: 'emitida', total: 10000 },
@@ -52,7 +52,7 @@ describe('Test 71 — Facturas: inmutabilidad por estado y rechazo con motivo', 
 
   it('solo permite editar y eliminar cuando la factura está en estado emitida', async () => {
     useAuthStore().saveSession('token-123', { nombre: 'Ana', rol: 'admin' })
-    const wrapper = mount(FacturaView)
+    const wrapper = mount(FacturasView)
     await flushPromises()
 
     const rows = wrapper.findAll('tbody tr')
@@ -83,7 +83,7 @@ describe('Test 71 — Facturas: inmutabilidad por estado y rechazo con motivo', 
 
   it('el rechazo exige motivo de al menos 10 caracteres y lo envía recortado', async () => {
     useAuthStore().saveSession('token-123', { nombre: 'Juan', rol: 'cliente' })
-    const wrapper = mount(FacturaView)
+    const wrapper = mount(FacturasView)
     await flushPromises()
 
     await wrapper.findAll('tbody tr')[1].find('[data-test="ver"]').trigger('click')
@@ -112,7 +112,7 @@ describe('Test 71 — Facturas: inmutabilidad por estado y rechazo con motivo', 
     expect(badge.classes()).toContain('status-badge--rechazada')
     expect(badge.text()).toBe('rechazada')
 
-    const detail = mount(FacturaDetail, {
+    const detail = mount(FacturaDetalleContenido, {
       props: {
         mostrarEmpresa: true,
         factura: {

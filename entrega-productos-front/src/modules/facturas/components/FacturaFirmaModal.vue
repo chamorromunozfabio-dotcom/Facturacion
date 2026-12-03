@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue'
-import SignaturePad from '../../../shared/ui/SignaturePad.vue'
+import PanelFirma from '../../../shared/ui/PanelFirma.vue'
 import ModalBase from '../../../shared/ui/ModalBase.vue'
 import { useModalA11y } from '../../../shared/composables/useModalA11y'
 
@@ -30,7 +30,7 @@ useModalA11y(computed(() => props.open), () => emit('close'))
     </header>
     <div class="modal__body">
       <p>Firma con el mouse o el dedo para aceptar la recepción.</p>
-      <SignaturePad
+      <PanelFirma
         :model-value="firma"
         @update:model-value="emit('update:firma', $event)"
       />

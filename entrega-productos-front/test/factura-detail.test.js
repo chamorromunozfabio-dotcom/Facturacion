@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
-import FacturaDetail from '../src/modules/facturas/components/FacturaDetail.vue'
+import FacturaDetalleContenido from '../src/modules/facturas/components/FacturaDetalleContenido.vue'
 
 const base = {
   id: 1,
@@ -31,9 +31,9 @@ const base = {
   },
 }
 
-describe('Test 22 — FacturaDetail (detalle completo)', () => {
+describe('Test 22 — FacturaDetalleContenido (detalle completo)', () => {
   it('muestra número, estado, cliente, bodega y líneas', () => {
-    const wrapper = mount(FacturaDetail, { props: { factura: base } })
+    const wrapper = mount(FacturaDetalleContenido, { props: { factura: base } })
 
     expect(wrapper.find('[data-test="detail-numero"]').text()).toBe('FE-0001')
     expect(wrapper.find('[data-test="detail-estado"]').text()).toBe('firmada')
@@ -44,7 +44,7 @@ describe('Test 22 — FacturaDetail (detalle completo)', () => {
   })
 
   it('muestra los totales y las observaciones', () => {
-    const wrapper = mount(FacturaDetail, { props: { factura: base } })
+    const wrapper = mount(FacturaDetalleContenido, { props: { factura: base } })
 
     expect(wrapper.text()).toContain('Entregar en portería')
     expect(wrapper.text()).toContain('Total:')
@@ -52,7 +52,7 @@ describe('Test 22 — FacturaDetail (detalle completo)', () => {
   })
 
   it('muestra la firma guardada en trazabilidad', () => {
-    const wrapper = mount(FacturaDetail, { props: { factura: base } })
+    const wrapper = mount(FacturaDetalleContenido, { props: { factura: base } })
 
     expect(wrapper.find('[data-test="detail-firma"]').attributes('src')).toBe(
       'data:image/png;base64,YWJj',
@@ -65,14 +65,14 @@ describe('Test 22 — FacturaDetail (detalle completo)', () => {
       estado: 'rechazada',
       trazabilidad: { ...base.trazabilidad, firma: null, motivo_rechazo: 'Cantidad incorrecta' },
     }
-    const wrapper = mount(FacturaDetail, { props: { factura: rechazada } })
+    const wrapper = mount(FacturaDetalleContenido, { props: { factura: rechazada } })
 
     expect(wrapper.find('[data-test="motivo-rechazo"]').text()).toContain('Cantidad incorrecta')
     expect(wrapper.find('[data-test="detail-firma"]').exists()).toBe(false)
   })
 
   it('oculta la validación electrónica cuando está vacía', () => {
-    const wrapper = mount(FacturaDetail, { props: { factura: base } })
+    const wrapper = mount(FacturaDetalleContenido, { props: { factura: base } })
 
     expect(wrapper.text()).not.toContain('CUFE:')
   })

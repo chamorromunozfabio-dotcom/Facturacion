@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import { Check, PackageCheck, Pencil, Trash2, Truck, X } from '@lucide/vue'
-import FacturaDetail from './FacturaDetail.vue'
+import FacturaDetalleContenido from './FacturaDetalleContenido.vue'
 import ModalBase from '../../../shared/ui/ModalBase.vue'
 import { useModalA11y } from '../../../shared/composables/useModalA11y'
 
@@ -69,7 +69,7 @@ const hayAcciones = computed(() => {
     </header>
     <div class="modal__body">
       <p v-if="loading">Cargando detalle...</p>
-      <FacturaDetail v-else-if="factura" :factura="factura" :mostrar-empresa="mostrarEmpresa" />
+      <FacturaDetalleContenido v-else-if="factura" :factura="factura" :mostrar-empresa="mostrarEmpresa" />
     </div>
     <footer v-if="hayAcciones" class="modal__footer">
       <button

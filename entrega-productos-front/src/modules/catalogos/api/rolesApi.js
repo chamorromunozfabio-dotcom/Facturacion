@@ -1,7 +1,7 @@
-import api from '../../../shared/api/axios'
-import { createCrudResource } from './crud'
-import { mockSetPermisos } from '../../../shared/api/mocks'
-import { resolveApiModes } from '../../../shared/config/apiModes'
+import api from '../../../shared/api/clienteHttp'
+import { createCrudResource } from './crudApi'
+import { mockSetPermisos } from '../../../shared/api/datosDemo'
+import { resolveApiModes } from '../../../shared/config/modosApi'
 
 const { catalogsMocks } = resolveApiModes()
 const crud = createCrudResource('roles')

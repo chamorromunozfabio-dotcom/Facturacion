@@ -9,7 +9,7 @@ import {
   Users,
   Warehouse,
 } from '@lucide/vue'
-import { tienePermiso } from './permissions'
+import { tienePermiso } from './reglasPermisos'
 
 /**
  * Menú principal según la matriz definitiva del líder.

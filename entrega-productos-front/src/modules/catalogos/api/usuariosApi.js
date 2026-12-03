@@ -1,12 +1,12 @@
-import api from '../../../shared/api/axios'
-import { createCrudResource } from './crud'
+import api from '../../../shared/api/clienteHttp'
+import { createCrudResource } from './crudApi'
 import {
   mockListPermisos,
   mockSetPermisosUsuario,
   mockAddPermiso,
   mockRemovePermiso,
-} from '../../../shared/api/mocks'
-import { resolveApiModes } from '../../../shared/config/apiModes'
+} from '../../../shared/api/datosDemo'
+import { resolveApiModes } from '../../../shared/config/modosApi'
 
 const { catalogsMocks } = resolveApiModes()
 const crud = createCrudResource('usuarios')

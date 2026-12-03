@@ -1,6 +1,6 @@
 <script setup>
 import { ref } from 'vue'
-import { scalePoint } from '../../modules/facturas/utils/signature'
+import { scalePoint } from '../../modules/facturas/utils/lienzoFirma'
 
 /**
  * Lienzo para dibujar la firma con mouse o dedo.

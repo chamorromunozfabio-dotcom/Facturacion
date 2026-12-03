@@ -5,7 +5,7 @@ export default [
   {
     path: 'facturas',
     name: 'facturas',
-    component: () => import('../views/FacturaView.vue'),
+    component: () => import('../views/FacturasView.vue'),
     meta: { permission: 'facturas:view' },
   },
 ]

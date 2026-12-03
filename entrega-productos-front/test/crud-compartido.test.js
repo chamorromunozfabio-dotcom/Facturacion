@@ -5,8 +5,8 @@ import { defineComponent } from 'vue'
 import { readFileSync } from 'node:fs'
 
 import { useCrud } from '../src/modules/catalogos/composables/useCrud'
-import { changedFields, errorMessage, paramsLista, quitarVacios } from '../src/modules/catalogos/utils/crud'
-import { useAuthStore } from '../src/modules/auth/store/auth'
+import { changedFields, errorMessage, paramsLista, quitarVacios } from '../src/modules/catalogos/utils/helpersCrud'
+import { useAuthStore } from '../src/modules/auth/store/authStore'
 
 const leer = (ruta) => readFileSync(new URL(ruta, import.meta.url), 'utf8')
 

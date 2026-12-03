@@ -3,16 +3,16 @@ import CrudPage from '../../../shared/ui/CrudPage.vue'
 import LimpiarFiltrosBtn from '../../../shared/ui/LimpiarFiltrosBtn.vue'
 import StatusBadge from '../../../shared/ui/StatusBadge.vue'
 import { computed, ref } from 'vue'
-import rolesApi from '../api/roles'
-import usuariosApi from '../api/usuarios'
-import { quitarVacios } from '../utils/crud'
+import rolesApi from '../api/rolesApi'
+import usuariosApi from '../api/usuariosApi'
+import { quitarVacios } from '../utils/helpersCrud'
 import {
   ROLES_POR_DEFECTO,
   camposCliente,
   normalizarUsuarioFila,
   resolveRolId,
-} from '../utils/usuarios'
-import { useAuthStore } from '../../auth/store/auth'
+} from '../utils/camposUsuarios'
+import { useAuthStore } from '../../auth/store/authStore'
 import { useCrud } from '../composables/useCrud'
 import EmpresaSelect from '../../empresas/components/EmpresaSelect.vue'
 import { campoEmpresa, empresaParams, useEmpresaFiltro } from '../../empresas/composables/useEmpresaFiltro'

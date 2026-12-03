@@ -8,8 +8,8 @@ const { push } = vi.hoisted(() => ({ push: vi.fn() }))
 vi.mock('vue-router', () => ({ useRouter: () => ({ push }) }))
 
 import MainLayout from '../src/modules/layout/layouts/MainLayout.vue'
-import DashboardView from '../src/modules/inicio/views/DashboardView.vue'
-import { useAuthStore } from '../src/modules/auth/store/auth'
+import InicioView from '../src/modules/inicio/views/InicioView.vue'
+import { useAuthStore } from '../src/modules/auth/store/authStore'
 
 const RouterLinkStub = {
   props: ['to'],
@@ -97,7 +97,7 @@ describe('Test 25 — Vistas por rol con iconos Lucide y transiciones', () => {
   it('el dashboard muestra solo los módulos del rol y un mensaje acorde', () => {
     login('cliente')
 
-    const wrapper = mount(DashboardView, { global: globalOptions })
+    const wrapper = mount(InicioView, { global: globalOptions })
     const cards = wrapper.findAll('.card')
 
     expect(cards).toHaveLength(2)
@@ -121,7 +121,7 @@ describe('Test 25 — Vistas por rol con iconos Lucide y transiciones', () => {
 
     for (const [rol, mensaje] of Object.entries(mensajes)) {
       login(rol)
-      const wrapper = mount(DashboardView, { global: globalOptions })
+      const wrapper = mount(InicioView, { global: globalOptions })
 
       expect(wrapper.find('.subtitle').text()).toBe(mensaje)
       wrapper.unmount()

@@ -2,8 +2,8 @@
 import * as vueRouter from 'vue-router'
 import { computed } from 'vue'
 import { AlertOctagon, CheckCircle2, Clock, PackageCheck } from '@lucide/vue'
-import FilaKpis from './FilaKpis.vue'
-import SerieActividad from './SerieActividad.vue'
+import TarjetasIndicadores from './TarjetasIndicadores.vue'
+import GraficoActividadMensual from './GraficoActividadMensual.vue'
 
 const props = defineProps({
   resumen: { type: Object, required: true },
@@ -51,7 +51,7 @@ const ritmoDiario = computed(() => {
       </small>
     </section>
 
-    <FilaKpis :kpis="resumen.kpis ?? []" />
+    <TarjetasIndicadores :kpis="resumen.kpis ?? []" />
 
     <div class="cola-grid">
       <article class="cola-card cola-card--despacho">
@@ -120,7 +120,7 @@ const ritmoDiario = computed(() => {
       </div>
     </section>
 
-    <SerieActividad
+    <GraficoActividadMensual
       :serie="resumen.serie_temporal"
       titulo="Despachos del periodo — completados vs rechazados"
     />

@@ -12,12 +12,12 @@ const GENERICOS = [
   'ConfirmDelete',
   'DataTable',
   'FormModal',
-  'PagePlaceholder',
-  'SignaturePad',
+  'PaginaEnConstruccion',
+  'PanelFirma',
   'StatusBadge',
 ]
 
-const DE_FACTURAS = ['FacturaDetail', 'FacturaForm', 'TipoSearch']
+const DE_FACTURAS = ['FacturaDetalleContenido', 'FacturaForm', 'BuscadorProducto']
 
 describe('Test 55 — Componentes genéricos y de facturas en su estructura modular', () => {
   it('las implementaciones están en shared/ui y modules/facturas/components', () => {

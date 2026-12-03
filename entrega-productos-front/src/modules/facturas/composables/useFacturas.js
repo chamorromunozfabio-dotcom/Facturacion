@@ -1,10 +1,10 @@
 import { computed, onMounted, ref, watch } from 'vue'
-import facturasApi, { validateFirma } from '../api/facturas'
-import bodegasApi from '../../catalogos/api/bodegas'
-import tiposApi from '../../catalogos/api/tipos'
-import { getErrorMessage, getFieldErrors } from '../../../shared/api/axios'
-import { tienePermiso } from '../../../shared/config/permissions'
-import { useAuthStore } from '../../auth/store/auth'
+import facturasApi, { validateFirma } from '../api/facturasApi'
+import bodegasApi from '../../catalogos/api/bodegasApi'
+import tiposApi from '../../catalogos/api/tiposApi'
+import { getErrorMessage, getFieldErrors } from '../../../shared/api/clienteHttp'
+import { tienePermiso } from '../../../shared/config/reglasPermisos'
+import { useAuthStore } from '../../auth/store/authStore'
 import { empresaParams, useEmpresaFiltro } from '../../empresas/composables/useEmpresaFiltro'
 import {
   COLUMNAS,
@@ -12,7 +12,7 @@ import {
   creadorDe,
   estadosPara,
   mensajeCreacion,
-} from '../utils/facturas'
+} from '../utils/formatoFacturas'
 import { esPlataformaNativa } from '../utils/pdfNativo'
 
 /**

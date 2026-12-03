@@ -1,15 +1,15 @@
 import { computed, onMounted, ref } from 'vue'
-import permisosApi from '../api/permisos'
-import rolesApi from '../../catalogos/api/roles'
-import usuariosApi from '../../catalogos/api/usuarios'
-import { getErrorMessage } from '../../../shared/api/axios'
+import permisosApi from '../api/permisosApi'
+import rolesApi from '../../catalogos/api/rolesApi'
+import usuariosApi from '../../catalogos/api/usuariosApi'
+import { getErrorMessage } from '../../../shared/api/clienteHttp'
 import {
   CATALOGO_PERMISOS,
   claveDelNombreBackend,
   construirModulosDesdeBackend,
   plantillaDelRol,
-} from '../../../shared/config/permissions'
-import { normalizarTexto } from '../utils/permisos'
+} from '../../../shared/config/reglasPermisos'
+import { normalizarTexto } from '../utils/catalogoPermisos'
 
 /**
  * Toda la lógica de "Permisos por usuario": búsqueda, matriz, cambios
