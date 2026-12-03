@@ -61,7 +61,14 @@ export const MOCK_ACCOUNTS = [
         id: 1,
         razon_social: 'Distribuidora Andina S.A.S.',
         nit: '900123456-1',
+        representante: 'Ana Torres',
+        correo: 'empresa@entrega.com',
+        telefono: '3001234567',
+        direccion: 'Calle 10 # 20-30',
         estado: 'activa',
+        fecha_registro: '2026-11-10T09:00:00',
+        total_bodegas: 2,
+        total_bodegueros: 3,
       },
     },
   },
@@ -444,8 +451,10 @@ export async function mockList(resource, params = {}) {
     )
   }
 
-  // El listado de facturas filtra por un estado exacto.
-  if (params.estado) {
+  // El listado de facturas filtra por un estado exacto; en catálogos `estado: true` incluye los activos por defecto.
+  if (params.estado === true) {
+    filtered = filtered.filter((row) => row.estado !== false)
+  } else if (params.estado !== undefined && params.estado !== '') {
     filtered = filtered.filter((row) => row.estado === params.estado)
   }
 
