@@ -35,7 +35,7 @@ import FacturaDetalleContenido from '../src/modules/facturas/components/FacturaD
 import FacturasView from '../src/modules/facturas/views/FacturasView.vue'
 import { useAuthStore } from '../src/modules/auth/store/authStore'
 
-const ESTADOS = ['emitida', 'entregada', 'firmada', 'rechazada', 'recibida']
+const ESTADOS = ['emitida', 'pendiente', 'firmada', 'rechazada', 'recibida']
 
 describe('Test 27 — Badge de estado con color', () => {
   beforeEach(() => {
@@ -56,6 +56,9 @@ describe('Test 27 — Badge de estado con color', () => {
       expect(badge.classes()).toContain(`status-badge--${estado}`)
       expect(badge.text()).toBe(estado)
     }
+    const compat = mount(StatusBadge, { props: { estado: 'entregada' } })
+    expect(compat.classes()).toContain('status-badge--pendiente')
+    expect(compat.text()).toBe('pendiente')
   })
 
   it('DataTable permite personalizar una celda con el slot cell-estado', () => {
@@ -71,7 +74,7 @@ describe('Test 27 — Badge de estado con color', () => {
     })
 
     expect(wrapper.find('[data-test="status-entregada"]').exists()).toBe(true)
-    expect(wrapper.text()).toContain('entregada')
+    expect(wrapper.text()).toContain('pendiente')
   })
 
   it('el listado de facturas usa el badge en cada fila', async () => {

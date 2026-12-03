@@ -20,6 +20,7 @@ export const MENSAJES = {
   medio_pago: 'Elige el medio de pago.',
   fecha_vencimiento: 'Escribe la fecha límite.',
   fecha_invalida: 'Fecha no válida.',
+  fecha_pasada: 'La fecha de vencimiento no puede ser anterior a hoy.',
   detalle: 'Agrega un producto.',
   observaciones: 'Máximo 1000 caracteres.',
 }
@@ -125,6 +126,13 @@ export function sanitizarDecimal(valor) {
   return texto
 }
 
+export function fechaHoyFactura(hoy = new Date()) {
+  const anio = hoy.getFullYear()
+  const mes = String(hoy.getMonth() + 1).padStart(2, '0')
+  const dia = String(hoy.getDate()).padStart(2, '0')
+  return `${anio}-${mes}-${dia}`
+}
+
 export function esFechaValida(valor) {
   const texto = String(valor ?? '').trim()
   if (!/^\d{4}-\d{2}-\d{2}$/.test(texto)) return false
@@ -133,6 +141,10 @@ export function esFechaValida(valor) {
   return (
     fecha.getFullYear() === anio && fecha.getMonth() === mes - 1 && fecha.getDate() === dia
   )
+}
+
+export function esFechaVencimientoValida(valor, hoy = fechaHoyFactura()) {
+  return esFechaValida(valor) && String(valor).trim() >= hoy
 }
 
 export function campoLineaValido(campo, linea) {
@@ -187,7 +199,7 @@ export function campoCabeceraValido(clave, form, esCredito) {
     case 'medio_pago':
       return !!form.medio_pago
     case 'fecha_vencimiento':
-      return !esCredito || esFechaValida(form.fecha_vencimiento)
+      return !esCredito || esFechaVencimientoValida(form.fecha_vencimiento)
     case 'observaciones':
       return String(form.observaciones ?? '').length <= 1000
     default:
@@ -234,6 +246,8 @@ export function validarFormulario(form, esCredito) {
       nuevos.fecha_vencimiento = MENSAJES.fecha_vencimiento
     } else if (!esFechaValida(form.fecha_vencimiento)) {
       nuevos.fecha_vencimiento = MENSAJES.fecha_invalida
+    } else if (!esFechaVencimientoValida(form.fecha_vencimiento)) {
+      nuevos.fecha_vencimiento = MENSAJES.fecha_pasada
     }
   }
 

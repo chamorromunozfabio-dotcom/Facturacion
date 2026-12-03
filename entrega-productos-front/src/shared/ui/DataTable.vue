@@ -1,6 +1,6 @@
 <script setup>
 import { computed, useSlots } from 'vue'
-import { ChevronLeft, ChevronRight, Pencil, Plus, Search } from '@lucide/vue'
+import { ChevronLeft, ChevronRight, Pencil, Plus, Power, Search } from '@lucide/vue'
 import BotonBase from './BotonBase.vue'
 import InputNativo from './InputNativo.vue'
 import LimpiarFiltrosBtn from './LimpiarFiltrosBtn.vue'
@@ -30,6 +30,8 @@ const props = defineProps({
   canCreate: { type: Boolean, default: true },
   canEdit: { type: Boolean, default: true },
   canDelete: { type: Boolean, default: true },
+  canToggleEstado: { type: Boolean, default: false },
+  canToggleRow: { type: Function, default: () => true },
   /** Filtra por fila el botón de editar (por ejemplo, proteger al admin). */
   canEditRow: { type: Function, default: () => true },
 })
@@ -38,7 +40,7 @@ const emit = defineEmits(['update:q', 'update:page', 'create', 'edit', 'delete',
 const slots = useSlots()
 
 /** Mostramos la columna de acciones si hay permiso global o un slot personalizado. */
-const showActions = computed(() => props.canEdit || props.canDelete || Boolean(slots.actions))
+const showActions = computed(() => props.canEdit || props.canDelete || props.canToggleEstado || Boolean(slots.actions))
 
 const totalPages = computed(() => Math.max(1, Math.ceil(props.total / props.limit)))
 const canPrev = computed(() => props.page > 1)
@@ -107,6 +109,22 @@ function goTo(page) {
                 >
                   <Pencil :size="14" aria-hidden="true" />
                   <span>Editar</span>
+                </BotonBase>
+                <BotonBase
+                  v-if="canToggleEstado && canToggleRow(row)"
+                  data-test="toggle-estado"
+                  type="button"
+                  class="btn btn--small"
+                  :disabled="row.estado === false && Boolean(row.empresa_estado) && row.empresa_estado !== 'activa'"
+                  :title="
+                    row.estado === false && row.empresa_estado && row.empresa_estado !== 'activa'
+                      ? 'No se puede activar mientras la empresa esté suspendida o inactiva'
+                      : undefined
+                  "
+                  @click="emit('toggle-estado', row)"
+                >
+                  <Power :size="14" aria-hidden="true" />
+                  <span>{{ row.estado === false ? 'Activar' : 'Desactivar' }}</span>
                 </BotonBase>
               </slot>
             </td>

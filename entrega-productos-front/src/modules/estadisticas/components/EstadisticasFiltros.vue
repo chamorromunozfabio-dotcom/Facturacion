@@ -4,6 +4,7 @@ import { Calendar } from '@lucide/vue'
 import BotonBase from '../../../shared/ui/BotonBase.vue'
 import InputNativo from '../../../shared/ui/InputNativo.vue'
 import LimpiarFiltrosBtn from '../../../shared/ui/LimpiarFiltrosBtn.vue'
+import { fechaHoyISO } from '../utils/formatoEstadisticas'
 
 const props = defineProps({
   rol: { type: String, required: true },
@@ -34,19 +35,22 @@ const emit = defineEmits([
 
 const abiertoRango = ref(false)
 const rangoRef = ref(null)
+const hoy = computed(() => fechaHoyISO())
 
 const textoRango = computed(() =>
   props.desde && props.hasta ? `${props.desde} — ${props.hasta}` : 'Fechas',
 )
 
 function onDesdeChange(valor) {
-  emit('update:desde', valor)
-  if (valor && props.hasta && valor > props.hasta) emit('update:hasta', valor)
+  const acotada = valor && valor > hoy.value ? hoy.value : valor
+  emit('update:desde', acotada)
+  if (acotada && props.hasta && acotada > props.hasta) emit('update:hasta', acotada)
 }
 
 function onHastaChange(valor) {
-  emit('update:hasta', valor)
-  if (valor && props.desde && valor < props.desde) emit('update:desde', valor)
+  const acotada = valor && valor > hoy.value ? hoy.value : valor
+  emit('update:hasta', acotada)
+  if (acotada && props.desde && acotada < props.desde) emit('update:desde', acotada)
 }
 
 function cerrarSiFuera(evento) {
@@ -94,7 +98,7 @@ onUnmounted(() => {
               :model-value="desde"
               data-test="filtro-desde"
               type="date"
-              :max="hasta || undefined"
+              :max="hasta && hasta < hoy ? hasta : hoy"
               aria-label="Fecha desde"
               @update:model-value="onDesdeChange"
             />
@@ -106,6 +110,7 @@ onUnmounted(() => {
               data-test="filtro-hasta"
               type="date"
               :min="desde || undefined"
+              :max="hoy"
               aria-label="Fecha hasta"
               @update:model-value="onHastaChange"
             />
@@ -252,13 +257,14 @@ select {
   pointer-events: none;
 }
 .rango-input {
+  height: 40px;
   border: 1px solid #d1d5db;
   border-radius: 8px;
-  padding: 7px 10px 7px 28px;
+  padding: 0 10px 0 30px;
   background: #fff;
   color: #1f2937;
   cursor: pointer;
-  width: 205px;
+  width: 215px;
   font-size: 0.84rem;
   font-variant-numeric: tabular-nums;
 }

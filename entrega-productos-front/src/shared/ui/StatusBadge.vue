@@ -5,14 +5,24 @@ const props = defineProps({
   estado: { type: String, required: true },
 })
 
+const textoEstado = computed(() =>
+  String(props.estado).toLowerCase() === 'entregada' ? 'pendiente' : props.estado,
+)
+
+const tooltip = computed(() =>
+  String(textoEstado.value).toLowerCase() === 'pendiente'
+    ? 'Pendiente de firma y confirmación de recepción por parte del cliente'
+    : undefined,
+)
+
 /** Una sola definición de color para listado y detalle de facturas. */
-const clases = computed(() => `status-badge status-badge--${String(props.estado).toLowerCase()}`)
+const clases = computed(() => `status-badge status-badge--${String(textoEstado.value).toLowerCase()}`)
 </script>
 
 <template>
-  <span :class="clases">
+  <span :class="clases" :title="tooltip">
     <span class="status-badge__dot" aria-hidden="true"></span>
-    <span>{{ estado }}</span>
+    <span>{{ textoEstado }}</span>
   </span>
 </template>
 

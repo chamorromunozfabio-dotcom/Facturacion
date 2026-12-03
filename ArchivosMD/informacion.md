@@ -57,13 +57,13 @@ Términos reales del código, con la explicación al lado.
 
 ## 6. Módulo de estadísticas por usuario autenticado
 
-Decisión del líder: **módulo nuevo**, no meterlo en Facturas ni en el Inicio. El backend ya lo publicó (ver `ArchivosMD/RESPUESTA_ESTADISTICAS.md`).
+Decisión del líder: **módulo nuevo**, no meterlo en Facturas ni en el Inicio.
 
-- Ruta `/estadisticas`, menú **Estadísticas** y permiso `estadisticas_view` en el catálogo fijo. Ya existe en la BD, está en la plantilla de los 3 roles y se asignó a los usuarios actuales, así que ya no figura como “pendiente de backend” en la matriz de Permisos.
-- Un solo endpoint: `GET /estadisticas/resumen?desde=&hasta=`. El **backend filtra por token**: el admin ve las **estadísticas globales de todos los usuarios** (todas las facturas, bodegas, usuarios activos y top de productos), el bodeguero solo las que creó (`creado_por_id`) y el cliente las suyas por `cliente_id` (sin contar `emitida`). El front no envía ids ni decide qué métricas mostrar; pinta lo que llega y no muestra carteles de alcance. La descripción bajo el título sí se personaliza por rol (admin global, bodeguero y cliente).
-- El backend mandó una serie nueva, `por_fecha` con `tipo: 'linea'`, que antes el front descartaba. Ahora se pinta con `SerieTiempo.vue` (columnas por día/mes con CSS puro), además de las series `barras`.
-- Código: `api/estadisticas.js`, `composables/useEstadisticas.js`, `utils/estadisticas.js`, `components/estadisticas/{StatCard,BarrasPorEstado,SerieTiempo}.vue` y `views/EstadisticasView.vue`. Sin librerías nuevas.
-- Modo demo: `mockResumenEstadisticas` replica las claves, etiquetas y tipos de la respuesta real con un panel distinto para admin, bodeguero y cliente leyendo el rol guardado en `localStorage`.
-- El contrato para backend quedó en `ArchivosMD/MENSAJE_PARA_BACKEND.md`; la verificación manual, en `ArchivosMD/CHECKLIST_PRUEBA_MANUAL.md` (sección 10). Verificado en vivo con las 3 cuentas reales: admin 8 facturas/$14.796.540, bodeguero 7/$2.167.740, cliente 8/$14.796.540 (todas las facturas del sistema son de ese cliente).
+> **Actualización 30-11-2026 (contrato vigente):** `GET /estadisticas/resumen?fecha_inicio=&fecha_fin=` (retirados `desde`/`hasta`). `generado_para` decide el dashboard (`admin`, `empresa`, `bodeguero` o `cliente`; los roles personalizados reciben `bodeguero`). Cada perfil trae sus bloques llenos y los demás en `null`: admin → `gobernanza`, `salud_ciclo`, `ranking_empresas`; empresa → `sucursales`, `motivos_rechazo`, `ranking_bodegueros`, `por_tipo`; bodeguero → `meta_turno`, `cola_operativa`, `incidencias_recientes`; cliente → `accion_requerida`, `resumen_personal`, `proveedores`, `ultimos_movimientos`. Siguen llegando `kpis`, `desglose_principal`, `serie_temporal` y `alertas_detalle`; retirados `tarjetas`, `series` y `periodo.desde/hasta`. Los porcentajes llegan como número con 1 decimal (0.0 sin datos). El front pinta KPIs (`FilaKpis.vue`), gráfica CSS completadas vs rechazadas (`SerieActividad.vue`) e indicadores derivados por rol; "sin datos" revisa todos los bloques del perfil activo. Detalle en `ArchivosMD/EDICION_EMPRESAS_Y_AJUSTES_UI.md`.
 
-Estado: **57 archivos de test / 312 pruebas en verde** y `npm run build` correcto. El mapa detallado está en `entrega-productos-front/src/ARQUITECTURA.md`.
+- Ruta `/estadisticas`, menú **Estadísticas** y permiso `estadisticas_view` en el catálogo fijo (30 permisos). Ya existe en la BD, está en la plantilla de los roles y se asignó a los usuarios actuales.
+- El **backend filtra por token**: el admin ve las métricas globales, la empresa las de sus bodegas, el bodeguero las de su operación y el cliente las suyas por `cliente_id`. El front no envía ids ni decide qué mostrar; pinta lo que llega según `generado_para`.
+- Código: `api/estadisticas.js`, `composables/useEstadisticas.js`, `utils/estadisticas.js`, `components/estadisticas/{DashboardAdmin,DashboardEmpresa,DashboardBodeguero,DashboardCliente,EstadisticasFiltros,FilaKpis,SerieActividad}.vue` y `views/EstadisticasView.vue`. Sin librerías nuevas.
+- Modo demo: `mockResumenEstadisticas` replica el contrato nuevo con un panel distinto por rol leyendo el rol guardado en la sesión.
+
+Estado: **74 archivos de test / 429 pruebas en verde** y `npm run build` correcto. El mapa detallado está en `entrega-productos-front/src/ARQUITECTURA.md`.

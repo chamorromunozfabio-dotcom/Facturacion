@@ -19,6 +19,7 @@ import {
 } from '../src/modules/estadisticas/utils/formatoEstadisticas'
 import { getErrorMessage } from '../src/shared/api/clienteHttp'
 import { useEstadisticas } from '../src/modules/estadisticas/composables/useEstadisticas'
+import { notificarCambioPlataforma } from '../src/shared/utils/eventosPlataforma'
 import EstadisticasView from '../src/modules/estadisticas/views/EstadisticasView.vue'
 import GraficoActividadMensual from '../src/modules/estadisticas/components/GraficoActividadMensual.vue'
 import TarjetasIndicadores from '../src/modules/estadisticas/components/TarjetasIndicadores.vue'
@@ -50,15 +51,17 @@ describe('Test 59 — Estadísticas personalizadas por rol', () => {
   })
 
   it('las reglas de fechas, formato y normalizador son puras', () => {
-    expect(rangoPorDefecto(new Date(2026, 10, 20))).toEqual({
-      desde: '2026-11-01',
-      hasta: '2026-11-30',
+    expect(rangoPorDefecto(new Date(2026, 11, 3))).toEqual({
+      desde: '2026-10-01',
+      hasta: '2026-12-03',
     })
     expect(formatearValor(8450000, '$')).toBe('8.450.000 $')
     expect(formatearValor('no-numero')).toBe('0')
-    expect(rangoInvalido('2026-11-10', '2026-11-01')).toBe(true)
-    expect(rangoInvalido('', '2026-11-01')).toBe(true)
-    expect(rangoInvalido('2026-11-01', '2026-11-30')).toBe(false)
+    expect(rangoInvalido('2026-11-10', '2026-11-01', '2026-12-03')).toBe(true)
+    expect(rangoInvalido('2026-12-05', '2026-12-06', '2026-12-03')).toBe(true)
+    expect(rangoInvalido('', '2026-11-01', '2026-12-03')).toBe(false)
+    expect(rangoInvalido('', '', '2026-12-03')).toBe(false)
+    expect(rangoInvalido('2026-10-01', '2026-12-03', '2026-12-03')).toBe(false)
     expect(esSerieBarras({ tipo: 'barras', datos: [{ etiqueta: 'A', valor: 1 }] })).toBe(true)
     expect(esSerieBarras({ tipo: 'barras', datos: [] })).toBe(false)
     expect(esSerieLinea({ tipo: 'linea', datos: [{ etiqueta: '2026-11-01', valor: 0 }] })).toBe(true)
@@ -78,11 +81,13 @@ describe('Test 59 — Estadísticas personalizadas por rol', () => {
       serie_temporal: [],
       desglose_principal: null,
       alertas_detalle: [],
+      estados_facturas: { emitida: 0, pendiente: 0, firmada: 0, recibida: 0, rechazada: 0 },
+      facturacion: null,
       gobernanza: null,
+      plataforma: null,
       salud_ciclo: null,
       ranking_empresas: [],
       sucursales: [],
-      motivos_rechazo: [],
       ranking_bodegueros: [],
       por_tipo: [],
       meta_turno: null,
@@ -130,10 +135,8 @@ describe('Test 59 — Estadísticas personalizadas por rol', () => {
     const spy = vi.spyOn(estadisticasApi, 'getResumen').mockResolvedValue({
       generado_para: 'empresa',
       filtros_disponibles: {},
-      // Sin sucursales, pero con motivos: hay datos para mostrar.
       sucursales: [],
-      motivos_rechazo: [{ motivo: 'Caja golpeada', cantidad: 2, porcentaje: 100.0 }],
-      ranking_bodegueros: [],
+      ranking_bodegueros: [{ id: 1, nombre: 'Luis', completadas: 4, efectividad: 100 }],
       por_tipo: [],
     })
 
@@ -221,7 +224,8 @@ describe('Test 59 — Estadísticas personalizadas por rol', () => {
     const empresa = await getResumen({})
     expect(empresa.generado_para).toBe('empresa')
     expect(empresa.sucursales.length).toBeGreaterThan(0)
-    expect(empresa.motivos_rechazo.length).toBeGreaterThan(0)
+    expect(empresa.motivos_rechazo).toBeUndefined()
+    expect(empresa.estados_facturas).toHaveProperty('pendiente')
     expect(empresa.ranking_bodegueros.length).toBeGreaterThan(0)
     expect(empresa.por_tipo.length).toBeGreaterThan(0)
 
@@ -265,8 +269,8 @@ describe('Test 59 — Estadísticas personalizadas por rol', () => {
 
   it('cada rol monta su propio sub-dashboard exclusivo', async () => {
     const casos = [
-      { rol: 'admin', selector: '[data-test="dashboard-admin"]', texto: 'Leaderboard de Empresas' },
-      { rol: 'empresa', selector: '[data-test="dashboard-empresa"]', texto: 'Matriz de Sucursales' },
+      { rol: 'admin', selector: '[data-test="dashboard-admin"]', texto: 'Ranking de empresas' },
+      { rol: 'empresa', selector: '[data-test="dashboard-empresa"]', texto: 'Rendimiento por bodega' },
       { rol: 'bodeguero', selector: '[data-test="dashboard-bodeguero"]', texto: 'Bandeja de Incidencias' },
       { rol: 'cliente', selector: '[data-test="dashboard-cliente"]', texto: 'Directorio de Empresas Proveedoras' },
     ]
@@ -278,16 +282,18 @@ describe('Test 59 — Estadísticas personalizadas por rol', () => {
       await flushPromises()
 
       expect(wrapper.find(caso.selector).exists()).toBe(true)
+      const tortaSelector = caso.rol === 'admin' ? '[data-test="torta-usuarios"]' : '[data-test="torta-estados"]'
+      expect(wrapper.find(tortaSelector).exists()).toBe(true)
       expect(wrapper.text()).toContain(caso.texto)
       wrapper.unmount()
     }
   })
 
-  it('admin, empresa y bodeguero muestran kpis y la serie de actividad', async () => {
+  it('admin, empresa y bodeguero muestran métricas y gráficas con Chart.js', async () => {
     const esperados = [
-      { rol: 'admin', texto: 'Indicadores de la red' },
-      { rol: 'empresa', texto: 'Tasa de conformidad' },
-      { rol: 'bodeguero', texto: 'Ritmo del periodo' },
+      { rol: 'admin', texto: 'Total de facturas registradas' },
+      { rol: 'empresa', texto: 'Bodega destacada' },
+      { rol: 'bodeguero', texto: 'Progreso del periodo' },
     ]
 
     for (const caso of esperados) {
@@ -296,14 +302,15 @@ describe('Test 59 — Estadísticas personalizadas por rol', () => {
       const wrapper = mount(EstadisticasView)
       await flushPromises()
 
-      expect(wrapper.find('[data-test="kpi-fila"]').exists()).toBe(true)
       expect(wrapper.find('[data-test="serie-actividad"]').exists()).toBe(true)
+      expect(wrapper.find('.chartjs-stub--bar').exists()).toBe(true)
+      expect(wrapper.find('.chartjs-stub--doughnut').exists()).toBe(true)
       expect(wrapper.text()).toContain(caso.texto)
       wrapper.unmount()
     }
   })
 
-  it('GraficoActividadMensual pinta un grupo por fecha con su leyenda', () => {
+  it('GraficoActividadMensual renderiza la gráfica de barras con Chart.js', () => {
     const wrapper = mount(GraficoActividadMensual, {
       props: {
         titulo: 'Ritmo de entregas',
@@ -316,10 +323,9 @@ describe('Test 59 — Estadísticas personalizadas por rol', () => {
 
     expect(wrapper.find('[data-test="serie-actividad"]').exists()).toBe(true)
     expect(wrapper.text()).toContain('Ritmo de entregas')
-    expect(wrapper.text()).toContain('Completadas')
-    expect(wrapper.text()).toContain('Rechazadas')
-    expect(wrapper.findAll('.serie__grupo')).toHaveLength(2)
-    expect(wrapper.findAll('.bar--ok')).toHaveLength(2)
+    const canvas = wrapper.find('.chartjs-stub--bar')
+    expect(canvas.exists()).toBe(true)
+    expect(canvas.attributes('data-labels')).toBe('["01/11","02/11"]')
   })
 
   it('GraficoActividadMensual no se dibuja sin datos y TarjetasIndicadores formatea valores', () => {
@@ -398,6 +404,63 @@ describe('Test 59 — Estadísticas personalizadas por rol', () => {
         response: { data: { detail: 'hasta: debe ser igual o posterior a desde' } },
       }),
     ).toBe('hasta: debe ser igual o posterior a desde')
+  })
+
+  it('admin suma usuarios de todos los roles en plataforma.usuarios_total y filtra por empresa_id', async () => {
+    localStorage.setItem('user', JSON.stringify({ rol: 'admin' }))
+    const global = await getResumen({})
+    const roles = global.plataforma.usuarios_por_rol
+    const sumaRoles = (roles.admin ?? 0) + (roles.empresa ?? 0) + (roles.bodeguero ?? 0) + (roles.cliente ?? 0)
+    expect(global.plataforma.usuarios_total).toBe(sumaRoles)
+    expect(roles.bodeguero).toBeGreaterThan(0)
+    expect(roles.empresa).toBeGreaterThan(0)
+
+    const filtrada = await getResumen({ empresa_id: 1 })
+    expect(filtrada.plataforma.usuarios_total).toBeLessThanOrEqual(global.plataforma.usuarios_total)
+    expect(filtrada.plataforma.usuarios_por_rol.admin).toBe(0)
+  })
+
+  it('muestra pestañas Resumen general y Facturas desglosadas sin duplicar vistas', async () => {
+    localStorage.setItem('user', JSON.stringify({ rol: 'admin' }))
+    setActivePinia(createPinia())
+    const wrapperAdmin = mount(EstadisticasView)
+    await flushPromises()
+    expect(wrapperAdmin.find('[data-test="tab-general"]').exists()).toBe(true)
+    expect(wrapperAdmin.find('[data-test="tab-facturas"]').exists()).toBe(true)
+    expect(wrapperAdmin.find('[data-test="tab-operacion"]').exists()).toBe(false)
+
+    await wrapperAdmin.find('[data-test="tab-facturas"]').trigger('click')
+    await flushPromises()
+    expect(wrapperAdmin.find('[data-test="desglose-facturas"]').exists()).toBe(true)
+    expect(wrapperAdmin.find('[data-test="panel-facturacion"]').exists()).toBe(true)
+    expect(wrapperAdmin.text()).toContain('Facturación en la plataforma')
+    expect(wrapperAdmin.text()).toContain('Detalle por estado')
+    wrapperAdmin.unmount()
+
+    for (const rol of ['bodeguero', 'cliente']) {
+      localStorage.setItem('user', JSON.stringify({ rol }))
+      setActivePinia(createPinia())
+      const wrapperRol = mount(EstadisticasView)
+      await flushPromises()
+      expect(wrapperRol.find('[data-test="tab-general"]').exists()).toBe(true)
+      expect(wrapperRol.find('[data-test="tab-facturas"]').exists()).toBe(true)
+      expect(wrapperRol.find('[data-test="tab-operacion"]').exists()).toBe(false)
+      wrapperRol.unmount()
+    }
+  })
+
+  it('notificarCambioPlataforma recarga automáticamente las estadísticas', async () => {
+    localStorage.setItem('user', JSON.stringify({ rol: 'admin' }))
+    const spy = vi.spyOn(estadisticasApi, 'getResumen')
+    const wrapper = mount(crearProbe())
+    await flushPromises()
+    const llamadasIniciales = spy.mock.calls.length
+
+    notificarCambioPlataforma()
+    await flushPromises()
+    expect(spy.mock.calls.length).toBeGreaterThan(llamadasIniciales)
+    wrapper.unmount()
+    spy.mockRestore()
   })
 
   it('conserva todos los componentes modulares documentados', () => {

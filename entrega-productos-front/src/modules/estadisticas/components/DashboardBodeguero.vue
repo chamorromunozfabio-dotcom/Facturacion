@@ -4,6 +4,7 @@ import { computed } from 'vue'
 import { AlertOctagon, CheckCircle2, Clock, PackageCheck } from '@lucide/vue'
 import TarjetasIndicadores from './TarjetasIndicadores.vue'
 import GraficoActividadMensual from './GraficoActividadMensual.vue'
+import GraficoTortaEstados from './GraficoTortaEstados.vue'
 
 const props = defineProps({
   resumen: { type: Object, required: true },
@@ -72,11 +73,11 @@ const ritmoDiario = computed(() => {
 
       <article class="cola-card cola-card--firma">
         <div class="cola-card__head">
-          <span>Esperando Firma</span>
+          <span>Pendientes de firma</span>
           <Clock :size="18" aria-hidden="true" />
         </div>
         <strong class="cola-num num">{{ resumen.cola_operativa?.esperando_firma ?? 0 }}</strong>
-        <small>Facturas en calle pendientes de firma del cliente.</small>
+        <small>Pendientes de firma y confirmación de recepción por parte del cliente.</small>
       </article>
 
       <article class="cola-card cola-card--rechazo">
@@ -88,6 +89,11 @@ const ritmoDiario = computed(() => {
         <small>Requieren revisión y seguimiento.</small>
       </article>
     </div>
+
+    <GraficoTortaEstados
+      :estados="resumen.estados_facturas"
+      titulo="Facturas por estado"
+    />
 
     <section class="panel">
       <h2><AlertOctagon :size="18" aria-hidden="true" /> Bandeja de Incidencias</h2>

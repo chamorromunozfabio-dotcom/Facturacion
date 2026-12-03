@@ -54,12 +54,13 @@ describe('Test 17 — Botones según permiso', () => {
     expect(wrapper.text()).toContain('Alimentos')
     expect(wrapper.find('[data-test="create"]').exists()).toBe(true)
     expect(wrapper.find('[data-test="edit"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="toggle-estado"]').exists()).toBe(true)
     expect(wrapper.find('[data-test="delete"]').exists()).toBe(false)
 
-    // Eliminar y desactivar salen dentro del modal de edición.
+    // Eliminar vive dentro del modal de edición; desactivar está en la tabla.
     await wrapper.find('[data-test="edit"]').trigger('click')
     expect(wrapper.find('[data-test="modal-delete"]').exists()).toBe(true)
-    expect(wrapper.find('[data-test="modal-toggle-estado"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="modal-toggle-estado"]').exists()).toBe(false)
   })
 
   it('el admin sí ve los botones en Tipos', async () => {

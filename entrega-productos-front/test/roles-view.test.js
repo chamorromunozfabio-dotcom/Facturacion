@@ -144,19 +144,19 @@ describe('RolesView — permisos al crear/editar y protección de roles base', (
     expect(rolesApi.setPermisos).toHaveBeenCalledWith(3, [1, 2])
   })
 
-  it('desactivar se hace desde el modal de edición y solo para roles personalizados', async () => {
+  it('desactivar se hace desde la tabla y solo para roles personalizados', async () => {
     rolesApi.cambiarEstado.mockResolvedValue({ id: 5, nombre: 'auditor', estado: false })
 
     const wrapper = mount(RolesView)
     await flushPromises()
 
-    // El rol admin no tiene botón Editar, así que no puede abrir el modal.
+    // El rol admin no tiene botón Editar ni Desactivar.
     const filas = wrapper.findAll('tbody tr')
     const filaAdmin = filas.find((fila) => fila.text().includes('admin'))
     expect(filaAdmin.find('[data-test="edit"]').exists()).toBe(false)
+    expect(filaAdmin.find('[data-test="toggle-estado"]').exists()).toBe(false)
 
-    await wrapper.find('[data-test="edit"]').trigger('click')
-    const toggle = wrapper.find('[data-test="modal-toggle-estado"]')
+    const toggle = wrapper.find('[data-test="toggle-estado"]')
     expect(toggle.exists()).toBe(true)
     expect(toggle.text()).toContain('Desactivar')
 

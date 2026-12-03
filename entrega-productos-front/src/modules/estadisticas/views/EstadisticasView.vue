@@ -1,7 +1,8 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import AlertMessage from '../../../shared/ui/AlertMessage.vue'
 import EstadisticasFiltros from '../components/EstadisticasFiltros.vue'
+import DesgloseFacturasPanel from '../components/DesgloseFacturasPanel.vue'
 import DashboardAdmin from '../components/DashboardAdmin.vue'
 import DashboardEmpresa from '../components/DashboardEmpresa.vue'
 import DashboardBodeguero from '../components/DashboardBodeguero.vue'
@@ -41,6 +42,12 @@ const DASHBOARDS = {
 }
 
 const vistaActiva = computed(() => DASHBOARDS[generadoPara.value] || DashboardBodeguero)
+
+const pestana = ref('general')
+const pestanasDisponibles = [
+  { id: 'general', label: 'Resumen general' },
+  { id: 'facturas', label: 'Facturas desglosadas' },
+]
 
 function aplicarMes() {
   const mes = rangoPorDefecto()
@@ -86,7 +93,7 @@ function aplicarMes() {
     />
 
     <p v-if="invalido" class="aviso" data-test="rango-invalido">
-      La fecha “desde” no puede ser mayor que “hasta”.
+      El rango de fechas no es válido: no puedes elegir fechas posteriores a hoy ni una fecha “desde” mayor que “hasta”.
     </p>
 
     <AlertMessage v-if="error" :message="error" type="error" @close="error = ''" />
@@ -95,7 +102,30 @@ function aplicarMes() {
       <p v-if="sinDatos" class="aviso" data-test="sin-datos">
         No hay datos para el período seleccionado.
       </p>
-      <component :is="vistaActiva" v-else :resumen="resumen" />
+      <template v-else>
+        <nav class="tabs-estadisticas" role="tablist" aria-label="Vistas de estadísticas">
+          <button
+            v-for="tab in pestanasDisponibles"
+            :key="tab.id"
+            type="button"
+            role="tab"
+            class="tab-btn"
+            :class="{ 'tab-btn--activa': pestana === tab.id }"
+            :aria-selected="String(pestana === tab.id)"
+            :data-test="`tab-${tab.id}`"
+            @click="pestana = tab.id"
+          >
+            {{ tab.label }}
+          </button>
+        </nav>
+
+        <component :is="vistaActiva" v-if="pestana === 'general'" :resumen="resumen" />
+        <DesgloseFacturasPanel
+          v-else-if="pestana === 'facturas'"
+          :rol="generadoPara"
+          :resumen="resumen"
+        />
+      </template>
     </template>
   </section>
 </template>
@@ -113,8 +143,27 @@ function aplicarMes() {
   color: #3730a3;
   border-radius: 999px;
   padding: 5px 12px;
-  font-size: 0.8rem;
+}
+.tabs-estadisticas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.tab-btn {
+  border: 1px solid #d1d5db;
+  background: #fff;
+  color: #374151;
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-size: 0.85rem;
   font-weight: 600;
+  cursor: pointer;
+}
+.tab-btn--activa {
+  background: var(--accent, #2563eb);
+  border-color: var(--accent, #2563eb);
+  color: #fff;
 }
 h1 {
   margin: 0 0 6px;

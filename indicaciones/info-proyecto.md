@@ -1,7 +1,9 @@
 # info-proyecto — resumen para responder preguntas
 
-**Estado actual:** último commit en `main` · **67 archivos de test / 352 pruebas en verde** · `npm run build` correcto. **Fase 2 móvil cerrada y validada en navegador + emulador.**
+**Estado actual:** último commit en `main` · **74 archivos de test / 433 pruebas en verde** · `npm run build` correcto. **Fase 2 móvil cerrada y validada en navegador + emulador.**
 **Backend en vivo:** `http://192.168.20.49:8000` (/docs y /openapi.json). **Frontend dev:** `http://192.168.20.44:5173` (o `localhost:5173`).
+
+> **Últimos cambios (30-11-2026):** la empresa se edita a sí misma desde **"Mi empresa"** (ruta `/mi-empresa`, solo rol `empresa`) y el **admin también la edita** desde el modal de detalle de `/empresas`; todas las acciones del admin (Editar, Aprobar, Rechazar, Suspender, Reactivar, Eliminar) viven **dentro del modal que abre "Ver"**. Los botones Desactivar y Eliminar pasaron al **modal de edición** de los CRUD (la tabla solo muestra Editar) y el rol/usuario **admin no se puede editar** desde la UI. Estadísticas sumó KPIs, serie de actividad, indicadores derivados y chequeo de "sin datos" por perfil. Registro completo en `ArchivosMD/EDICION_EMPRESAS_Y_AJUSTES_UI.md`; mensaje al backend en `ArchivosMD/MENSAJE_BACKEND_EDICION_EMPRESAS.md` (`GET/PUT /empresas/{id}`).
 
 ---
 
@@ -32,14 +34,14 @@ entrega-productos-front/
 │  │  ├─ facturas/        form, detalle, filtros y modales de firma/rechazo
 │  │  ├─ permisos/        matriz, buscador, cabecera y confirmación
 │  │  ├─ estadisticas/    StatCard, BarrasPorEstado, SerieTiempo (CSS puro)
-│  │  ├─ auth/            LoginForm (solo presentación)
+│  │  ├─ auth/            LoginForm (solo presentación) 
 │  │  └─ layout/          SidebarMenu y TopBar
 │  ├─ composables/        lógica y efectos: useCrud, useFacturas, useLogin, useEstadisticas…
 │  ├─ utils/              reglas puras sin Vue: fechas, validaciones, formateo
 │  ├─ api/                axios.js, un archivo por recurso y mocks.js
 │  ├─ config/             permissions.js, navigation.js, apiModes.js, sessionNotice.js,
 │  │                      sessionTokens.js (único punto de persistencia de sesión)
-│  ├─ stores/auth.js      sesión global (token, usuario, permisos)
+│  ├─ stores/auth.js      sesión global (token, usuario, permisos)                     
 │  ├─ router/index.js     rutas + guardas por permiso
 │  ├─ layouts/
 │  │  ├─ MainLayout.vue   coordina menú, logout y navegación
@@ -83,7 +85,7 @@ entrega-productos-front/
 | `src/shared/config/apiModes.js` | Interruptor mocks / API real | `modules/*/api/` | Lee `.env` (`VITE_USE_MOCKS`, `VITE_FACTURAS_MOCKS`) | Activar demo o integración |
 | `src/modules/auth/config/sessionNotice.js` | Aviso de sesión vencida | Interceptor 401 y `LoginView` | `localStorage` + `ref` de Vue | Cambiar el mensaje al vencer |
 | `src/shared/assets/main.css` | Estilos globales, animaciones y media queries | Todas las vistas | Se importa en `main.js` | Colores, responsive y transiciones |
-| `test/*.test.js` | 67 archivos / 352 pruebas | `npm test` (Vitest) | Importan módulos reales y simulan axios/plugins | Agregar tests antes de pedir “Pasa” |
+| `test/*.test.js` | 74 archivos / 433 pruebas | `npm test` (Vitest) | Importan módulos reales y simulan axios/plugins | Agregar tests antes de pedir “Pasa” |
 
 Fuera del front:
 - `Movil/` → capa nativa con Capacitor (**Fase 2 cerrada**: login, sesión, facturas, firma, PDF, avisos, menú nativo, estadísticas, catálogos y permisos, validado en emulador). `capacitor.config.json` es de **producción** (sin `server.url`); `capacitor.config.dev.json` conserva el modo Vite. `webDir` apunta al `dist` del front. Ver sección 8 y `ArchivosMD/PLAN_MOVIL.md`.
@@ -93,7 +95,7 @@ Fuera del front:
 
 **Regla de oro del código:** la vista no tiene lógica de negocio → llama a un *composable*; las reglas puras van a `modules/<modulo>/utils/`; las llamadas HTTP van a `modules/<modulo>/api/`. Si algo se repite en 3 pantallas, se extrae a `shared/` ("regla de 3").
 
-**Validaciones de solo números (`ArchivosMD/RESPUESTA_SOLO_NUMEROS.md`):** el backend rechaza con 422 los textos en campos numéricos. El front convierte antes de enviar (`Number(...)`: `rol_id`, `cliente_id`, `bodega_id`, `tipo_id`, `cantidad`, `precio_unitario`, `descuento_porcentaje`, `iva_porcentaje`) y valida: cantidad > 0 con hasta 2 decimales, precio ≥ 0 con hasta 2 decimales, descuento 0–100 con hasta 2 decimales, IVA en {0, 5, 19}. En Usuarios, `numero_documento` solo acepta dígitos (PA acepta también letras, sin símbolos) y `telefono` solo dígitos de 7 a 15. Vacíos: los opcionales se omiten (`quitarVacios`), los obligatorios muestran aviso en el campo. `FormModal` valida `required`, `maxLength`, `minLength`, `pattern`, email y números con `min`/`max`.
+**Validaciones de solo números (`ArchivosMD/RESPUESTA_SOLO_NUMEROS.md`):** el backend rechaza con 422 los textos en campos numéricos. El front convierte antes de enviar (`Number(...)`: `rol_id`, `cliente_id`, `bodega_id`, `tipo_id`, `cantidad`, `precio_unitario`, `descuento_porcentaje`, `iva_porcentaje`) y valida: cantidad > 0 con hasta 2 decimales, precio ≥ 0 con hasta 2 decimales, descuento 0–100 con hasta 2 decimales, IVA en {0, 5, 19}. En Usuarios y en el registro, `numero_documento` es **solo numérico si el tipo es CC**; con NIT, CE o PA admite letras y números (sin símbolos), y si el tipo cambia el valor ya escrito se re-limita a la regla nueva. `telefono` solo dígitos de 7 a 15. Vacíos: los opcionales se omiten (`quitarVacios`), los obligatorios muestran aviso en el campo. `FormModal` valida `required`, `maxLength`, `minLength`, `pattern`, email y números con `min`/`max`.
 
 ---
 
@@ -129,7 +131,8 @@ El frontend **no decide permisos reales**: oculta menú y botones con `tienePerm
 | Catálogos | `/tipos`, `/bodegas`, `/usuarios`, `/roles`, `/permisos` (CRUD) |
 | Permisos de usuario | `POST/DELETE /usuarios/{id}/permisos/{permiso_id}` |
 | Facturas | `/facturas` (CRUD), `/facturas/clientes` y las 5 acciones indicadas arriba |
-| Estadísticas | `GET /estadisticas/resumen?desde=&hasta=` |
+| Empresas | `GET /empresas`, `PATCH /empresas/{id}/estado`, `DELETE /empresas/{id}` (admin) · `GET /empresas/{id}` (admin y propia empresa) · `PUT /empresas/{id}` (admin y propia empresa; 5 campos, `razon_social` máx. 100) — contrato en `ArchivosMD/MENSAJE_BACKEND_EDICION_EMPRESAS.md` |
+| Estadísticas | `GET /estadisticas/resumen?fecha_inicio=&fecha_fin=` (ya retirados `desde`/`hasta`) |
 
 ### Modos de ejecución
 
@@ -141,21 +144,24 @@ El frontend **no decide permisos reales**: oculta menú y botones con `tienePerm
 
 | Rol | Menú | Datos que ve |
 |---|---|---|
-| admin | 8 módulos (Inicio, Tipos, Bodegas, Usuarios, Permisos, Roles, Facturas, Estadísticas) | **Todo global**: todas las facturas, bodegas, usuarios, top de productos |
-| bodeguero | 5 (Inicio, Tipos, Bodegas, Facturas, Estadísticas) | Solo lo que él creó (`creado_por_id`) y sus bodegas |
+| admin | 9 (Inicio, Tipos, Bodegas, Usuarios, Empresas, Permisos, Roles, Facturas, Estadísticas) | **Todo global**: todas las facturas, bodegas, usuarios, top de productos. Gobierna empresas: **edita sus datos** y las aprueba/rechaza/suspende/reactiva/elimina, todo desde el modal de detalle ("Ver") |
+| empresa | 6 (Inicio, Tipos, Bodegas, **Mi empresa**, Facturas, Estadísticas) | Lo de su empresa: bodegas, bodegueros y facturas. **Edita los datos de su propia empresa** en `/mi-empresa` (NIT y estado solo lectura) |
+| bodeguero | 4 (Inicio, Tipos, Facturas, Estadísticas) | Solo lo que él creó (`creado_por_id`) y sus bodegas |
 | cliente | 3 (Inicio, Facturas, Estadísticas) | Solo sus facturas por `cliente_id` (más las que creó), sin contar `emitida` en las suyas |
 
 “Órdenes” se eliminó: la orden es la factura; `/ordenes` y `/factura` redirigen a `/facturas`. No hay menú ni pantalla de Órdenes.
 
 Los textos bajo el título son por rol en Inicio, Facturas y Estadísticas. Se quitaron los carteles informativos extra: queda solo esa descripción corta. **Admin = tono de supervisión global; bodeguero/cliente = “tus” cifras.**
 
-**Estadísticas:** un solo endpoint; el backend filtra por token y manda tarjetas y series (`barras` y `por_fecha` tipo `linea`). `por_fecha` va día por día hasta 62 días y mes por mes después. El front pinta lo que llega con CSS puro (`SerieTiempo.vue`); `generado_para` es informativo y no se muestra.
+**CRUD:** la tabla solo muestra **Editar**; Desactivar/Activar y Eliminar viven en el pie del **modal de edición** (`FormModal`), con confirmación para borrar. El rol `admin` y los usuarios con rol `admin` no se pueden editar ni eliminar desde la UI (backend: 400/403). Crear un rol arranca **sin permisos marcados**. **Facturas:** la fila solo muestra **Ver y PDF**; el modal de detalle concentra Entregar, Aceptar, Rechazar, Recibir, Editar y Eliminar según el estado y el permiso.
+
+**Estadísticas:** un solo endpoint, `generado_para` decide el dashboard (roles personalizados reciben `bodeguero`). Cada perfil trae sus bloques (`gobernanza`, `salud_ciclo`, `ranking_empresas` / `sucursales`, `motivos_rechazo`, `ranking_bodegueros`, `por_tipo` / `meta_turno`, `cola_operativa`, `incidencias_recientes` / `accion_requerida`, `resumen_personal`, `proveedores`, `ultimos_movimientos`) y los de otros perfiles llegan `null`; además siguen `kpis`, `desglose_principal`, `serie_temporal` y `alertas_detalle`. Retirados `tarjetas`, `series`, `periodo.desde/hasta` y los parámetros `desde`/`hasta`. El front suma KPI chips, gráfica de actividad CSS (`SerieActividad.vue`) e indicadores derivados por rol.
 
 ---
 
 ## 6. ¿Usamos buenas prácticas?
 
-**Sí, en general:** capas bien separadas, código modular, lógica repetida extraída, cliente HTTP único, manejo centralizado de errores, permisos reales del backend con respaldo por rol, catálogo fijo de permisos (30, sin crear desde la UI), rutas con *lazy loading* y guardas, mocks aislados por entorno, 352 pruebas con `data-test` estables, animaciones CSS puras y documentación de arquitectura al día.
+**Sí, en general:** capas bien separadas, código modular, lógica repetida extraída, cliente HTTP único, manejo centralizado de errores, permisos reales del backend con respaldo por rol, catálogo fijo de permisos (30, sin crear desde la UI), rutas con *lazy loading* y guardas (por permiso y por rol), mocks aislados por entorno, 433 pruebas con `data-test` estables, animaciones CSS puras y documentación de arquitectura al día.
 
 **Puntos a tener en cuenta / mejorar (no bloquean):**
 
@@ -175,16 +181,16 @@ Los textos bajo el título son por rol en Inicio, Facturas y Estadísticas. Se q
 npm install
 cp .env.example .env     # en Windows: copy .env.example .env
 npm run dev              # Vite con --host, expuesto en la red
-npm test                 # 67 archivos / 352 pruebas
+npm test                 # 74 archivos / 433 pruebas
 npm run build
 ```
 
 `.env` para integración real (desarrollo): `VITE_API_URL=/api`, `VITE_BACKEND_URL=http://192.168.20.49:8000`, `VITE_USE_MOCKS=false`, `VITE_FACTURAS_MOCKS=false`. Hay que reiniciar Vite al cambiarlo. Para el APK se usa `.env.production` con `VITE_API_URL=http://192.168.20.49:8000` y `npm run sync:prod` desde `Movil/`.
 
 **Cuentas reales:** admin `admin@entrega.com` / `Admin123*` · bodeguero `bodeguero@gmail.com` / `Bodega123*` · cliente `cliente@gmail.com` / `Cliente123*`.
-**Demo (`VITE_USE_MOCKS=true`):** `luis@entrega.com` y `juan@cliente.com`, con botones de acceso rápido en el login.
+**Demo (`VITE_USE_MOCKS=true`):** `admin@entrega.com`, `luis@entrega.com` (bodeguero), `juan@cliente.com` (cliente) y `empresa@entrega.com` / `Empresa123*` (empresa), con botones de acceso rápido en el login.
 
-**Números clave:** 30 permisos en el catálogo · 60 min de JWT · 7 días de refresh · 500 KB máx. de firma · 5 s de avisos · 300 ms de debounce · 62 días para graficar por día · 352 pruebas.
+**Números clave:** 30 permisos en el catálogo · 60 min de JWT · 7 días de refresh · 500 KB máx. de firma · 5 s de avisos · 300 ms de debounce · 62 días para graficar por día · 433 pruebas.
 
 ---
 
@@ -201,7 +207,7 @@ La **misma app web** empaquetada para Android y iOS. No hay código duplicado: `
 | Adaptadores por plataforma | `ModalBase.vue`, `BotonBase.vue`, `CampoNative.vue`, `LayoutBase.vue` → HTML en web, Ionic en móvil |
 | Plugins | `@capacitor/filesystem` (PDF), `@capacitor/share` (compartir/Imprimir), `@capacitor/preferences` (sesión) |
 | Estilos e iconos | Mismo CSS puro y `@lucide/vue` de la web; **no mezclar Lucide con ionicons** en un componente |
-| Pruebas | Los mismos 67 archivos / 352 pruebas; `test/setup-ionic.js` da stubs para jsdom |
+| Pruebas | Los mismos 74 archivos / 433 pruebas; `test/setup-ionic.js` da stubs para jsdom |
 
 ### 8.2 Organización de carpetas y cómo se conectan
 

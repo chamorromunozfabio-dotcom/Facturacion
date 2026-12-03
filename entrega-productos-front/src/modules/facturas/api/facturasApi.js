@@ -71,7 +71,7 @@ export function triggerDownload(blob, filename) {
 }
 
 const PATCHES = {
-  entregar: { estado: 'entregada' },
+  entregar: { estado: 'pendiente' },
   aceptar: { estado: 'firmada' },
   rechazar: { estado: 'rechazada' },
   recibir: { estado: 'recibida' },
@@ -88,8 +88,41 @@ async function accion(id, path, body) {
   return postAccion(id, path, body)
 }
 
+const baseFacturasCrud = createCrudResource('facturas', { mocks: USE_MOCKS })
+
+function normalizarFacturaEstado(factura) {
+  if (!factura || typeof factura !== 'object') return factura
+  if (factura.estado === 'entregada') return { ...factura, estado: 'pendiente' }
+  return factura
+}
+
 export const facturasApi = {
-  ...createCrudResource('facturas', { mocks: USE_MOCKS }),
+  ...baseFacturasCrud,
+
+  async list(params = {}) {
+    const esFiltroPendiente = params.estado === 'pendiente' || params.estado === 'entregada'
+    if (USE_MOCKS || !esFiltroPendiente) {
+      const res = await baseFacturasCrud.list(params)
+      return { ...res, data: (res?.data ?? []).map(normalizarFacturaEstado) }
+    }
+
+    // Compatibilidad con backend real: intenta con `pendiente` y respalda con `entregada`.
+    try {
+      const res = await baseFacturasCrud.list({ ...params, estado: 'pendiente' })
+      if ((res?.data?.length ?? 0) > 0) {
+        return { ...res, data: res.data.map(normalizarFacturaEstado) }
+      }
+    } catch {
+      // Si el backend aún rechaza `pendiente` (422), probamos `entregada`.
+    }
+    const resFallback = await baseFacturasCrud.list({ ...params, estado: 'entregada' })
+    return { ...resFallback, data: (resFallback?.data ?? []).map(normalizarFacturaEstado) }
+  },
+
+  async get(id) {
+    const res = await baseFacturasCrud.get(id)
+    return normalizarFacturaEstado(res)
+  },
 
   listClientes,
   buscarClientes,

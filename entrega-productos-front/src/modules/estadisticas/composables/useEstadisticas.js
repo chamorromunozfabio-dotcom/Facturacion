@@ -1,6 +1,7 @@
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onActivated, onMounted, onUnmounted, ref, watch } from 'vue'
 import estadisticasApi from '../api/estadisticasApi'
 import { getErrorMessage } from '../../../shared/api/clienteHttp'
+import { suscribirCambioPlataforma } from '../../../shared/utils/eventosPlataforma'
 import { useAuthStore } from '../../auth/store/authStore'
 import {
   esSerieBarras,
@@ -66,9 +67,8 @@ export function useEstadisticas() {
     return { badge: 'Visión consolidada', tendencia: '' }
   })
 
-  const inicial = rangoPorDefecto()
-  const desde = ref(inicial.desde)
-  const hasta = ref(inicial.hasta)
+  const desde = ref('')
+  const hasta = ref('')
   const empresaId = ref('')
   const bodegaId = ref('')
   const bodegueroId = ref('')
@@ -94,8 +94,8 @@ export function useEstadisticas() {
         bodegueroId.value ||
         tipoId.value ||
         estado.value ||
-        desde.value !== inicial.desde ||
-        hasta.value !== inicial.hasta,
+        desde.value ||
+        hasta.value,
     ),
   )
 
@@ -107,7 +107,6 @@ export function useEstadisticas() {
       Boolean(r.gobernanza) || Boolean(r.salud_ciclo) || (r.ranking_empresas?.length ?? 0) > 0,
     empresa: (r) =>
       (r.sucursales?.length ?? 0) > 0 ||
-      (r.motivos_rechazo?.length ?? 0) > 0 ||
       (r.ranking_bodegueros?.length ?? 0) > 0 ||
       (r.por_tipo?.length ?? 0) > 0,
     bodeguero: (r) =>
@@ -160,9 +159,8 @@ export function useEstadisticas() {
   }
 
   function limpiarFiltros() {
-    const rango = rangoPorDefecto()
-    desde.value = rango.desde
-    hasta.value = rango.hasta
+    desde.value = ''
+    hasta.value = ''
     empresaId.value = ''
     bodegaId.value = ''
     bodegueroId.value = ''
@@ -170,7 +168,25 @@ export function useEstadisticas() {
     estado.value = ''
   }
 
-  onMounted(cargar)
+  let desuscribir = null
+  const alVolverFoco = () => {
+    if (document.visibilityState === 'visible') cargar()
+  }
+
+  onMounted(() => {
+    cargar()
+    desuscribir = suscribirCambioPlataforma(cargar)
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', alVolverFoco)
+    }
+  })
+  onActivated(cargar)
+  onUnmounted(() => {
+    if (desuscribir) desuscribir()
+    if (typeof document !== 'undefined') {
+      document.removeEventListener('visibilitychange', alVolverFoco)
+    }
+  })
   watch([desde, hasta, empresaId, bodegaId, bodegueroId, tipoId, estado], () => cargar())
 
   return {

@@ -80,12 +80,10 @@ test.describe('Procesos E2E completos — Registro, CRUDs, Estados y Ciclo de Fa
     await expect(filaUsuarioCreada).toBeVisible()
 
     const filaUsuario = page.locator('tbody tr', { hasText: 'Luis Gómez' }).first()
-    await filaUsuario.locator('[data-test="edit"]').click()
-    await page.locator('[data-test="modal-toggle-estado"]').click()
+    await filaUsuario.locator('[data-test="toggle-estado"]').click()
     await expect(filaUsuario).toContainText('Inactivo')
-    await page.locator('[data-test="modal-toggle-estado"]').click()
+    await filaUsuario.locator('[data-test="toggle-estado"]').click()
     await expect(filaUsuario).toContainText('Activo')
-    await page.locator('[data-test="close-x"]').click()
 
     // --- 2. ROLES: crear, desactivar y activar ---
     await irAMenu(page, 'Roles')
@@ -99,12 +97,10 @@ test.describe('Procesos E2E completos — Registro, CRUDs, Estados y Ciclo de Fa
     await expect(filaRolCreada).toBeVisible()
 
     const filaRol = page.locator('tbody tr', { hasText: 'bodeguero' }).first()
-    await filaRol.locator('[data-test="edit"]').click()
-    await page.locator('[data-test="modal-toggle-estado"]').click()
+    await filaRol.locator('[data-test="toggle-estado"]').click()
     await expect(filaRol).toContainText('Inactivo')
-    await page.locator('[data-test="modal-toggle-estado"]').click()
+    await filaRol.locator('[data-test="toggle-estado"]').click()
     await expect(filaRol).toContainText('Activo')
-    await page.locator('[data-test="close-x"]').click()
   })
 
   test('Proceso 2B: Creación, activación y desactivación de Bodegas y Empresas', async ({ page }) => {
@@ -130,12 +126,10 @@ test.describe('Procesos E2E completos — Registro, CRUDs, Estados y Ciclo de Fa
     await expect(filaBodegaCreada).toBeVisible()
 
     const filaBodega = page.locator('tbody tr', { hasText: 'Bodega Central' }).first()
-    await filaBodega.locator('[data-test="edit"]').click()
-    await page.locator('[data-test="modal-toggle-estado"]').click()
+    await filaBodega.locator('[data-test="toggle-estado"]').click()
     await expect(filaBodega).toContainText('Inactiva')
-    await page.locator('[data-test="modal-toggle-estado"]').click()
+    await filaBodega.locator('[data-test="toggle-estado"]').click()
     await expect(filaBodega).toContainText('Activa')
-    await page.locator('[data-test="close-x"]').click()
 
     // --- 2. EMPRESAS: crear, suspender y reactivar ---
     await irAMenu(page, 'Empresas')
@@ -193,7 +187,7 @@ test.describe('Procesos E2E completos — Registro, CRUDs, Estados y Ciclo de Fa
     await expect(primeraFila).toContainText(/emitida/i)
     const numeroFactura = (await primeraFila.locator('td').first().innerText()).trim()
 
-    // 2. BODEGUERO entrega la factura (emitida -> entregada)
+    // 2. BODEGUERO entrega la factura (emitida -> pendiente)
     await cerrarSesionSpa(page)
     await loginDesdeFormulario(page, 'luis@entrega.com', 'Bodega123*')
     await irAMenu(page, 'Facturas')
@@ -202,15 +196,15 @@ test.describe('Procesos E2E completos — Registro, CRUDs, Estados y Ciclo de Fa
     await expect(filaBodeguero).toContainText(/emitida/i)
     await filaBodeguero.locator('[data-test="ver"]').click()
     await page.locator('[data-test="detail-entregar"]').click()
-    await expect(filaBodeguero).toContainText(/entregada/i)
+    await expect(filaBodeguero).toContainText(/pendiente/i)
 
-    // 3. CLIENTE acepta y firma la factura (entregada -> firmada)
+    // 3. CLIENTE acepta y firma la factura (pendiente -> firmada)
     await cerrarSesionSpa(page)
     await loginDesdeFormulario(page, 'juan@cliente.com', 'Cliente123*')
     await irAMenu(page, 'Facturas')
 
     const filaCliente = page.locator('tbody tr', { hasText: numeroFactura }).first()
-    await expect(filaCliente).toContainText(/entregada/i)
+    await expect(filaCliente).toContainText(/pendiente/i)
     await filaCliente.locator('[data-test="ver"]').click()
     await page.locator('[data-test="detail-aceptar"]').click()
     await firmarCanvas(page)
@@ -257,7 +251,7 @@ test.describe('Procesos E2E completos — Registro, CRUDs, Estados y Ciclo de Fa
     const filaRechazoBod = page.locator('tbody tr').first()
     await filaRechazoBod.locator('[data-test="ver"]').click()
     await page.locator('[data-test="detail-entregar"]').click()
-    await expect(filaRechazoBod).toContainText(/entregada/i)
+    await expect(filaRechazoBod).toContainText(/pendiente/i)
 
     await cerrarSesionSpa(page)
     await loginDesdeFormulario(page, 'juan@cliente.com', 'Cliente123*')

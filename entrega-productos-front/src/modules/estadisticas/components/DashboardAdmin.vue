@@ -1,35 +1,32 @@
 <script setup>
 import * as vueRouter from 'vue-router'
-import { computed } from 'vue'
-import { Building2, FileText, ShieldAlert, TrendingUp, Trophy, Users } from '@lucide/vue'
+import { computed, ref } from 'vue'
+import { Building2, FileText, ShieldAlert, Trophy, Users, Warehouse } from '@lucide/vue'
 import { formatearValor } from '../utils/formatoEstadisticas'
-import TarjetasIndicadores from './TarjetasIndicadores.vue'
 import GraficoActividadMensual from './GraficoActividadMensual.vue'
+import GraficoTortaUsuarios from './GraficoTortaUsuarios.vue'
 
 const props = defineProps({
   resumen: { type: Object, required: true },
 })
 
 const router = typeof vueRouter.useRouter === 'function' ? vueRouter.useRouter() : null
+const ordenRanking = ref('completadas')
 
 function irAEmpresas() {
   if (router) router.push({ name: 'empresas' })
 }
 
-/** Indicadores derivados del ranking: lectura rápida de la salud de la red. */
-const indicadores = computed(() => {
-  const ranking = props.resumen.ranking_empresas ?? []
-  const totalFacturas = ranking.reduce((acc, emp) => acc + (Number(emp.facturas) || 0), 0)
-  const efectividades = ranking
-    .map((emp) => Number(emp.efectividad))
-    .filter((n) => Number.isFinite(n))
-  return {
-    totalFacturas,
-    promedioFacturas: ranking.length ? Math.round(totalFacturas / ranking.length) : 0,
-    efectividadMedia: efectividades.length
-      ? (efectividades.reduce((a, b) => a + b, 0) / efectividades.length).toFixed(1)
-      : '0.0',
-  }
+const plataforma = computed(() => props.resumen.plataforma ?? {})
+const rolesUsuario = computed(() => plataforma.value.usuarios_por_rol ?? {})
+
+const rankingOrdenado = computed(() => {
+  const lista = [...(props.resumen.ranking_empresas ?? [])]
+  return lista.sort((a, b) => {
+    const valA = ordenRanking.value === 'completadas' ? Number(a.completadas ?? 0) : Number(a.facturas ?? 0)
+    const valB = ordenRanking.value === 'completadas' ? Number(b.completadas ?? 0) : Number(b.facturas ?? 0)
+    return valB - valA
+  })
 })
 </script>
 
@@ -53,101 +50,102 @@ const indicadores = computed(() => {
       </button>
     </div>
 
-    <div class="macro-grid">
+    <section class="macro-grid" data-test="plataforma-admin">
       <article class="macro-card">
         <div class="macro-card__top">
-          <span>Empresas Activas</span>
-          <Building2 :size="18" aria-hidden="true" />
-        </div>
-        <strong class="num">{{ formatearValor(resumen.gobernanza?.empresas_activas ?? 0) }}</strong>
-      </article>
-      <article class="macro-card">
-        <div class="macro-card__top">
-          <span>Clientes Globales Registrados</span>
+          <span>Total de usuarios</span>
           <Users :size="18" aria-hidden="true" />
         </div>
-        <strong class="num">{{ formatearValor(resumen.gobernanza?.clientes_globales ?? 0) }}</strong>
+        <strong class="num">{{ formatearValor(plataforma.usuarios_total ?? 0) }}</strong>
+        <small class="macro-desglose">
+          Admin: {{ rolesUsuario.admin ?? 0 }} · Empresa: {{ rolesUsuario.empresa ?? 0 }} ·
+          Bodeguero: {{ rolesUsuario.bodeguero ?? 0 }} · Cliente: {{ rolesUsuario.cliente ?? 0 }}
+        </small>
       </article>
+
       <article class="macro-card">
         <div class="macro-card__top">
-          <span>Volumen de Facturas</span>
+          <span>Bodegas activas / totales</span>
+          <Warehouse :size="18" aria-hidden="true" />
+        </div>
+        <strong class="num">
+          {{ formatearValor(plataforma.bodegas_activas ?? 0) }} / {{ formatearValor(plataforma.bodegas_totales ?? 0) }}
+        </strong>
+        <small class="macro-desglose">Puntos de despacho registrados</small>
+      </article>
+
+      <article class="macro-card">
+        <div class="macro-card__top">
+          <span>Empresas por estado</span>
+          <Building2 :size="18" aria-hidden="true" />
+        </div>
+        <strong class="num">{{ formatearValor(plataforma.empresas_activas ?? 0) }} activas</strong>
+        <small class="macro-desglose">
+          Pendientes: {{ plataforma.empresas_pendientes ?? 0 }} ·
+          Suspendidas / Rechazadas: {{ plataforma.empresas_suspendidas_rechazadas ?? 0 }}
+        </small>
+      </article>
+
+      <article class="macro-card">
+        <div class="macro-card__top">
+          <span>Total de facturas registradas</span>
           <FileText :size="18" aria-hidden="true" />
         </div>
-        <strong class="num">{{ formatearValor(resumen.gobernanza?.volumen_facturas ?? 0) }}</strong>
+        <strong class="num">{{ formatearValor(plataforma.total_facturas ?? resumen.gobernanza?.volumen_facturas ?? 0) }}</strong>
+        <small class="macro-desglose">Histórico acumulado o según filtro</small>
       </article>
-    </div>
-
-    <TarjetasIndicadores :kpis="resumen.kpis ?? []" />
+    </section>
 
     <div class="split-60-40">
       <section class="panel">
-        <h2><Trophy :size="18" aria-hidden="true" /> Leaderboard de Empresas</h2>
-        <div v-if="resumen.ranking_empresas?.length" class="ranking-lista">
-          <article v-for="(emp, idx) in resumen.ranking_empresas" :key="emp.id ?? idx" class="ranking-item">
+        <header class="ranking-head">
+          <div>
+            <h2><Trophy :size="18" aria-hidden="true" /> Ranking de empresas</h2>
+            <small class="ranking-sub">
+              Ordenado de mayor a menor por {{ ordenRanking === 'completadas' ? 'facturas completadas (firmadas + recibidas)' : 'facturas totales registradas' }}.
+            </small>
+          </div>
+          <label class="ranking-filtro">
+            <span>Ordenar por</span>
+            <select v-model="ordenRanking" data-test="ranking-orden">
+              <option value="completadas">Completadas</option>
+              <option value="totales">Totales</option>
+            </select>
+          </label>
+        </header>
+
+        <div v-if="rankingOrdenado.length" class="ranking-lista">
+          <article v-for="(emp, idx) in rankingOrdenado" :key="emp.id ?? idx" class="ranking-item">
             <span class="ranking-pos" :class="{ 'ranking-pos--top': idx < 3 }">#{{ idx + 1 }}</span>
             <div class="ranking-info">
               <strong>{{ emp.razon_social }}</strong>
-              <small>{{ emp.bodegas }} bodegas · <span class="num">{{ emp.facturas }}</span> facturas</small>
+              <small>
+                {{ emp.bodegas }} bodegas ·
+                <span class="num">{{ emp.completadas ?? 0 }}</span> completadas de
+                <span class="num">{{ emp.facturas }}</span> totales
+              </small>
             </div>
             <div class="ranking-efectividad">
-              <div class="bar-track">
-                <span class="bar-fill" :style="{ width: `${emp.efectividad ?? 0}%` }"></span>
-              </div>
-              <span class="num">{{ emp.efectividad ?? 0 }}%</span>
+              <strong class="num">
+                {{ ordenRanking === 'completadas' ? (emp.completadas ?? 0) : emp.facturas }}
+                {{ ordenRanking === 'completadas' ? 'completadas' : 'totales' }}
+              </strong>
+              <small class="num">Efectividad: {{ emp.efectividad ?? 0 }}%</small>
             </div>
           </article>
         </div>
         <p v-else class="vacio">Sin empresas registradas en este periodo.</p>
       </section>
 
-      <section class="panel">
-        <h2>Salud Global del Ciclo</h2>
-        <div class="stacked-bar" role="img" aria-label="Distribución global del ciclo de facturas">
-          <span
-            class="stacked-seg stacked-seg--ok"
-            :style="{ width: `${resumen.salud_ciclo?.completadas_pct ?? 0}%` }"
-            :title="`Completadas: ${resumen.salud_ciclo?.completadas_pct ?? 0}%`"
-          ></span>
-          <span
-            class="stacked-seg stacked-seg--warn"
-            :style="{ width: `${resumen.salud_ciclo?.en_transito_pct ?? 0}%` }"
-            :title="`En Tránsito: ${resumen.salud_ciclo?.en_transito_pct ?? 0}%`"
-          ></span>
-          <span
-            class="stacked-seg stacked-seg--err"
-            :style="{ width: `${resumen.salud_ciclo?.rechazadas_pct ?? 0}%` }"
-            :title="`Rechazadas: ${resumen.salud_ciclo?.rechazadas_pct ?? 0}%`"
-          ></span>
-        </div>
-        <ul class="leyenda">
-          <li><span class="dot dot--ok"></span>Completadas <strong class="num">{{ resumen.salud_ciclo?.completadas_pct ?? 0 }}%</strong></li>
-          <li><span class="dot dot--warn"></span>En Tránsito <strong class="num">{{ resumen.salud_ciclo?.en_transito_pct ?? 0 }}%</strong></li>
-          <li><span class="dot dot--err"></span>Rechazadas <strong class="num">{{ resumen.salud_ciclo?.rechazadas_pct ?? 0 }}%</strong></li>
-        </ul>
-      </section>
+      <GraficoTortaUsuarios
+        :roles="rolesUsuario"
+        titulo="Usuarios por rol"
+      />
     </div>
-
-    <section v-if="resumen.ranking_empresas?.length" class="panel" data-test="indicadores-red">
-      <h2><TrendingUp :size="18" aria-hidden="true" /> Indicadores de la red</h2>
-      <div class="indicadores-grid">
-        <article class="indicador">
-          <span>Promedio de facturas por empresa</span>
-          <strong class="num">{{ indicadores.promedioFacturas }}</strong>
-        </article>
-        <article class="indicador">
-          <span>Efectividad media de la red</span>
-          <strong class="num">{{ indicadores.efectividadMedia }}%</strong>
-        </article>
-        <article class="indicador">
-          <span>Volumen del ranking</span>
-          <strong class="num">{{ formatearValor(indicadores.totalFacturas) }}</strong>
-        </article>
-      </div>
-    </section>
 
     <GraficoActividadMensual
       :serie="resumen.serie_temporal"
-      titulo="Actividad de la red — entregas completadas vs rechazadas"
+      titulo="Entregas completadas vs rechazadas"
     />
   </div>
 </template>
@@ -189,7 +187,7 @@ const indicadores = computed(() => {
 }
 .macro-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 14px;
 }
 .macro-card,
@@ -202,7 +200,7 @@ const indicadores = computed(() => {
 .macro-card {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 .macro-card__top {
   display: flex;
@@ -210,150 +208,109 @@ const indicadores = computed(() => {
   align-items: center;
   color: #6b7280;
   font-size: 0.85rem;
+  font-weight: 600;
 }
 .macro-card strong {
-  font-size: 1.75rem;
-  color: var(--accent, #1d4ed8);
+  font-size: 1.55rem;
+  color: #111827;
+}
+.macro-desglose {
+  color: #6b7280;
+  font-size: 0.78rem;
+  line-height: 1.35;
 }
 .split-60-40 {
   display: grid;
-  grid-template-columns: 1.5fr 1fr;
-  gap: 14px;
-  align-items: stretch;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 16px;
+}
+.ranking-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.ranking-sub {
+  display: block;
+  margin-top: 3px;
+  color: #6b7280;
+  font-size: 0.78rem;
 }
 h2 {
-  margin: 0 0 14px;
+  margin: 0;
   font-size: 1rem;
   display: flex;
   align-items: center;
   gap: 8px;
 }
+.ranking-filtro {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+  color: #6b7280;
+  font-weight: 600;
+}
+.ranking-filtro select {
+  height: 36px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  padding: 0 10px;
+  background: #fff;
+  color: #111827;
+}
 .ranking-lista {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  max-height: 250px;
+  overflow-y: auto;
+  padding-right: 4px;
 }
 .ranking-item {
   display: grid;
-  grid-template-columns: auto 1fr minmax(120px, 160px);
+  grid-template-columns: auto 1fr auto;
   align-items: center;
   gap: 12px;
   padding: 10px 12px;
-  border: 1px solid #f3f4f6;
   border-radius: 10px;
+  background: #f9fafb;
 }
 .ranking-pos {
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  background: #f3f4f6;
-  color: #374151;
   font-weight: 700;
-  font-size: 0.82rem;
-  display: grid;
-  place-items: center;
+  color: #6b7280;
+  min-width: 28px;
 }
 .ranking-pos--top {
-  background: #fef3c7;
-  color: #92400e;
+  color: #d97706;
 }
 .ranking-info {
   display: flex;
   flex-direction: column;
-  min-width: 0;
+  gap: 2px;
 }
 .ranking-info small {
   color: #6b7280;
+  font-size: 0.78rem;
 }
 .ranking-efectividad {
   display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.bar-track {
-  flex: 1;
-  height: 8px;
-  border-radius: 999px;
-  background: #e5e7eb;
-  overflow: hidden;
-}
-.bar-fill {
-  display: block;
-  height: 100%;
-  border-radius: 999px;
-  background: var(--accent, #2563eb);
-  transition: width 0.35s ease;
-}
-.stacked-bar {
-  display: flex;
-  height: 18px;
-  border-radius: 999px;
-  overflow: hidden;
-  background: #f3f4f6;
-  margin-bottom: 16px;
-}
-.stacked-seg {
-  height: 100%;
-  transition: width 0.35s ease;
-}
-.stacked-seg--ok { background: #16a34a; }
-.stacked-seg--warn { background: #f59e0b; }
-.stacked-seg--err { background: #dc2626; }
-.leyenda {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: flex;
   flex-direction: column;
-  gap: 10px;
-  font-size: 0.9rem;
+  align-items: flex-end;
+  gap: 2px;
 }
-.leyenda li {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.ranking-efectividad small {
+  color: #6b7280;
+  font-size: 0.75rem;
 }
-.leyenda strong {
-  margin-left: auto;
-}
-.dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-}
-.dot--ok { background: #16a34a; }
-.dot--warn { background: #f59e0b; }
-.dot--err { background: #dc2626; }
 .vacio {
   margin: 0;
   color: #6b7280;
   font-size: 0.9rem;
 }
-.indicadores-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-  gap: 10px;
-}
-.indicador {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
-  padding: 12px 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.indicador span {
-  font-size: 0.78rem;
-  color: #64748b;
-  font-weight: 600;
-}
-.indicador strong {
-  font-size: 1.3rem;
-  color: #111827;
-}
-@media (max-width: 900px) {
-  .macro-grid,
+@media (max-width: 820px) {
   .split-60-40 {
     grid-template-columns: 1fr;
   }

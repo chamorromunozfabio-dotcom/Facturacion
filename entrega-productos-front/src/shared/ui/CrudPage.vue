@@ -110,6 +110,8 @@ const tableSlots = computed(() =>
       :can-create="canCreate"
       :can-edit="canEdit"
       :can-delete="canDelete"
+      :can-toggle-estado="canToggleEstado"
+      :can-toggle-row="canToggleRow"
       :can-edit-row="canEditRow"
       @update:q="emit('update:q', $event)"
       @update:page="emit('update:page', $event)"

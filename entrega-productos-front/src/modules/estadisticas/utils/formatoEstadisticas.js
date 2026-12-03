@@ -9,11 +9,15 @@ function fechaISO(fecha) {
   return `${anio}-${mes}-${dia}`
 }
 
-/** Rango inicial: el mes corriente, en el formato que espera el backend. */
+export function fechaHoyISO(hoy = new Date()) {
+  return fechaISO(hoy)
+}
+
+/** Rango inicial: últimos 3 meses (desde el 1.° de hace dos meses) hasta hoy. */
 export function rangoPorDefecto(hoy = new Date()) {
   return {
-    desde: fechaISO(new Date(hoy.getFullYear(), hoy.getMonth(), 1)),
-    hasta: fechaISO(new Date(hoy.getFullYear(), hoy.getMonth() + 1, 0)),
+    desde: fechaISO(new Date(hoy.getFullYear(), hoy.getMonth() - 2, 1)),
+    hasta: fechaISO(hoy),
   }
 }
 
@@ -56,25 +60,54 @@ function normalizarFiltros(filtros) {
   }
 }
 
-function adaptarAdmin(data) {
-  const ranking = Array.isArray(data?.ranking_empresas)
-    ? data.ranking_empresas
-    : (data?.desglose_principal?.filas ?? []).map((fila, idx) => ({
-        id: fila.id ?? idx + 1,
-        razon_social: fila.razon_social ?? fila.nombre ?? 'Empresa',
-        bodegas: Number(fila.bodegas ?? 0),
-        facturas: Number(fila.facturas ?? 0),
-        efectividad: pct(fila.efectividad),
-      }))
-
+function normalizarEstadosFacturas(data) {
+  const directo = data?.estados_facturas
+  if (directo && typeof directo === 'object') {
+    return {
+      emitida: Number(directo.emitida ?? 0),
+      pendiente: Number(directo.pendiente ?? directo.entregada ?? 0),
+      firmada: Number(directo.firmada ?? 0),
+      recibida: Number(directo.recibida ?? 0),
+      rechazada: Number(directo.rechazada ?? 0),
+    }
+  }
   const porEstado = (data?.series ?? []).find((s) => s.clave === 'por_estado')?.datos ?? []
   const sumaEstado = (etiquetas) =>
     porEstado
       .filter((d) => etiquetas.includes(String(d.etiqueta ?? '').toLowerCase()))
       .reduce((acc, d) => acc + Number(d.valor ?? 0), 0)
-  const completadas = sumaEstado(['firmada', 'recibida'])
-  const transito = sumaEstado(['emitida', 'entregada'])
-  const rechazadas = sumaEstado(['rechazada'])
+  return {
+    emitida: sumaEstado(['emitida']),
+    pendiente: sumaEstado(['pendiente', 'entregada']),
+    firmada: sumaEstado(['firmada']),
+    recibida: sumaEstado(['recibida']),
+    rechazada: sumaEstado(['rechazada']),
+  }
+}
+
+function adaptarAdmin(data) {
+  const ranking = Array.isArray(data?.ranking_empresas)
+    ? data.ranking_empresas.map((fila, idx) => ({
+        id: fila.id ?? idx + 1,
+        razon_social: fila.razon_social ?? fila.nombre ?? 'Empresa',
+        bodegas: Number(fila.bodegas ?? 0),
+        facturas: Number(fila.facturas ?? 0),
+        completadas: Number(fila.completadas ?? Math.round((Number(fila.facturas ?? 0) * pct(fila.efectividad)) / 100)),
+        efectividad: pct(fila.efectividad),
+      }))
+    : (data?.desglose_principal?.filas ?? []).map((fila, idx) => ({
+        id: fila.id ?? idx + 1,
+        razon_social: fila.razon_social ?? fila.nombre ?? 'Empresa',
+        bodegas: Number(fila.bodegas ?? 0),
+        facturas: Number(fila.facturas ?? 0),
+        completadas: Number(fila.completadas ?? 0),
+        efectividad: pct(fila.efectividad),
+      }))
+
+  const estadosFacturas = normalizarEstadosFacturas(data)
+  const completadas = estadosFacturas.firmada + estadosFacturas.recibida
+  const transito = estadosFacturas.emitida + estadosFacturas.pendiente
+  const rechazadas = estadosFacturas.rechazada
   const totalEstados = completadas + transito + rechazadas
 
   const saludCiclo = data?.salud_ciclo ?? {
@@ -85,16 +118,40 @@ function adaptarAdmin(data) {
     rechazadas_pct: totalEstados ? Number(((rechazadas / totalEstados) * 100).toFixed(1)) : 0,
   }
 
+  const gobernanza = data?.gobernanza ?? {
+    empresas_activas: kpiValor(data, 'empresas_activas'),
+    empresas_pendientes: kpiValor(data, 'empresas_pendientes'),
+    empresas_suspendidas_rechazadas: kpiValor(data, 'empresas_suspendidas_rechazadas'),
+    clientes_globales: kpiValor(data, 'clientes_globales'),
+    volumen_facturas:
+      kpiValor(data, 'volumen_facturas') ||
+      kpiValor(data, 'facturas') ||
+      ranking.reduce((acc, r) => acc + Number(r.facturas ?? 0), 0),
+  }
+
+  const usuariosPorRol = {
+    admin: Number(gobernanza.usuarios_por_rol?.admin ?? 0),
+    empresa: Number(gobernanza.usuarios_por_rol?.empresa ?? gobernanza.empresas_activas ?? 0),
+    bodeguero: Number(gobernanza.usuarios_por_rol?.bodeguero ?? 0),
+    cliente: Number(gobernanza.usuarios_por_rol?.cliente ?? gobernanza.clientes_globales ?? 0),
+  }
+  const sumaRoles =
+    usuariosPorRol.admin + usuariosPorRol.empresa + usuariosPorRol.bodeguero + usuariosPorRol.cliente
+
+  const plataforma = data?.plataforma ?? {
+    usuarios_total: Number(gobernanza.usuarios_total ?? sumaRoles),
+    usuarios_por_rol: usuariosPorRol,
+    bodegas_activas: ranking.reduce((acc, r) => acc + Number(r.bodegas ?? 0), 0),
+    bodegas_totales: ranking.reduce((acc, r) => acc + Number(r.bodegas ?? 0), 0),
+    empresas_activas: Number(gobernanza.empresas_activas ?? 0),
+    empresas_pendientes: Number(gobernanza.empresas_pendientes ?? 0),
+    empresas_suspendidas_rechazadas: Number(gobernanza.empresas_suspendidas_rechazadas ?? 0),
+    total_facturas: Number(gobernanza.volumen_facturas ?? totalEstados),
+  }
+
   return {
-    gobernanza: data?.gobernanza ?? {
-      empresas_activas: kpiValor(data, 'empresas_activas'),
-      empresas_pendientes: kpiValor(data, 'empresas_pendientes'),
-      clientes_globales: kpiValor(data, 'clientes_globales'),
-      volumen_facturas:
-        kpiValor(data, 'volumen_facturas') ||
-        kpiValor(data, 'facturas') ||
-        ranking.reduce((acc, r) => acc + Number(r.facturas ?? 0), 0),
-    },
+    gobernanza,
+    plataforma,
     salud_ciclo: saludCiclo,
     ranking_empresas: ranking,
   }
@@ -113,22 +170,6 @@ function adaptarEmpresa(data) {
         efectividad: pct(fila.efectividad),
       }))
 
-  let motivos = Array.isArray(data?.motivos_rechazo) ? data.motivos_rechazo : null
-  if (!motivos) {
-    const alertas = Array.isArray(data?.alertas_detalle) ? data.alertas_detalle : []
-    const conteo = new Map()
-    for (const item of alertas) {
-      const clave = String(item?.motivo_rechazo ?? '').trim() || 'Sin motivo'
-      conteo.set(clave, (conteo.get(clave) ?? 0) + 1)
-    }
-    const totalAlertas = alertas.length || 1
-    motivos = [...conteo.entries()].map(([motivo, cantidad]) => ({
-      motivo,
-      cantidad,
-      porcentaje: Number(((cantidad / totalAlertas) * 100).toFixed(1)),
-    }))
-  }
-
   const topProductos = (data?.series ?? []).find((s) => s.clave === 'top_productos')?.datos ?? []
   const totalTop = topProductos.reduce((acc, d) => acc + Number(d.valor ?? 0), 0) || 1
   const porTipo = Array.isArray(data?.por_tipo)
@@ -141,7 +182,6 @@ function adaptarEmpresa(data) {
 
   return {
     sucursales,
-    motivos_rechazo: motivos,
     ranking_bodegueros: Array.isArray(data?.ranking_bodegueros) ? data.ranking_bodegueros : [],
     por_tipo: porTipo,
   }
@@ -215,11 +255,13 @@ export function normalizarResumen(data) {
       serie_temporal: [],
       desglose_principal: null,
       alertas_detalle: [],
+      estados_facturas: { emitida: 0, pendiente: 0, firmada: 0, recibida: 0, rechazada: 0 },
+      facturacion: null,
       gobernanza: null,
+      plataforma: null,
       salud_ciclo: null,
       ranking_empresas: [],
       sucursales: [],
-      motivos_rechazo: [],
       ranking_bodegueros: [],
       por_tipo: [],
       meta_turno: null,
@@ -242,6 +284,8 @@ export function normalizarResumen(data) {
     serie_temporal: Array.isArray(data?.serie_temporal) ? data.serie_temporal : [],
     desglose_principal: data?.desglose_principal ?? null,
     alertas_detalle: Array.isArray(data?.alertas_detalle) ? data.alertas_detalle : [],
+    estados_facturas: normalizarEstadosFacturas(data),
+    facturacion: data?.facturacion ?? null,
     ...(rol === 'admin' || data?.gobernanza ? adaptarAdmin(data) : {}),
     ...(rol === 'empresa' || data?.sucursales ? adaptarEmpresa(data) : {}),
     ...(rol === 'bodeguero' || data?.meta_turno ? adaptarBodeguero(data) : {}),
@@ -263,6 +307,8 @@ export function maximoDe(serie) {
   return Math.max(0, ...valores)
 }
 
-export function rangoInvalido(desde, hasta) {
-  return !desde || !hasta || desde > hasta
+export function rangoInvalido(desde, hasta, hoy = fechaHoyISO()) {
+  if (desde && desde > hoy) return true
+  if (hasta && hasta > hoy) return true
+  return Boolean(desde && hasta && desde > hasta)
 }

@@ -44,9 +44,7 @@ test.describe('Flujos avanzados E2E — Permisos, Rechazo/Cascada, Edición/Elim
     await irAMenu(page, 'Bodegas')
     const filaBodega = page.locator('tbody tr', { hasText: 'Bodega Norte' }).first()
     await expect(filaBodega).toContainText('Inactiva')
-    await filaBodega.locator('[data-test="edit"]').click()
-    await expect(page.locator('[data-test="modal-toggle-estado"]')).toBeDisabled()
-    await page.locator('[data-test="close-x"]').click()
+    await expect(filaBodega.locator('[data-test="toggle-estado"]')).toBeDisabled()
   })
 
   test('Avanzado 3: Edición de factura emitida (nueva línea) y eliminación con confirmación', async ({ page }) => {

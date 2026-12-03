@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue'
-import { Eye } from '@lucide/vue'
+import { Eye, Power } from '@lucide/vue'
 import AlertMessage from '../../../shared/ui/AlertMessage.vue'
 import ConfirmDelete from '../../../shared/ui/ConfirmDelete.vue'
 import DataTable from '../../../shared/ui/DataTable.vue'
@@ -189,6 +189,24 @@ function fecha(value) {
           @click="abrirDetalle(row)"
         >
           <Eye :size="14" aria-hidden="true" /><span>Ver</span>
+        </button>
+        <button
+          v-if="row.estado === 'activa'"
+          type="button"
+          class="btn btn--small"
+          data-test="toggle-estado-empresa"
+          @click="suspender(row)"
+        >
+          <Power :size="14" aria-hidden="true" /><span>Desactivar</span>
+        </button>
+        <button
+          v-else-if="row.estado === 'suspendida' || row.estado === 'rechazada'"
+          type="button"
+          class="btn btn--small"
+          data-test="toggle-estado-empresa"
+          @click="reactivar(row)"
+        >
+          <Power :size="14" aria-hidden="true" /><span>Activar</span>
         </button>
       </template>
     </DataTable>

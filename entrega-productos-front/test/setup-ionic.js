@@ -96,3 +96,40 @@ vi.mock('@ionic/vue', async () => {
     IonIcon: simple('span', 'IonIcon'),
   }
 })
+
+// Mock liviano de Chart.js / vue-chartjs para evitar errores de canvas y ResizeObserver en jsdom.
+vi.mock('chart.js', () => ({
+  Chart: { register: vi.fn() },
+  Title: {},
+  Tooltip: {},
+  Legend: {},
+  BarElement: {},
+  CategoryScale: {},
+  LinearScale: {},
+  ArcElement: {},
+}))
+
+vi.mock('vue-chartjs', async () => {
+  const { defineComponent, h } = await import('vue')
+  const chartStub = (name) =>
+    defineComponent({
+      name,
+      props: {
+        data: { type: Object, default: () => ({}) },
+        options: { type: Object, default: () => ({}) },
+      },
+      setup(props) {
+        return () =>
+          h('canvas', {
+            class: `chartjs-stub chartjs-stub--${name.toLowerCase()}`,
+            'data-labels': JSON.stringify(props.data?.labels ?? []),
+          })
+      },
+    })
+  return {
+    Bar: chartStub('Bar'),
+    Doughnut: chartStub('Doughnut'),
+    Line: chartStub('Line'),
+    Pie: chartStub('Pie'),
+  }
+})

@@ -1,6 +1,7 @@
 <script setup>
 import * as vueRouter from 'vue-router'
 import { Building2, CheckCircle2, PackageCheck } from '@lucide/vue'
+import GraficoTortaEstados from './GraficoTortaEstados.vue'
 
 defineProps({
   resumen: { type: Object, required: true },
@@ -73,6 +74,11 @@ function conformidad(prov) {
       </div>
       <p v-else class="vacio">Aún no tienes empresas proveedoras en este periodo.</p>
     </section>
+
+    <GraficoTortaEstados
+      :estados="resumen.estados_facturas"
+      titulo="Tus facturas por estado"
+    />
 
     <section v-if="resumen.ultimos_movimientos?.length" class="panel">
       <h2>Últimos 5 Movimientos</h2>

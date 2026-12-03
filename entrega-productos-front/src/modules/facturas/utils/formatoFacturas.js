@@ -1,6 +1,10 @@
 /** Helpers puros del módulo de facturas. No usan Vue ni llaman a la API. */
 
-export const ESTADOS = ['emitida', 'entregada', 'firmada', 'rechazada', 'recibida']
+export const ESTADOS = ['emitida', 'pendiente', 'firmada', 'rechazada', 'recibida']
+
+export function esPendienteFactura(estado) {
+  return estado === 'pendiente' || estado === 'entregada'
+}
 
 export const COLUMNAS = [
   { key: 'numero', label: 'Número' },

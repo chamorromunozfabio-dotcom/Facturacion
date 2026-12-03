@@ -85,7 +85,7 @@ describe('Test 24 — FacturasView (listado, detalle y acciones)', () => {
     expect(api.list).toHaveBeenCalledWith({ q: '', page: 1, limit: 10 })
 
     const opciones = wrapper.findAll('[data-test="estado-filter"] option').map((o) => o.text())
-    expect(opciones).toEqual(['Todos', 'emitida', 'entregada', 'firmada', 'rechazada', 'recibida'])
+    expect(opciones).toEqual(['Todos', 'emitida', 'pendiente', 'firmada', 'rechazada', 'recibida'])
   })
 
   it('el admin ve acciones distintas según el estado dentro del detalle', async () => {
@@ -172,7 +172,7 @@ describe('Test 24 — FacturasView (listado, detalle y acciones)', () => {
     await flushPromises()
 
     expect(api.entregar).toHaveBeenCalledWith(1)
-    expect(wrapper.text()).toContain('Factura entregada.')
+    expect(wrapper.text()).toContain('Factura entregada al cliente.')
   })
 
   it('aceptar valida la firma y la envía completa', async () => {

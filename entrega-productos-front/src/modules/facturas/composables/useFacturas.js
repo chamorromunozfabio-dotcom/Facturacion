@@ -3,6 +3,7 @@ import facturasApi, { validateFirma } from '../api/facturasApi'
 import bodegasApi from '../../catalogos/api/bodegasApi'
 import tiposApi from '../../catalogos/api/tiposApi'
 import { getErrorMessage, getFieldErrors } from '../../../shared/api/clienteHttp'
+import { notificarCambioPlataforma } from '../../../shared/utils/eventosPlataforma'
 import { tienePermiso } from '../../../shared/config/reglasPermisos'
 import { useAuthStore } from '../../auth/store/authStore'
 import { empresaParams, useEmpresaFiltro } from '../../empresas/composables/useEmpresaFiltro'
@@ -171,6 +172,7 @@ export function useFacturas() {
     try {
       await fn(id)
       patchRow(id, patch)
+      notificarCambioPlataforma()
       success(message)
     } catch (error) {
       failure(error)
@@ -181,8 +183,8 @@ export function useFacturas() {
     return simpleAction(
       facturasApi.entregar,
       row.id,
-      { estado: 'entregada' },
-      'Factura entregada. Ya está lista para recibirse.',
+      { estado: 'pendiente' },
+      'Factura entregada al cliente. Quedó pendiente de firma y confirmación.',
     )
   }
 
@@ -232,6 +234,7 @@ export function useFacturas() {
     try {
       await facturasApi.aceptar(firmaFactura.value.id, firma.value)
       patchRow(firmaFactura.value.id, { estado: 'firmada' })
+      notificarCambioPlataforma()
       closeFirma()
       success('Factura aceptada con firma. El estado ya cambió a firmada.')
     } catch (error) {
@@ -269,6 +272,7 @@ export function useFacturas() {
     try {
       await facturasApi.rechazar(rechazoFactura.value.id, motivo.value.trim())
       patchRow(rechazoFactura.value.id, { estado: 'rechazada' })
+      notificarCambioPlataforma()
       closeRechazo()
       success('Factura rechazada. El motivo quedó registrado.')
     } catch (error) {
@@ -388,6 +392,7 @@ export function useFacturas() {
         success(mensajeCreacion(created))
       }
       formErrors.value = {}
+      notificarCambioPlataforma()
       closeForm()
     } catch (error) {
       formErrors.value = getFieldErrors(error)
@@ -413,6 +418,7 @@ export function useFacturas() {
       rows.value = rows.value.filter((row) => row.id !== deleting.value.id)
       total.value = Math.max(0, total.value - 1)
       closeConfirm()
+      notificarCambioPlataforma()
       success('Factura eliminada. Ya no aparece en la lista.')
     } catch (error) {
       failure(error, 'No se pudo eliminar la factura.')

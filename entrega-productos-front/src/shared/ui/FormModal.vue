@@ -306,28 +306,11 @@ function handleSubmit() {
 
       <footer class="modal__footer">
         <div
-          v-if="editing && (puedeCambiarEstado || puedeEliminar)"
+          v-if="editing && puedeEliminar"
           class="modal__footer-actions"
           data-test="modal-actions"
         >
           <BotonBase
-            v-if="puedeCambiarEstado"
-            data-test="modal-toggle-estado"
-            type="button"
-            class="btn"
-            :disabled="loading || bloqueadoPorEmpresa"
-            :title="
-              bloqueadoPorEmpresa
-                ? 'No se puede activar mientras la empresa esté suspendida o inactiva'
-                : undefined
-            "
-            @click="emit('toggle-estado', editing)"
-          >
-            <Power :size="14" aria-hidden="true" />
-            <span>{{ editing.estado === false ? 'Activar' : 'Desactivar' }}</span>
-          </BotonBase>
-          <BotonBase
-            v-if="puedeEliminar"
             data-test="modal-delete"
             type="button"
             class="btn btn--danger"

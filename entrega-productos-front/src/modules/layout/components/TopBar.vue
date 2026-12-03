@@ -1,5 +1,6 @@
 <script setup>
 import { Menu } from '@lucide/vue'
+import NotificacionesCampana from './NotificacionesCampana.vue'
 import UserAvatarMenu from './UserAvatarMenu.vue'
 
 /** Barra superior: abre el menú en pantallas chicas y cierra la sesión. */
@@ -28,6 +29,7 @@ defineEmits(['toggle', 'logout'])
     </button>
 
     <div class="topbar-actions">
+      <NotificacionesCampana />
       <UserAvatarMenu />
     </div>
   </header>
@@ -47,6 +49,7 @@ defineEmits(['toggle', 'logout'])
   margin-left: auto;
   display: flex;
   align-items: center;
+  gap: 10px;
 }
 
 .menu-toggle {

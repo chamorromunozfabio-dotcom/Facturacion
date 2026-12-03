@@ -80,7 +80,7 @@ describe('Test 21 — API de Facturas', () => {
   })
 
   it('el modo demo cambia el estado con entregar, aceptar, rechazar y recibir', async () => {
-    expect((await facturasApi.entregar(2)).estado).toBe('entregada')
+    expect((await facturasApi.entregar(2)).estado).toBe('pendiente')
     expect((await facturasApi.aceptar(2, VALIDA)).estado).toBe('firmada')
     expect((await facturasApi.rechazar(4, 'No era lo pedido')).estado).toBe('rechazada')
     expect((await facturasApi.recibir(3)).estado).toBe('recibida')

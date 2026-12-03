@@ -67,13 +67,13 @@ describe('Test 33 — Contrato definitivo del backend', () => {
     })
   })
 
-  it('usa los estados definitivos emitida, firmada y recibida', async () => {
-    expect((await facturasApi.entregar(2)).estado).toBe('entregada')
+  it('usa los estados definitivos emitida, pendiente, firmada y recibida', async () => {
+    expect((await facturasApi.entregar(2)).estado).toBe('pendiente')
     expect((await facturasApi.aceptar(3, FIRMA)).estado).toBe('firmada')
     expect((await facturasApi.rechazar(4, 'Cantidad incorrecta')).estado).toBe('rechazada')
     expect((await facturasApi.recibir(5)).estado).toBe('recibida')
 
-    for (const estado of ['emitida', 'entregada', 'firmada', 'rechazada', 'recibida']) {
+    for (const estado of ['emitida', 'pendiente', 'firmada', 'rechazada', 'recibida']) {
       const badge = mount(StatusBadge, { props: { estado } })
       expect(badge.classes()).toContain(`status-badge--${estado}`)
       expect(badge.text()).toBe(estado)

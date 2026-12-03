@@ -356,7 +356,7 @@ const rowsByResource = {
     factura({
       id: 2,
       numero: 'FE-0002',
-      estado: 'entregada',
+      estado: 'pendiente',
       cliente: clienteJuan,
       trazabilidad: { fecha_entrega: '2026-11-18T11:00:00' },
     }),
@@ -451,11 +451,16 @@ export async function mockList(resource, params = {}) {
     )
   }
 
-  // El listado de facturas filtra por un estado exacto; en catálogos `estado: true` incluye los activos por defecto.
+  // El listado de facturas filtra por un estado exacto (aceptando equivalencia pendiente/entregada);
+  // en catálogos `estado: true` incluye los activos por defecto.
   if (params.estado === true) {
     filtered = filtered.filter((row) => row.estado !== false)
   } else if (params.estado !== undefined && params.estado !== '') {
-    filtered = filtered.filter((row) => row.estado === params.estado)
+    if (resource === 'facturas' && (params.estado === 'pendiente' || params.estado === 'entregada')) {
+      filtered = filtered.filter((row) => row.estado === 'pendiente' || row.estado === 'entregada')
+    } else {
+      filtered = filtered.filter((row) => row.estado === params.estado)
+    }
   }
 
   return {
@@ -764,17 +769,16 @@ export async function mockResumenEstadisticas(params = {}) {
   }
   const rol = sesion?.rol ?? 'admin'
 
-  const fecha_inicio = params.fecha_inicio || '2026-11-01'
-  const fecha_fin = params.fecha_fin || '2026-11-30'
-  // El contrato nuevo solo trae fecha_inicio/fecha_fin en `periodo`.
+  const fecha_inicio = params.fecha_inicio || ''
+  const fecha_fin = params.fecha_fin || ''
   const periodo = { fecha_inicio, fecha_fin }
 
-  // Factor simple por rango de fechas para que Hoy / 7 días / 30 días cambien las cifras.
-  const dias = Math.max(
-    1,
-    Math.round((new Date(fecha_fin) - new Date(fecha_inicio)) / 86400000) + 1 || 30,
-  )
-  const factorRango = dias <= 1 ? 0.15 : dias <= 7 ? 0.45 : 1
+  // Si no hay rango de fechas, se muestran todos los datos históricos (factor 1).
+  const tieneRango = Boolean(fecha_inicio && fecha_fin)
+  const dias = tieneRango
+    ? Math.max(1, Math.round((new Date(fecha_fin) - new Date(fecha_inicio)) / 86400000) + 1 || 30)
+    : 30
+  const factorRango = tieneRango ? (dias <= 1 ? 0.15 : dias <= 7 ? 0.45 : 1) : 1
   const escalar = (n) => Math.max(0, Math.round(n * factorRango))
 
   const temporalBase = [
@@ -816,11 +820,11 @@ export async function mockResumenEstadisticas(params = {}) {
     const rechazadas = escalar(filtrados.reduce((acc, p) => acc + p.rechazadas, 0))
 
     const movimientosBase = [
-      { factura_id: 88, numero_factura: 'FE-0088', empresa: 'Distribuidora Andina S.A.S.', estado: 'entregada', fecha: '2026-11-29' },
+      { factura_id: 88, numero_factura: 'FE-0088', empresa: 'Distribuidora Andina S.A.S.', estado: 'pendiente', fecha: '2026-11-29' },
       { factura_id: 81, numero_factura: 'FE-0081', empresa: 'Comercializadora del Caribe S.A.S.', estado: 'firmada', fecha: '2026-11-26' },
       { factura_id: 74, numero_factura: 'FE-0074', empresa: 'Distribuidora Andina S.A.S.', estado: 'rechazada', fecha: '2026-11-20' },
     ].filter((m) => {
-      if (params.estado === 'pendientes') return m.estado === 'entregada'
+      if (params.estado === 'pendientes') return m.estado === 'pendiente' || m.estado === 'entregada'
       if (params.estado === 'aceptadas') return m.estado === 'firmada' || m.estado === 'recibida'
       if (params.estado === 'rechazadas') return m.estado === 'rechazada'
       return true
@@ -835,6 +839,13 @@ export async function mockResumenEstadisticas(params = {}) {
         bodegueros: [],
         tipos: [],
         estados: ['todas', 'pendientes', 'aceptadas', 'rechazadas'],
+      },
+      estados_facturas: {
+        emitida: 0,
+        pendiente: pendientes,
+        firmada: Math.round(aceptadas * 0.4),
+        recibida: Math.max(0, aceptadas - Math.round(aceptadas * 0.4)),
+        rechazada: rechazadas,
       },
       accion_requerida: { pendientes_recibir_o_firmar: pendientes },
       resumen_personal: { aceptadas, rechazadas },
@@ -878,8 +889,8 @@ export async function mockResumenEstadisticas(params = {}) {
         estados: ['todas', 'pendientes', 'completadas', 'rechazadas'],
       },
       kpis: [
-        { clave: 'facturas', titulo: 'Facturas del periodo', valor: escalar(34), formato: 'numero' },
-        { clave: 'facturado', titulo: 'Facturado', valor: escalar(2145000), formato: 'moneda' },
+        { clave: 'facturas', titulo: 'Total de facturas registradas', valor: escalar(34), formato: 'numero' },
+        { clave: 'facturado', titulo: 'Total facturado', valor: escalar(2145000), formato: 'moneda' },
         { clave: 'pendientes', titulo: 'Pendientes de firma', valor: sinFirma, formato: 'numero' },
         {
           clave: 'rechazadas',
@@ -889,6 +900,13 @@ export async function mockResumenEstadisticas(params = {}) {
           alerta: rechazadas > 0,
         },
       ],
+      estados_facturas: {
+        emitida: porDespachar,
+        pendiente: sinFirma,
+        firmada: Math.round(completadas * 0.35),
+        recibida: Math.max(0, completadas - Math.round(completadas * 0.35)),
+        rechazada: rechazadas,
+      },
       serie_temporal: temporal.map((t) => ({
         fecha: t.fecha,
         completadas: escalar(t.completadas),
@@ -941,7 +959,7 @@ export async function mockResumenEstadisticas(params = {}) {
         estados: [],
       },
       kpis: [
-        { clave: 'total', titulo: 'Facturas del periodo', valor: escalar(158), formato: 'numero' },
+        { clave: 'total', titulo: 'Total de facturas registradas', valor: escalar(158), formato: 'numero' },
         { clave: 'pendientes', titulo: 'Pendientes de firma', valor: escalar(9), formato: 'numero' },
         { clave: 'tasa_aceptacion', titulo: 'Tasa de aceptación', valor: 93.2, formato: 'porcentaje' },
         {
@@ -952,16 +970,19 @@ export async function mockResumenEstadisticas(params = {}) {
           alerta: true,
         },
       ],
+      estados_facturas: {
+        emitida: escalar(12),
+        pendiente: escalar(9),
+        firmada: escalar(42),
+        recibida: escalar(87),
+        rechazada: escalar(8),
+      },
       serie_temporal: temporal.map((t) => ({
         fecha: t.fecha,
         completadas: escalar(t.completadas),
         rechazadas: escalar(t.rechazadas),
       })),
       sucursales,
-      motivos_rechazo: [
-        { motivo: 'Caja golpeada al momento de la entrega', cantidad: escalar(5), porcentaje: 62.5 },
-        { motivo: 'Faltaron dos unidades en el despacho', cantidad: escalar(3), porcentaje: 37.5 },
-      ],
       ranking_bodegueros: sucursales.map((s, idx) => ({
         id: filtradas[idx].bodeguero_id,
         nombre: s.bodeguero,
@@ -976,41 +997,93 @@ export async function mockResumenEstadisticas(params = {}) {
     }
   }
 
-  // Rol: admin (centro de comando SaaS)
-  const empresasData = [
-    { id: 1, razon_social: 'Distribuidora Andina S.A.S.', estado: 'activa', bodegas: 2, facturas: 148, rechazadas: 8, efectividad: 94.6 },
-    { id: 2, razon_social: 'Comercializadora del Caribe S.A.S.', estado: 'pendiente', bodegas: 1, facturas: 45, rechazadas: 2, efectividad: 95.5 },
-    { id: 3, razon_social: 'Logística Nacional S.A.S.', estado: 'suspendida', bodegas: 1, facturas: 22, rechazadas: 4, efectividad: 81.8 },
-  ]
-  let empresasFiltradas = empresasData
-  if (params.empresa_id) empresasFiltradas = empresasFiltradas.filter((e) => String(e.id) === String(params.empresa_id))
-  if (params.estado) empresasFiltradas = empresasFiltradas.filter((e) => e.estado === params.estado)
+  // Rol: admin (centro de comando SaaS calculado en vivo sobre los datos de la plataforma)
+  let empresasVivas = [...rowsByResource.empresas]
+  if (params.empresa_id) {
+    empresasVivas = empresasVivas.filter((e) => String(e.id) === String(params.empresa_id))
+  }
+  if (params.estado) {
+    empresasVivas = empresasVivas.filter((e) => e.estado === params.estado)
+  }
 
-  const activas = empresasFiltradas.filter((e) => e.estado === 'activa').length
-  const pendientesAprobacion = empresasFiltradas.filter((e) => e.estado === 'pendiente').length
-  const volumenFacturas = escalar(empresasFiltradas.reduce((acc, e) => acc + e.facturas, 0))
+  const activas = empresasVivas.filter((e) => e.estado === 'activa').length
+  const pendientesAprobacion = empresasVivas.filter((e) => e.estado === 'pendiente').length
+  const suspendidasRechazadas = empresasVivas.filter(
+    (e) => e.estado === 'suspendida' || e.estado === 'rechazada',
+  ).length
+
+  const empresaIds = new Set(empresasVivas.map((e) => Number(e.id)))
+  const rolDeUsuario = (u) => {
+    const directo = String(u.rol?.nombre ?? u.rol ?? u.rol_nombre ?? '').toLowerCase()
+    if (directo) return directo
+    const porId = rowsByResource.roles.find((r) => Number(r.id) === Number(u.rol_id))
+    return String(porId?.nombre ?? '').toLowerCase()
+  }
+  const usuariosFiltrados = rowsByResource.usuarios.filter((u) => {
+    if (!params.empresa_id && !params.estado) return true
+    if (u.empresa_id != null) return empresaIds.has(Number(u.empresa_id))
+    return false
+  })
+  const contarRol = (r) => usuariosFiltrados.filter((u) => rolDeUsuario(u) === r).length
+  const usuariosPorRol = {
+    admin: contarRol('admin'),
+    empresa: Math.max(contarRol('empresa'), empresasVivas.length),
+    bodeguero: contarRol('bodeguero'),
+    cliente: contarRol('cliente'),
+  }
+  const usuariosTotal =
+    usuariosPorRol.admin + usuariosPorRol.empresa + usuariosPorRol.bodeguero + usuariosPorRol.cliente
+
+  const bodegasFiltradas = rowsByResource.bodegas.filter(
+    (b) => (!params.empresa_id && !params.estado) || empresaIds.has(Number(b.empresa_id)),
+  )
+  const bodegasActivas = bodegasFiltradas.filter(
+    (b) => b.estado !== false && b.estado !== 'inactiva' && b.estado !== 0,
+  ).length
+  const bodegasTotales = bodegasFiltradas.length
+
+  const facturasVivas = rowsByResource.facturas.filter(
+    (f) => (!params.empresa_id && !params.estado) || empresaIds.has(Number(f.empresa_id)),
+  )
+  const contarFactura = (est) =>
+    facturasVivas.filter((f) => (f.estado === 'entregada' ? 'pendiente' : f.estado) === est).length
+  const emitidas = contarFactura('emitida')
+  const pendientesF = contarFactura('pendiente')
+  const firmadas = contarFactura('firmada')
+  const recibidas = contarFactura('recibida')
+  const rechazadasF = contarFactura('rechazada')
+  const volumenFacturas = escalar(facturasVivas.length)
+  const sumarMonto = (estados) =>
+    facturasVivas
+      .filter((f) => estados.includes(f.estado === 'entregada' ? 'pendiente' : f.estado))
+      .reduce((acc, f) => acc + (Number(f.total ?? f.valor_total ?? 0) || 0), 0)
+  const facturadoMonto = escalar(sumarMonto(['firmada', 'recibida']))
+  const porFacturarMonto = escalar(sumarMonto(['emitida', 'pendiente']))
+  const rechazadoMonto = escalar(sumarMonto(['rechazada']))
 
   return {
     periodo,
     generado_para: 'admin',
     filtros_disponibles: {
-      empresas: empresasData.map((e) => ({ id: e.id, nombre: e.razon_social, razon_social: e.razon_social })),
+      empresas: rowsByResource.empresas.map((e) => ({ id: e.id, nombre: e.razon_social, razon_social: e.razon_social })),
       bodegas: [],
       bodegueros: [],
       tipos: [],
-      estados: ['activa', 'pendiente', 'suspendida'],
+      estados: ['activa', 'pendiente', 'suspendida', 'rechazada'],
     },
-    kpis: [
-      { clave: 'facturas', titulo: 'Facturas del periodo', valor: volumenFacturas, formato: 'numero' },
-      { clave: 'pendientes', titulo: 'Pendientes de firma', valor: escalar(12), formato: 'numero' },
-      { clave: 'rechazadas', titulo: 'Rechazadas del periodo', valor: escalar(14), formato: 'numero', alerta: true },
-      {
-        clave: 'bodegas_activas',
-        titulo: 'Bodegas activas',
-        valor: empresasFiltradas.reduce((acc, e) => acc + e.bodegas, 0),
-        formato: 'numero',
-      },
-    ],
+    estados_facturas: {
+      emitida: escalar(emitidas),
+      pendiente: escalar(pendientesF),
+      firmada: escalar(firmadas),
+      recibida: escalar(recibidas),
+      rechazada: escalar(rechazadasF),
+    },
+    facturacion: {
+      cantidad: volumenFacturas,
+      facturado: facturadoMonto,
+      por_facturar: porFacturarMonto,
+      rechazado: rechazadoMonto,
+    },
     serie_temporal: temporal.map((t) => ({
       fecha: t.fecha,
       completadas: escalar(t.completadas),
@@ -1019,20 +1092,109 @@ export async function mockResumenEstadisticas(params = {}) {
     gobernanza: {
       empresas_activas: activas,
       empresas_pendientes: pendientesAprobacion,
-      clientes_globales: 42,
+      empresas_suspendidas_rechazadas: suspendidasRechazadas,
+      clientes_globales: usuariosPorRol.cliente,
+      usuarios_total: usuariosTotal,
+      usuarios_por_rol: usuariosPorRol,
       volumen_facturas: volumenFacturas,
     },
-    salud_ciclo: {
-      completadas_pct: 86.5,
-      en_transito_pct: 8.2,
-      rechazadas_pct: 5.3,
+    plataforma: {
+      usuarios_total: usuariosTotal,
+      usuarios_por_rol: usuariosPorRol,
+      bodegas_activas: bodegasActivas,
+      bodegas_totales: bodegasTotales,
+      empresas_activas: activas,
+      empresas_pendientes: pendientesAprobacion,
+      empresas_suspendidas_rechazadas: suspendidasRechazadas,
+      total_facturas: volumenFacturas,
     },
-    ranking_empresas: empresasFiltradas.map((e) => ({
-      id: e.id,
-      razon_social: e.razon_social,
-      bodegas: e.bodegas,
-      facturas: escalar(e.facturas),
-      efectividad: e.efectividad,
-    })),
+    salud_ciclo: {
+      completadas_pct: volumenFacturas
+        ? Number((((firmadas + recibidas) / facturasVivas.length) * 100).toFixed(1))
+        : 0,
+      en_transito_pct: volumenFacturas
+        ? Number((((emitidas + pendientesF) / facturasVivas.length) * 100).toFixed(1))
+        : 0,
+      rechazadas_pct: volumenFacturas
+        ? Number(((rechazadasF / facturasVivas.length) * 100).toFixed(1))
+        : 0,
+    },
+    ranking_empresas: empresasVivas.map((e) => {
+      const facs = facturasVivas.filter((f) => Number(f.empresa_id) === Number(e.id))
+      const comp = facs.filter((f) => f.estado === 'firmada' || f.estado === 'recibida').length
+      const tot = facs.length
+      const bds = bodegasFiltradas.filter((b) => Number(b.empresa_id) === Number(e.id)).length
+      return {
+        id: e.id,
+        razon_social: e.razon_social,
+        bodegas: bds,
+        facturas: escalar(tot),
+        completadas: escalar(comp),
+        efectividad: tot ? Number(((comp / tot) * 100).toFixed(1)) : 0,
+      }
+    }),
   }
+}
+
+/** Notificaciones de ejemplo según el rol autenticado para la campanita superior. */
+export function notificacionesPorRol(rol) {
+  if (rol === 'admin') {
+    return [
+      {
+        id: 'adm-1',
+        titulo: 'Empresa pendiente de aprobación',
+        detalle: 'Comercializadora del Caribe S.A.S. espera revisión.',
+        to: '/empresas',
+      },
+      {
+        id: 'adm-2',
+        titulo: 'Resumen de plataforma actualizado',
+        detalle: 'Revisa el estado general y ranking de empresas.',
+        to: '/estadisticas',
+      },
+    ]
+  }
+  if (rol === 'cliente') {
+    return [
+      {
+        id: 'cli-1',
+        titulo: 'Facturas pendientes por firmar',
+        detalle: 'Tienes entregas esperando tu firma y confirmación.',
+        to: '/facturas',
+      },
+    ]
+  }
+  if (rol === 'bodeguero') {
+    return [
+      {
+        id: 'bod-1',
+        titulo: 'Factura emitida lista para entregar',
+        detalle: 'Revisa los despachos pendientes en tu bodega.',
+        to: '/facturas',
+      },
+      {
+        id: 'bod-2',
+        titulo: 'Factura rechazada por cliente',
+        detalle: 'Hay una incidencia reciente que requiere seguimiento.',
+        to: '/facturas',
+      },
+    ]
+  }
+  if (rol === 'empresa') {
+    return [
+      {
+        id: 'emp-1',
+        titulo: 'Factura rechazada recientemente',
+        detalle: 'Revisa el motivo de rechazo en Facturas.',
+        to: '/facturas',
+      },
+      {
+        id: 'emp-2',
+        titulo: 'Desempeño de tus bodegas',
+        detalle: 'Consulta la distribución por estado en Estadísticas.',
+        to: '/estadisticas',
+      },
+    ]
+  }
+  return []
 }

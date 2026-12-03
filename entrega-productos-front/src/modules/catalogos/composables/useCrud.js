@@ -1,5 +1,6 @@
 import { computed, onMounted, ref, unref, watch } from 'vue'
 import { getErrorMessage } from '../../../shared/api/clienteHttp'
+import { notificarCambioPlataforma } from '../../../shared/utils/eventosPlataforma'
 import { tienePermiso } from '../../../shared/config/reglasPermisos'
 import { useAuthStore } from '../../auth/store/authStore'
 import { changedFields, errorMessage, paramsLista } from '../utils/helpersCrud'
@@ -159,6 +160,7 @@ export function useCrud(config) {
         }
       }
       modalOpen.value = false
+      notificarCambioPlataforma()
       if (despuesDeGuardar) despuesDeGuardar(clean)
     } catch (error) {
       alert.value = {
@@ -184,6 +186,7 @@ export function useCrud(config) {
       confirmOpen.value = false
       // Si el borrado se pidió desde el modal de edición, este también se cierra.
       modalOpen.value = false
+      notificarCambioPlataforma()
       alert.value = {
         type: 'success',
         message: resolver(mensajes.eliminado, deleting.value),
@@ -215,6 +218,7 @@ export function useCrud(config) {
       if (editing.value && editing.value.id === row.id) {
         editing.value = { ...editing.value, estado: updated?.estado ?? nuevoEstado }
       }
+      notificarCambioPlataforma()
       alert.value = {
         type: 'success',
         message: `${nuevoEstado ? 'Activado' : 'Desactivado'} correctamente.`,

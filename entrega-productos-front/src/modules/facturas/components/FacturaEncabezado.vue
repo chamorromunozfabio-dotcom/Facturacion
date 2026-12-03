@@ -1,6 +1,8 @@
 <script setup>
 import BuscadorCliente from './BuscadorCliente.vue'
-import { formaPagoOptions, medioPagoOptions } from '../utils/facturaCampos'
+import { fechaHoyFactura, formaPagoOptions, medioPagoOptions } from '../utils/facturaCampos'
+
+const fechaHoy = fechaHoyFactura()
 
 /** Datos generales de la factura: cliente, bodega, pagos, fecha y notas. */
 defineProps({
@@ -80,7 +82,14 @@ defineEmits(['marcar', 'buscar-cliente', 'update:empresaId'])
 
     <label v-if="esCredito">
       Fecha de vencimiento *
-      <input v-model="form.fecha_vencimiento" data-test="field-fecha_vencimiento" type="date" @change="$emit('marcar', 'fecha_vencimiento')" />
+      <input
+        v-model="form.fecha_vencimiento"
+        data-test="field-fecha_vencimiento"
+        type="date"
+        :min="fechaHoy"
+        @change="$emit('marcar', 'fecha_vencimiento')"
+        @input="$emit('marcar', 'fecha_vencimiento')"
+      />
       <small v-if="errores.fecha_vencimiento" data-test="error-fecha_vencimiento" class="campo-error">{{ errores.fecha_vencimiento }}</small>
     </label>
 

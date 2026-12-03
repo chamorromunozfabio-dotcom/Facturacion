@@ -39,10 +39,11 @@ const hayAcciones = computed(() => {
   const factura = props.factura
   if (!factura || props.loading) return false
   const estado = factura.estado
+  const pendiente = estado === 'pendiente' || estado === 'entregada'
   return (
     (props.canEntregar && estado === 'emitida') ||
-    (props.canAceptar && estado === 'entregada') ||
-    (props.canRechazar && estado === 'entregada') ||
+    (props.canAceptar && pendiente) ||
+    (props.canRechazar && pendiente) ||
     (props.canRecibir && estado === 'firmada') ||
     (props.canEdit && estado === 'emitida') ||
     (props.canDelete && estado === 'emitida')
@@ -69,7 +70,16 @@ const hayAcciones = computed(() => {
     </header>
     <div class="modal__body">
       <p v-if="loading">Cargando detalle...</p>
-      <FacturaDetalleContenido v-else-if="factura" :factura="factura" :mostrar-empresa="mostrarEmpresa" />
+      <template v-else-if="factura">
+        <p
+          v-if="factura.estado === 'pendiente' || factura.estado === 'entregada'"
+          class="nota-pendiente"
+          data-test="nota-pendiente"
+        >
+          Pendiente de firma y confirmación de recepción por parte del cliente.
+        </p>
+        <FacturaDetalleContenido :factura="factura" :mostrar-empresa="mostrarEmpresa" />
+      </template>
     </div>
     <footer v-if="hayAcciones" class="modal__footer">
       <button
@@ -82,7 +92,7 @@ const hayAcciones = computed(() => {
         <Truck :size="14" aria-hidden="true" /><span>Entregar</span>
       </button>
       <button
-        v-if="canAceptar && factura.estado === 'entregada'"
+        v-if="canAceptar && (factura.estado === 'pendiente' || factura.estado === 'entregada')"
         type="button"
         class="btn btn--primary"
         data-test="detail-aceptar"
@@ -91,7 +101,7 @@ const hayAcciones = computed(() => {
         <Check :size="14" aria-hidden="true" /><span>Aceptar</span>
       </button>
       <button
-        v-if="canRechazar && factura.estado === 'entregada'"
+        v-if="canRechazar && (factura.estado === 'pendiente' || factura.estado === 'entregada')"
         type="button"
         class="btn btn--danger"
         data-test="detail-rechazar"
@@ -135,6 +145,7 @@ const hayAcciones = computed(() => {
 h2 { margin: 0; font-size: 1.1rem; }
 .modal__close { border: 0; background: transparent; font-size: 1.6rem; cursor: pointer; color: #6b7280; }
 .modal__body { padding: 20px; }
+.nota-pendiente { margin: 0 0 12px; padding: 10px 12px; border-radius: 8px; background: #fffbeb; border: 1px solid #fde68a; color: #92400e; font-size: 0.85rem; }
 .modal__footer { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; padding: 12px 20px; border-top: 1px solid #e5e7eb; }
 .btn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #d1d5db; background: #fff; color: #374151; border-radius: 8px; padding: 8px 14px; cursor: pointer; font-weight: 600; }
 .btn--primary { background: #2563eb; border-color: #2563eb; color: #fff; }

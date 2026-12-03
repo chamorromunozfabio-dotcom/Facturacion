@@ -1,6 +1,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import empresasApi from '../api/empresasApi'
-import { getErrorMessage } from '../../../shared/api/clienteHttp'
+import { getErrorMessage, getFieldErrors } from '../../../shared/api/clienteHttp'
+import { notificarCambioPlataforma } from '../../../shared/utils/eventosPlataforma'
 import { registrar } from '../../auth/api/registroApi'
 import { erroresDelBackend } from '../../auth/utils/validacionRegistro'
 
@@ -102,6 +103,7 @@ export function useEmpresas() {
       if (detalleEmpresa.value?.id === row.id) {
         detalleEmpresa.value = { ...detalleEmpresa.value, estado: nuevoEstado, ...extra, ...actualizada }
       }
+      notificarCambioPlataforma()
       alert.value = { type: 'success', message: mensaje }
       return true
     } catch (error) {
@@ -234,6 +236,7 @@ export function useEmpresas() {
       rows.value = rows.value.filter((row) => row.id !== deleting.value.id)
       total.value = Math.max(0, total.value - 1)
       confirmOpen.value = false
+      notificarCambioPlataforma()
       alert.value = { type: 'success', message: `"${nombre}" fue eliminada definitivamente.` }
     } catch (error) {
       confirmOpen.value = false
@@ -254,6 +257,7 @@ export function useEmpresas() {
       }
       crearOpen.value = false
       await load()
+      notificarCambioPlataforma()
       alert.value = {
         type: 'success',
         message: `"${payload.razon_social}" fue creada y activada.`,
