@@ -31,11 +31,25 @@ const empresaForm = reactive({
   direccion: String(auth.user?.empresa?.direccion ?? ''),
 })
 
-function syncFormsFromUser(u) {
+function syncFormsFromUser(u, prev) {
   if (!u) return
-  perfilForm.telefono = String(u.telefono ?? '')
-  perfilForm.direccion = String(u.direccion ?? '')
-  if (u.empresa) {
+  const perfilSinEditar =
+    !prev ||
+    (perfilForm.telefono === String(prev.telefono ?? '') &&
+      perfilForm.direccion === String(prev.direccion ?? ''))
+  if (perfilSinEditar) {
+    perfilForm.telefono = String(u.telefono ?? '')
+    perfilForm.direccion = String(u.direccion ?? '')
+  }
+
+  const empresaSinEditar =
+    !prev?.empresa ||
+    (empresaForm.razon_social === String(prev.empresa.razon_social ?? '') &&
+      empresaForm.representante === String(prev.empresa.representante ?? '') &&
+      empresaForm.correo === String(prev.empresa.correo ?? '') &&
+      empresaForm.telefono === String(prev.empresa.telefono ?? '') &&
+      empresaForm.direccion === String(prev.empresa.direccion ?? ''))
+  if (u.empresa && empresaSinEditar) {
     empresaForm.razon_social = String(u.empresa.razon_social ?? '')
     empresaForm.representante = String(u.empresa.representante ?? '')
     empresaForm.correo = String(u.empresa.correo ?? '')

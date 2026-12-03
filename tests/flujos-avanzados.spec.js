@@ -111,7 +111,7 @@ test.describe('Flujos avanzados E2E — Permisos, Rechazo/Cascada, Edición/Elim
     await page.locator('[data-test="avatar-trigger"]').click()
     await page.locator('[data-test="menu-mi-perfil"]').click()
     await expect(page).toHaveURL(/\/perfil/)
-    await page.waitForTimeout(300)
+    await expect(page.locator('[data-test="empresa-representante"]')).toHaveValue('Ana Torres')
 
     // Editar datos de empresa (completar campos requeridos)
     await page.locator('[data-test="empresa-representante"]').fill('Carolina Méndez')
