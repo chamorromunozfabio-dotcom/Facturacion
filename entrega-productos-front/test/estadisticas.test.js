@@ -309,7 +309,18 @@ describe('Test 59 — Estadísticas personalizadas por rol', () => {
 
       expect(wrapper.find('[data-test="serie-actividad"]').exists()).toBe(true)
       expect(wrapper.find('.chartjs-stub--bar').exists()).toBe(true)
-      expect(wrapper.find('.chartjs-stub--doughnut').exists()).toBe(true)
+      if (caso.rol === 'empresa') {
+        expect(wrapper.find('[data-test="torta-productos"] .chartjs-stub--bar').exists()).toBe(true)
+        expect(wrapper.find('[data-test="filtro-bodeguero-wrap"]').exists()).toBe(false)
+        expect(wrapper.text()).toContain('Ranking de bodegueros')
+        expect(wrapper.find('[data-test="ranking-bodegueros"]').text()).toContain('$')
+        const statsTexto = wrapper.find('[data-test="sucursal-stats"]').text()
+        expect(statsTexto).toContain('Completadas:')
+        expect(statsTexto).toContain('Pendientes:')
+        expect(statsTexto).not.toContain('Rechazadas:')
+      } else {
+        expect(wrapper.find('.chartjs-stub--doughnut').exists()).toBe(true)
+      }
       expect(wrapper.text()).toContain(caso.texto)
       wrapper.unmount()
     }
@@ -358,7 +369,7 @@ describe('Test 59 — Estadísticas personalizadas por rol', () => {
 
     expect(wrapperBodeguero.find('[data-test="filtro-empresa-wrap"]').exists()).toBe(false)
     expect(wrapperBodeguero.find('[data-test="filtro-bodega-wrap"]').exists()).toBe(false)
-    expect(wrapperBodeguero.find('[data-test="filtro-tipo-wrap"]').exists()).toBe(true)
+    expect(wrapperBodeguero.find('[data-test="filtro-tipo-wrap"]').exists()).toBe(false)
     expect(wrapperBodeguero.find('[data-test="rango-fechas"]').exists()).toBe(true)
     wrapperBodeguero.unmount()
 
@@ -371,6 +382,9 @@ describe('Test 59 — Estadísticas personalizadas por rol', () => {
     await wrapperEmpresa.find('[data-test="filtro-bodega"]').setValue('1')
     await flushPromises()
     expect(spy).toHaveBeenLastCalledWith(expect.objectContaining({ bodega_id: 1 }))
+    expect(wrapperEmpresa.findAll('.sucursal-card')).toHaveLength(1)
+    expect(wrapperEmpresa.find('[data-test="torta-productos"] .chartjs-stub--bar').exists()).toBe(true)
+    expect(wrapperEmpresa.find('[data-test="serie-actividad"] .chartjs-stub--bar').exists()).toBe(true)
 
     await wrapperEmpresa.find('[data-test="limpiar-filtros"]').trigger('click')
     await flushPromises()
@@ -476,6 +490,65 @@ describe('Test 59 — Estadísticas personalizadas por rol', () => {
     expect(spy.mock.calls.length).toBeGreaterThan(llamadasIniciales)
     wrapper.unmount()
     spy.mockRestore()
+  })
+
+  it('el filtro de fecha envía fecha_inicio y fecha_fin y afecta los datos calculados', async () => {
+    localStorage.setItem('user', JSON.stringify({ rol: 'empresa' }))
+    const spy = vi.spyOn(estadisticasApi, 'getResumen')
+    const wrapper = mount(EstadisticasView)
+    await flushPromises()
+
+    await wrapper.find('[data-test="filtro-desde"]').setValue('2026-11-01')
+    await wrapper.find('[data-test="filtro-hasta"]').setValue('2026-11-10')
+    await flushPromises()
+
+    expect(spy).toHaveBeenLastCalledWith(
+      expect.objectContaining({ fecha_inicio: '2026-11-01', fecha_fin: '2026-11-10' }),
+    )
+    const resumenSinDatos = await getResumen({ fecha_inicio: '2026-01-01', fecha_fin: '2026-01-02' })
+    const resumenConDatos = await getResumen({ fecha_inicio: '2026-11-01', fecha_fin: '2026-11-30' })
+    expect(resumenConDatos.estados_facturas.recibida).toBeGreaterThanOrEqual(
+      resumenSinDatos.estados_facturas.recibida,
+    )
+    expect(leer('../src/modules/estadisticas/api/estadisticasApi.js')).toContain('creado_en')
+    wrapper.unmount()
+    spy.mockRestore()
+  })
+
+  it('refresca automáticamente las estadísticas cada 30s en tiempo real', async () => {
+    vi.useFakeTimers()
+    localStorage.setItem('user', JSON.stringify({ rol: 'admin' }))
+    const spy = vi.spyOn(estadisticasApi, 'getResumen')
+    const wrapper = mount(crearProbe())
+    await flushPromises()
+    const llamadasIniciales = spy.mock.calls.length
+
+    await vi.advanceTimersByTimeAsync(30000)
+    await flushPromises()
+    expect(spy.mock.calls.length).toBeGreaterThan(llamadasIniciales)
+
+    wrapper.unmount()
+    spy.mockRestore()
+    vi.useRealTimers()
+  })
+
+  it('el panel de cliente en Estadísticas usa solo sus estados (Pendiente, Completada, Rechazada)', async () => {
+    localStorage.setItem('user', JSON.stringify({ rol: 'cliente' }))
+    const wrapper = mount(EstadisticasView)
+    await flushPromises()
+
+    const torta = wrapper.find('[data-test="torta-estados"] .chartjs-stub--doughnut')
+    expect(torta.exists()).toBe(true)
+    const chartProps = wrapper.findComponent({ name: 'Doughnut' }).props('data')
+    expect(chartProps.labels).toEqual(['Pendiente', 'Completada', 'Rechazada'])
+    expect(wrapper.text()).not.toContain('firmada')
+    expect(wrapper.text()).not.toContain('emitida')
+    expect(wrapper.text()).toContain('90.0% conforme')
+    expect(wrapper.text()).toContain('100.0% conforme')
+    expect(wrapper.find('[data-test="prov-stats"]').text()).toContain('Completados:')
+    expect(wrapper.find('[data-test="prov-stats"]').text()).toContain('Rechazados:')
+    expect(wrapper.text()).not.toContain('Total pedidos:')
+    wrapper.unmount()
   })
 
   it('conserva todos los componentes modulares documentados', () => {

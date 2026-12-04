@@ -14,8 +14,48 @@ export const COLUMNAS = [
   { key: 'total', label: 'Total' },
 ]
 
-export function estadosPara(esCliente) {
-  return esCliente ? ESTADOS.filter((estado) => estado !== 'emitida') : ESTADOS
+export function etiquetaEstado(estado, esCliente = false) {
+  const norm = String(estado ?? '').trim().toLowerCase() === 'entregada'
+    ? 'pendiente'
+    : String(estado ?? '').trim().toLowerCase()
+  if (norm === 'emitida') return 'Emitida'
+  if (norm === 'pendiente') return 'Pendiente'
+  if (norm === 'firmada') return esCliente ? 'Completada' : 'Firmada'
+  if (norm === 'rechazada') return 'Rechazada'
+  if (norm === 'recibida') return 'Completada'
+  return estado ?? ''
+}
+
+export function estadosPara(esCliente, acciones = null) {
+  if (esCliente) {
+    return [
+      { value: 'pendiente', label: 'Pendiente' },
+      { value: 'rechazada', label: 'Rechazada' },
+      { value: 'completada', label: 'Completada' },
+    ]
+  }
+  const todos = ESTADOS.map((estado) => ({
+    value: estado,
+    label: etiquetaEstado(estado, false),
+  }))
+  if (!acciones || acciones.esAdmin || acciones.esEmpresa) return todos
+
+  const puedeEmitida = Boolean(
+    acciones.canCreate || acciones.canEdit || acciones.canDelete || acciones.canEntregar,
+  )
+  const puedeFirmada = Boolean(acciones.canRecibir)
+  const puedePendiente = Boolean(
+    acciones.canEntregar || acciones.canAceptar || acciones.canRechazar || acciones.canRecibir,
+  )
+  const tieneAlgunPermisoCambio = puedeEmitida || puedeFirmada || puedePendiente
+  if (!tieneAlgunPermisoCambio) return todos
+
+  return todos.filter(({ value }) => {
+    if (value === 'emitida') return puedeEmitida
+    if (value === 'pendiente') return puedePendiente
+    if (value === 'firmada') return puedeFirmada
+    return true
+  })
 }
 
 /** El backend filtra por token; esto solo evita mostrar filas ajenas si vienen en la respuesta. */

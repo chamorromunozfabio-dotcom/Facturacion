@@ -4,6 +4,7 @@
  * Muestra el desplegable directamente debajo del input con las coincidencias.
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { coincideBusqueda, normalizarTextoBusqueda } from '../../../shared/utils/normalizarBusqueda'
 
 const props = defineProps({
   clientes: { type: Array, default: () => [] },
@@ -17,14 +18,6 @@ const texto = ref('')
 const abierto = ref(false)
 const indice = ref(0)
 const raiz = ref(null)
-
-function normalizar(valor) {
-  return String(valor ?? '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .trim()
-}
 
 const seleccionado = computed(() =>
   props.clientes.find((c) => String(c.id) === String(props.modelValue)),
@@ -51,14 +44,10 @@ watch(
 )
 
 const coincidencias = computed(() => {
-  const termino = normalizar(texto.value)
+  const termino = normalizarTextoBusqueda(texto.value)
   const lista = !termino
     ? props.clientes
-    : props.clientes.filter((c) =>
-        [c.nombre, c.numero_documento, c.correo]
-          .filter(Boolean)
-          .some((campo) => normalizar(campo).includes(termino)),
-      )
+    : props.clientes.filter((c) => coincideBusqueda([c.nombre, c.numero_documento, c.correo], texto.value))
   return (lista.length ? lista : props.clientes).slice(0, 8)
 })
 

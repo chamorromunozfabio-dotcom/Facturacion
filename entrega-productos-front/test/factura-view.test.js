@@ -85,7 +85,7 @@ describe('Test 24 — FacturasView (listado, detalle y acciones)', () => {
     expect(api.list).toHaveBeenCalledWith({ q: '', page: 1, limit: 10 })
 
     const opciones = wrapper.findAll('[data-test="estado-filter"] option').map((o) => o.text())
-    expect(opciones).toEqual(['Todos', 'emitida', 'pendiente', 'firmada', 'rechazada', 'recibida'])
+    expect(opciones).toEqual(['Todos', 'Emitida', 'Pendiente', 'Firmada', 'Rechazada', 'Completada'])
   })
 
   it('el admin ve acciones distintas según el estado dentro del detalle', async () => {
@@ -128,7 +128,8 @@ describe('Test 24 — FacturasView (listado, detalle y acciones)', () => {
 
     expect(wrapper.find('[data-test="create"]').exists()).toBe(false)
     const opciones = wrapper.findAll('[data-test="estado-filter"] option').map((o) => o.text())
-    expect(opciones).not.toContain('emitida')
+    expect(opciones).toEqual(['Todos', 'Pendiente', 'Rechazada', 'Completada'])
+    expect(wrapper.findAll('tbody tr')[2].find('.status-badge').text()).toBe('Completada')
 
     const entregada = wrapper.findAll('tbody tr')[1]
     expect(entregada.find('[data-test="ver"]').exists()).toBe(true)

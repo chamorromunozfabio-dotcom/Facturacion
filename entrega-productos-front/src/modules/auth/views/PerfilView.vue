@@ -5,6 +5,7 @@ import AlertMessage from '../../../shared/ui/AlertMessage.vue'
 import StatusBadge from '../../../shared/ui/StatusBadge.vue'
 import { getErrorMessage } from '../../../shared/api/clienteHttp'
 import { actualizarPerfil, cambiarContrasena } from '../api/perfilApi'
+import bodegasApi from '../../catalogos/api/bodegasApi'
 import { saveUser } from '../config/almacenSesion'
 import { useAuthStore } from '../store/authStore'
 
@@ -16,7 +17,25 @@ const savingEmpresa = ref(false)
 const savingPass = ref(false)
 
 const esEmpresa = computed(() => auth.role === 'empresa')
+const esBodeguero = computed(() => auth.role === 'bodeguero')
 const empresa = computed(() => auth.user?.empresa ?? null)
+const bodegaAsignada = ref(null)
+
+const empresaCuentaNombre = computed(
+  () =>
+    auth.user?.empresa?.razon_social ||
+    auth.user?.empresa_nombre ||
+    bodegaAsignada.value?.empresa_nombre ||
+    '',
+)
+
+const bodegaCuentaNombre = computed(
+  () =>
+    auth.user?.bodega?.nombre ||
+    auth.user?.bodega_nombre ||
+    bodegaAsignada.value?.nombre ||
+    '',
+)
 
 const perfilForm = reactive({
   telefono: String(auth.user?.telefono ?? ''),
@@ -60,8 +79,24 @@ function syncFormsFromUser(u, prev) {
 
 watch(() => auth.user, syncFormsFromUser, { deep: true })
 
+async function cargarBodegaCuenta() {
+  if (!esBodeguero.value || auth.user?.bodega?.nombre || auth.user?.bodega_nombre) return
+  try {
+    const res = await bodegasApi.list({ page: 1, limit: 100 })
+    const lista = res?.data ?? []
+    const propia = lista.find(
+      (b) => auth.user?.id != null && String(b.bodeguero_id) === String(auth.user.id),
+    )
+    const sinCampoResponsable = lista.length === 1 && lista[0].bodeguero_id === undefined
+    bodegaAsignada.value = propia ?? (sinCampoResponsable ? lista[0] : null)
+  } catch {
+    bodegaAsignada.value = null
+  }
+}
+
 onMounted(() => {
   if (typeof auth.fetchMe === 'function') auth.fetchMe().catch(() => {})
+  cargarBodegaCuenta()
 })
 
 const passForm = reactive({
@@ -321,6 +356,14 @@ async function guardarContrasena() {
           <div>
             <dt>Documento / NIT</dt>
             <dd>{{ documento }}</dd>
+          </div>
+          <div v-if="esBodeguero || empresaCuentaNombre">
+            <dt>Empresa</dt>
+            <dd data-test="perfil-empresa-nombre">{{ empresaCuentaNombre || 'Sin empresa asociada' }}</dd>
+          </div>
+          <div v-if="esBodeguero || bodegaCuentaNombre">
+            <dt>Bodega</dt>
+            <dd data-test="perfil-bodega-nombre">{{ bodegaCuentaNombre || 'Sin bodega asignada' }}</dd>
           </div>
         </dl>
 

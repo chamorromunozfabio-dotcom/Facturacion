@@ -43,10 +43,11 @@ function abrirFactura(facturaId) {
     <div class="cola-grid">
       <article class="cola-card cola-card--despacho">
         <div class="cola-card__head">
-          <span>Listas para Despachar</span>
+          <span>Facturas por entregar</span>
           <PackageCheck :size="18" aria-hidden="true" />
         </div>
         <strong class="cola-num num">{{ resumen.cola_operativa?.por_despachar ?? 0 }}</strong>
+        <small>Facturas emitidas que aún esperan salir a entrega.</small>
         <button
           type="button"
           class="cola-btn"
@@ -78,7 +79,7 @@ function abrirFactura(facturaId) {
 
     <GraficoProductosBodega
       :productos="resumen.por_tipo"
-      titulo="Categorías más facturadas"
+      titulo="Productos más facturados"
     />
 
     <section class="panel">

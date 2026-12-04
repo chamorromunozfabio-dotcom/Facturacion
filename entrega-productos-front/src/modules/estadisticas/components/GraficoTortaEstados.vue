@@ -14,6 +14,7 @@ ChartJS.register(ArcElement, Tooltip, Legend, pluginValoresDoughnut)
 
 const props = defineProps({
   titulo: { type: String, default: 'Distribución por estado de factura' },
+  esCliente: { type: Boolean, default: false },
   estados: {
     type: Object,
     default: () => ({}),
@@ -24,12 +25,34 @@ const ORDEN_ESTADOS = [
   { key: 'emitida', label: 'Emitida', color: '#3b82f6' },
   { key: 'pendiente', label: 'Pendiente', color: '#f59e0b' },
   { key: 'firmada', label: 'Firmada', color: '#10b981' },
-  { key: 'recibida', label: 'Recibida', color: '#059669' },
+  { key: 'recibida', label: 'Completada', color: '#059669' },
   { key: 'rechazada', label: 'Rechazada', color: '#ef4444' },
 ]
 
 const items = computed(() => {
   const fuente = props.estados ?? {}
+  if (props.esCliente) {
+    return [
+      {
+        key: 'pendiente',
+        label: 'Pendiente',
+        color: '#f59e0b',
+        valor: Math.max(0, Number(fuente.pendiente ?? fuente.entregada ?? 0) || 0),
+      },
+      {
+        key: 'completada',
+        label: 'Completada',
+        color: '#059669',
+        valor: Math.max(0, (Number(fuente.firmada ?? 0) || 0) + (Number(fuente.recibida ?? 0) || 0)),
+      },
+      {
+        key: 'rechazada',
+        label: 'Rechazada',
+        color: '#ef4444',
+        valor: Math.max(0, Number(fuente.rechazada ?? 0) || 0),
+      },
+    ]
+  }
   return ORDEN_ESTADOS.map((item) => {
     const val =
       item.key === 'pendiente'

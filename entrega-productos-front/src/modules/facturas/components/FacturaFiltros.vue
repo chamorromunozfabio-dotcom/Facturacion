@@ -16,7 +16,9 @@ defineEmits(['update:modelValue'])
       @change="$emit('update:modelValue', $event.target.value)"
     >
       <option value="">Todos</option>
-      <option v-for="estado in options" :key="estado" :value="estado">{{ estado }}</option>
+      <option v-for="opt in options" :key="opt.value ?? opt" :value="opt.value ?? opt">
+        {{ opt.label ?? opt }}
+      </option>
     </select>
   </label>
 </template>

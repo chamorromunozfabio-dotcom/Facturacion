@@ -16,8 +16,12 @@ const perfilApi = vi.hoisted(() => ({
   actualizarPerfil: vi.fn(),
   cambiarContrasena: vi.fn(),
 }))
+const bodegasApi = vi.hoisted(() => ({
+  list: vi.fn(),
+}))
 
 vi.mock('../src/modules/auth/api/perfilApi', () => perfilApi)
+vi.mock('../src/modules/catalogos/api/bodegasApi', () => ({ default: bodegasApi }))
 
 import UserAvatarMenu from '../src/modules/layout/components/UserAvatarMenu.vue'
 import PerfilView from '../src/modules/auth/views/PerfilView.vue'
@@ -29,6 +33,7 @@ describe('UserAvatarMenu y PerfilView (incluye datos de empresa en Mi perfil)', 
     localStorage.clear()
     setActivePinia(createPinia())
     vi.clearAllMocks()
+    bodegasApi.list.mockResolvedValue({ data: [] })
   })
 
   it('UserAvatarMenu muestra Mi perfil y el badge de empresa cuando aplica (sin Mi empresa)', async () => {
@@ -158,5 +163,46 @@ describe('UserAvatarMenu y PerfilView (incluye datos de empresa en Mi perfil)', 
       direccion: 'Calle 10 # 20-30',
     })
     expect(useAuthStore().user.empresa.representante).toBe('Laura Gómez')
+  })
+
+  it('PerfilView muestra empresa y bodega asignada para bodeguero en Datos de cuenta', async () => {
+    useAuthStore().saveSession('tok', {
+      id: 152,
+      nombre: 'Carlos Ramírez',
+      correo: 'carlos.ramirez@demo-entrega.com',
+      rol: 'bodeguero',
+      empresa: { id: 11, razon_social: 'Distribuidora Andina S.A.S.', estado: 'activa' },
+    })
+    bodegasApi.list.mockResolvedValue({
+      data: [
+        { id: 112, nombre: 'Bodega Andina Norte', bodeguero_id: 152, empresa_nombre: 'Distribuidora Andina S.A.S.' },
+        { id: 113, nombre: 'Bodega Andina Sur', bodeguero_id: null },
+      ],
+    })
+
+    const wrapper = mount(PerfilView)
+    await flushPromises()
+
+    expect(wrapper.find('[data-test="perfil-empresa-nombre"]').text()).toBe('Distribuidora Andina S.A.S.')
+    expect(wrapper.find('[data-test="perfil-bodega-nombre"]').text()).toBe('Bodega Andina Norte')
+  })
+
+  it('PerfilView muestra "Sin bodega asignada" si el bodeguero no tiene bodega', async () => {
+    useAuthStore().saveSession('tok', {
+      id: 152,
+      nombre: 'Carlos Ramírez',
+      correo: 'carlos.ramirez@demo-entrega.com',
+      rol: 'bodeguero',
+      empresa_nombre: 'Distribuidora Andina S.A.S.',
+    })
+    bodegasApi.list.mockResolvedValue({
+      data: [{ id: 112, nombre: 'Bodega Andina Norte', bodeguero_id: null }],
+    })
+
+    const wrapper = mount(PerfilView)
+    await flushPromises()
+
+    expect(wrapper.find('[data-test="perfil-empresa-nombre"]').text()).toBe('Distribuidora Andina S.A.S.')
+    expect(wrapper.find('[data-test="perfil-bodega-nombre"]').text()).toBe('Sin bodega asignada')
   })
 })

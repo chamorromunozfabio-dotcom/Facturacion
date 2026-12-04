@@ -47,9 +47,15 @@ export const useAuthStore = defineStore('auth', () => {
   // Contrato multiempresa: /login y /me traen `user.empresa` ({ id, razon_social,
   // estado }) para empresa y bodeguero, y null para admin y cliente. No existen
   // empresa_id ni empresa_nombre sueltos; si no llega la empresa, no hay badge.
-  const empresaNombre = computed(() => user.value?.empresa?.razon_social ?? '')
+  const empresaNombre = computed(
+    () => user.value?.empresa?.razon_social ?? user.value?.empresa_nombre ?? '',
+  )
 
-  const empresaId = computed(() => user.value?.empresa?.id ?? null)
+  const empresaId = computed(() => user.value?.empresa?.id ?? user.value?.empresa_id ?? null)
+
+  const bodegaNombre = computed(
+    () => user.value?.bodega?.nombre ?? user.value?.bodega_nombre ?? '',
+  )
 
   // El backend devuelve `permisos` en /login y /me. El menú, los botones y las
   // rutas usan esta lista real; la matriz por rol queda solo como respaldo.
@@ -129,6 +135,7 @@ export const useAuthStore = defineStore('auth', () => {
     userName,
     empresaNombre,
     empresaId,
+    bodegaNombre,
     permisos,
     login,
     fetchMe,

@@ -32,23 +32,10 @@ const CONTEXTO_ROL = {
 
 // El backend no devuelve `estados` en `filtros_disponibles`: son fijos por rol.
 const ESTADOS_POR_ROL = {
-  admin: [
-    { value: 'activa', label: 'Activas' },
-    { value: 'pendiente', label: 'Pendientes' },
-    { value: 'suspendida', label: 'Suspendidas' },
-    { value: 'rechazada', label: 'Rechazadas' },
-  ],
+  admin: [],
   empresa: [],
-  bodeguero: [
-    { value: 'pendientes', label: 'Pendientes' },
-    { value: 'completadas', label: 'Completadas' },
-    { value: 'rechazadas', label: 'Rechazadas' },
-  ],
-  cliente: [
-    { value: 'pendientes', label: 'Pendientes' },
-    { value: 'aceptadas', label: 'Aceptadas' },
-    { value: 'rechazadas', label: 'Rechazadas' },
-  ],
+  bodeguero: [],
+  cliente: [],
 }
 
 /**
@@ -71,8 +58,6 @@ export function useEstadisticas() {
   const hasta = ref('')
   const empresaId = ref('')
   const bodegaId = ref('')
-  const bodegueroId = ref('')
-  const tipoId = ref('')
   const estado = ref('')
 
   const resumen = ref(normalizarResumen(null))
@@ -95,8 +80,6 @@ export function useEstadisticas() {
     Boolean(
       empresaId.value ||
         bodegaId.value ||
-        bodegueroId.value ||
-        tipoId.value ||
         estado.value ||
         desde.value ||
         hasta.value,
@@ -136,23 +119,21 @@ export function useEstadisticas() {
     if (hasta.value) params.fecha_fin = hasta.value
     if (empresaId.value) params.empresa_id = Number(empresaId.value)
     if (bodegaId.value) params.bodega_id = Number(bodegaId.value)
-    if (bodegueroId.value) params.bodeguero_id = Number(bodegueroId.value)
-    if (tipoId.value) params.tipo_id = Number(tipoId.value)
     if (estado.value) params.estado = estado.value
     return params
   }
 
-  async function cargar() {
+  async function cargar({ silencioso = false } = {}) {
     if (invalido.value) return
-    loading.value = true
+    if (!silencioso) loading.value = true
     error.value = ''
     try {
       const data = await estadisticasApi.getResumen(construirParams())
       resumen.value = normalizarResumen(data)
     } catch (e) {
-      error.value = getErrorMessage(e)
+      if (!silencioso) error.value = getErrorMessage(e)
     } finally {
-      loading.value = false
+      if (!silencioso) loading.value = false
     }
   }
 
@@ -167,31 +148,35 @@ export function useEstadisticas() {
     hasta.value = ''
     empresaId.value = ''
     bodegaId.value = ''
-    bodegueroId.value = ''
-    tipoId.value = ''
     estado.value = ''
   }
 
   let desuscribir = null
+  let timerRefresco = null
   const alVolverFoco = () => {
-    if (document.visibilityState === 'visible') cargar()
+    if (document.visibilityState === 'visible') cargar({ silencioso: true })
   }
 
   onMounted(() => {
     cargar()
-    desuscribir = suscribirCambioPlataforma(cargar)
+    desuscribir = suscribirCambioPlataforma(() => cargar({ silencioso: true }))
     if (typeof document !== 'undefined') {
       document.addEventListener('visibilitychange', alVolverFoco)
     }
+    timerRefresco = setInterval(() => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
+      if (!loading.value && !invalido.value) cargar({ silencioso: true })
+    }, 30000)
   })
-  onActivated(cargar)
+  onActivated(() => cargar({ silencioso: true }))
   onUnmounted(() => {
     if (desuscribir) desuscribir()
+    if (timerRefresco) clearInterval(timerRefresco)
     if (typeof document !== 'undefined') {
       document.removeEventListener('visibilitychange', alVolverFoco)
     }
   })
-  watch([desde, hasta, empresaId, bodegaId, bodegueroId, tipoId, estado], () => cargar())
+  watch([desde, hasta, empresaId, bodegaId, estado], () => cargar())
 
   return {
     auth,
@@ -202,8 +187,6 @@ export function useEstadisticas() {
     hasta,
     empresaId,
     bodegaId,
-    bodegueroId,
-    tipoId,
     estado,
     invalido,
     loading,

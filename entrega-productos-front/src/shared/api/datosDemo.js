@@ -5,6 +5,8 @@
  * Roles: admin, empresa, bodeguero y cliente.
  */
 
+import { coincideBusqueda, normalizarTextoBusqueda } from '../utils/normalizarBusqueda'
+
 export const wait = (ms = 250) => new Promise((resolve) => setTimeout(resolve, ms))
 
 export const PROVISIONAL_ROLES = ['admin', 'empresa', 'bodeguero', 'cliente']
@@ -420,15 +422,22 @@ export async function mockList(resource, params = {}) {
   await wait()
   const page = Number(params.page ?? 1)
   const limit = Number(params.limit ?? 10)
-  const q = String(params.q ?? params.search ?? '').toLowerCase()
+  const q = String(params.q ?? params.search ?? '')
   const all = rowsFor(resource).map((row) => withEmpresaEstado(resource, row))
-  let filtered = q
+  let filtered = normalizarTextoBusqueda(q)
     ? all.filter((row) =>
         resource === 'facturas'
-          ? `${row.numero_factura ?? row.numero} ${row.cliente_nombre}`
-              .toLowerCase()
-              .includes(q)
-          : JSON.stringify(row).toLowerCase().includes(q),
+          ? coincideBusqueda(
+              [
+                row.numero_factura,
+                row.numero,
+                row.cliente_nombre,
+                row.empresa_nombre,
+                row.empresa?.razon_social,
+              ],
+              q,
+            )
+          : coincideBusqueda(row, q),
       )
     : all
 
@@ -458,6 +467,8 @@ export async function mockList(resource, params = {}) {
   } else if (params.estado !== undefined && params.estado !== '') {
     if (resource === 'facturas' && (params.estado === 'pendiente' || params.estado === 'entregada')) {
       filtered = filtered.filter((row) => row.estado === 'pendiente' || row.estado === 'entregada')
+    } else if (resource === 'facturas' && params.estado === 'completada') {
+      filtered = filtered.filter((row) => row.estado === 'firmada' || row.estado === 'recibida')
     } else {
       filtered = filtered.filter((row) => row.estado === params.estado)
     }
@@ -562,13 +573,11 @@ export async function mockRegister(payload = {}) {
 /** Búsqueda puntual de clientes para facturar (mínimo 5 caracteres). */
 export async function mockBuscarClientes(q = '') {
   await wait(250)
-  const texto = String(q ?? '').trim().toLowerCase()
+  const texto = normalizarTextoBusqueda(q)
   if (texto.length < 3) return { data: [], total: 0, page: 1, limit: 20 }
 
   const data = rowsByResource.facturasClientes.filter((cliente) =>
-    [cliente.nombre, cliente.numero_documento, cliente.correo]
-      .filter(Boolean)
-      .some((valor) => String(valor).toLowerCase().includes(texto)),
+    coincideBusqueda([cliente.nombre, cliente.numero_documento, cliente.correo], q),
   )
   return { data, total: data.length, page: 1, limit: 20 }
 }
@@ -815,15 +824,24 @@ export async function mockResumenEstadisticas(params = {}) {
       ? proveedores.filter((p) => String(p.id) === String(params.empresa_id))
       : proveedores
 
-    const aceptadas = escalar(filtrados.reduce((acc, p) => acc + p.aceptadas, 0))
-    const pendientes = escalar(filtrados.reduce((acc, p) => acc + p.pendientes, 0))
-    const rechazadas = escalar(filtrados.reduce((acc, p) => acc + p.rechazadas, 0))
+    const aceptadas = params.estado && params.estado !== 'aceptadas' && params.estado !== 'todas'
+      ? 0
+      : escalar(filtrados.reduce((acc, p) => acc + p.aceptadas, 0))
+    const pendientes = params.estado && params.estado !== 'pendientes' && params.estado !== 'todas'
+      ? 0
+      : escalar(filtrados.reduce((acc, p) => acc + p.pendientes, 0))
+    const rechazadas = params.estado && params.estado !== 'rechazadas' && params.estado !== 'todas'
+      ? 0
+      : escalar(filtrados.reduce((acc, p) => acc + p.rechazadas, 0))
 
     const movimientosBase = [
-      { factura_id: 88, numero_factura: 'FE-0088', empresa: 'Distribuidora Andina S.A.S.', estado: 'pendiente', fecha: '2026-11-29' },
-      { factura_id: 81, numero_factura: 'FE-0081', empresa: 'Comercializadora del Caribe S.A.S.', estado: 'firmada', fecha: '2026-11-26' },
-      { factura_id: 74, numero_factura: 'FE-0074', empresa: 'Distribuidora Andina S.A.S.', estado: 'rechazada', fecha: '2026-11-20' },
+      { factura_id: 88, empresa_id: 1, numero_factura: 'FE-0088', empresa: 'Distribuidora Andina S.A.S.', estado: 'pendiente', fecha: '2026-11-29' },
+      { factura_id: 81, empresa_id: 2, numero_factura: 'FE-0081', empresa: 'Comercializadora del Caribe S.A.S.', estado: 'firmada', fecha: '2026-11-26' },
+      { factura_id: 74, empresa_id: 1, numero_factura: 'FE-0074', empresa: 'Distribuidora Andina S.A.S.', estado: 'rechazada', fecha: '2026-11-20' },
     ].filter((m) => {
+      if (params.empresa_id && String(m.empresa_id) !== String(params.empresa_id)) return false
+      if (fecha_inicio && m.fecha < fecha_inicio) return false
+      if (fecha_fin && m.fecha > fecha_fin) return false
       if (params.estado === 'pendientes') return m.estado === 'pendiente' || m.estado === 'entregada'
       if (params.estado === 'aceptadas') return m.estado === 'firmada' || m.estado === 'recibida'
       if (params.estado === 'rechazadas') return m.estado === 'rechazada'
@@ -867,6 +885,7 @@ export async function mockResumenEstadisticas(params = {}) {
       { id: 2, tipo: 'Bebidas' },
       { id: 3, tipo: 'Limpieza' },
     ]
+    const normEstBod = (e) => (e === 'entregada' ? 'pendiente' : e)
     const idBod = Number(sesion?.id)
     const tienePropias = idBod && rowsByResource.facturas.some((f) => Number(f.creado_por_id) === idBod)
     const facturasBod = rowsByResource.facturas.filter((f) => {
@@ -877,6 +896,12 @@ export async function mockResumenEstadisticas(params = {}) {
       if (params.tipo_id) {
         const tieneTipo = (f.detalle ?? []).some((d) => Number(d.tipo_id) === Number(params.tipo_id))
         if (!tieneTipo) return false
+      }
+      if (params.estado && params.estado !== 'todas') {
+        const est = normEstBod(f.estado)
+        if (params.estado === 'pendientes' && est !== 'emitida' && est !== 'pendiente') return false
+        if (params.estado === 'completadas' && est !== 'recibida') return false
+        if (params.estado === 'rechazadas' && est !== 'rechazada') return false
       }
       return true
     })
@@ -902,7 +927,7 @@ export async function mockResumenEstadisticas(params = {}) {
     const serieReal = Array.from(mapaFechas.values()).sort((a, b) => a.fecha.localeCompare(b.fecha))
 
     const mapaTipos = new Map()
-    for (const f of facturasBod) {
+    for (const f of facturasBod.filter((fac) => fac.estado === 'recibida')) {
       for (const d of f.detalle ?? []) {
         const nombre = d.tipo_nombre ?? productos.find((p) => p.id === Number(d.tipo_id))?.tipo ?? 'Otros'
         mapaTipos.set(nombre, (mapaTipos.get(nombre) ?? 0) + (Number(d.cantidad ?? 1) || 1))
@@ -1007,15 +1032,20 @@ export async function mockResumenEstadisticas(params = {}) {
 
     const sucursales = bodegasFiltradasEmp.map((b) => {
       const fb = facturasEmp.filter((f) => Number(f.bodega_id ?? f.bodega?.id ?? 1) === b.id)
-      const comp = fb.filter((f) => f.estado === 'recibida').length
+      const compList = fb.filter((f) => f.estado === 'recibida')
+      const comp = compList.length
       const rech = fb.filter((f) => f.estado === 'rechazada').length
+      const pend = fb.filter((f) => f.estado !== 'recibida' && f.estado !== 'rechazada').length
+      const totalFacturado = compList.reduce((acc, f) => acc + (Number(f.total ?? 0) || 0), 0)
       return {
         id: b.id,
         nombre: b.nombre,
         bodeguero: b.bodeguero,
         emitidas: fb.length,
         completadas: comp,
+        pendientes: pend,
         rechazadas: rech,
+        total_facturado: Math.round(totalFacturado),
         efectividad: fb.length ? Number(((comp / fb.length) * 100).toFixed(1)) : 0,
       }
     })
@@ -1032,7 +1062,7 @@ export async function mockResumenEstadisticas(params = {}) {
     const serieEmp = Array.from(mapaFechasEmp.values()).sort((a, b) => a.fecha.localeCompare(b.fecha))
 
     const mapaTiposEmp = new Map()
-    for (const f of facturasEmp) {
+    for (const f of facturasEmp.filter((fac) => fac.estado === 'recibida')) {
       for (const d of f.detalle ?? []) {
         const nombre = d.tipo_nombre ?? 'Alimentos'
         const qty = Number(d.cantidad ?? 1) || 1
@@ -1080,15 +1110,18 @@ export async function mockResumenEstadisticas(params = {}) {
         por_facturar: sumarMontoEmp(['emitida', 'pendiente', 'firmada']),
         rechazado: sumarMontoEmp(['rechazada']),
       },
-      serie_temporal: serieEmp.length ? serieEmp : temporal,
+      serie_temporal: serieEmp,
       sucursales,
-      ranking_bodegueros: sucursales.map((s, idx) => ({
-        id: bodegasFiltradasEmp[idx].bodeguero_id,
-        nombre: s.bodeguero,
-        bodega: s.nombre,
-        completadas: s.completadas,
-        efectividad: s.efectividad,
-      })),
+      ranking_bodegueros: sucursales
+        .map((s, idx) => ({
+          id: bodegasFiltradasEmp[idx].bodeguero_id,
+          nombre: s.bodeguero,
+          bodega: s.nombre,
+          completadas: s.completadas,
+          total_facturado: s.total_facturado,
+          efectividad: s.efectividad,
+        }))
+        .sort((a, b) => (b.total_facturado - a.total_facturado) || (b.completadas - a.completadas)),
       por_tipo: Array.from(mapaTiposEmp.entries()).map(([nombre, v]) => ({
         nombre,
         cantidad: v.cantidad,

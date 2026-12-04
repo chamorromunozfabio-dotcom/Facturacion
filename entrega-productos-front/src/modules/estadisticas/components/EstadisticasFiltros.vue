@@ -12,8 +12,6 @@ const props = defineProps({
   hasta: { type: String, required: true },
   empresaId: { type: [String, Number], default: '' },
   bodegaId: { type: [String, Number], default: '' },
-  bodegueroId: { type: [String, Number], default: '' },
-  tipoId: { type: [String, Number], default: '' },
   estado: { type: String, default: '' },
   filtrosDisponibles: { type: Object, required: true },
   hayFiltrosActivos: { type: Boolean, default: false },
@@ -26,8 +24,6 @@ const emit = defineEmits([
   'update:hasta',
   'update:empresaId',
   'update:bodegaId',
-  'update:bodegueroId',
-  'update:tipoId',
   'update:estado',
   'recargar',
   'limpiar',
@@ -119,7 +115,7 @@ onUnmounted(() => {
         </div>
       </div>
 
-      <label v-if="filtrosDisponibles.empresas?.length" data-test="filtro-empresa-wrap">
+      <label v-if="rol !== 'admin' && filtrosDisponibles.empresas?.length" data-test="filtro-empresa-wrap">
         {{ rol === 'cliente' ? 'Empresa proveedora' : 'Empresa' }}
         <select
           :value="empresaId"
@@ -143,52 +139,6 @@ onUnmounted(() => {
           <option value="">Todas mis bodegas</option>
           <option v-for="item in filtrosDisponibles.bodegas" :key="item.id" :value="item.id">
             {{ item.nombre }}
-          </option>
-        </select>
-      </label>
-
-      <label v-if="filtrosDisponibles.bodegueros?.length" data-test="filtro-bodeguero-wrap">
-        Bodeguero
-        <select
-          :value="bodegueroId"
-          data-test="filtro-bodeguero"
-          @change="emit('update:bodegueroId', $event.target.value)"
-        >
-          <option value="">Todos</option>
-          <option v-for="item in filtrosDisponibles.bodegueros" :key="item.id" :value="item.id">
-            {{ item.nombre }}
-          </option>
-        </select>
-      </label>
-
-      <label v-if="filtrosDisponibles.tipos?.length" data-test="filtro-tipo-wrap">
-        Tipo de producto
-        <select
-          :value="tipoId"
-          data-test="filtro-tipo"
-          @change="emit('update:tipoId', $event.target.value)"
-        >
-          <option value="">Todos</option>
-          <option v-for="item in filtrosDisponibles.tipos" :key="item.id" :value="item.id">
-            {{ item.nombre }}
-          </option>
-        </select>
-      </label>
-
-      <label v-if="filtrosDisponibles.estados?.length" data-test="filtro-estado-wrap">
-        {{ rol === 'admin' ? 'Estado de empresa' : 'Estado de factura' }}
-        <select
-          :value="estado"
-          data-test="filtro-estado"
-          @change="emit('update:estado', $event.target.value)"
-        >
-          <option value="">Todas</option>
-          <option
-            v-for="item in filtrosDisponibles.estados"
-            :key="item.value ?? item"
-            :value="item.value ?? item"
-          >
-            {{ item.label ?? item }}
           </option>
         </select>
       </label>

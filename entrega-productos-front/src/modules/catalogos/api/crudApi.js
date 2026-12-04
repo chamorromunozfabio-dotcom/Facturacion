@@ -1,6 +1,7 @@
 import api from '../../../shared/api/clienteHttp'
 import { mockList, mockGet, mockCreate, mockUpdate, mockRemove } from '../../../shared/api/datosDemo'
 import { resolveApiModes } from '../../../shared/config/modosApi'
+import { coincideBusqueda } from '../../../shared/utils/normalizarBusqueda'
 
 const { catalogsMocks } = resolveApiModes()
 
@@ -14,9 +15,42 @@ export function createCrudResource(resource, options = {}) {
   const USE_MOCKS = options.mocks ?? catalogsMocks
 
   return {
-    list(params = {}) {
+    async list(params = {}) {
       if (USE_MOCKS) return mockList(resource, params)
-      return api.get(`/${resource}`, { params }).then((response) => response.data)
+      const data = await api.get(`/${resource}`, { params }).then((response) => response.data)
+      const qTexto = String(params.q ?? '').trim()
+      if (!qTexto || (data?.data?.length ?? 0) > 0) return data
+
+      try {
+        const sinQ = { ...params }
+        delete sinQ.q
+        const primera = await api.get(`/${resource}`, { params: { ...sinQ, page: 1, limit: 100 } }).then((r) => r.data)
+        const items = [...(primera?.data ?? [])]
+        const total = Number(primera?.total ?? items.length)
+        const paginas = Math.min(20, Math.ceil(total / 100))
+        if (paginas > 1) {
+          const resto = await Promise.all(
+            Array.from({ length: paginas - 1 }, (_, i) =>
+              api
+                .get(`/${resource}`, { params: { ...sinQ, page: i + 2, limit: 100 } })
+                .then((r) => r.data?.data ?? [])
+                .catch(() => []),
+            ),
+          )
+          for (const lote of resto) items.push(...lote)
+        }
+        const filtrados = items.filter((item) => coincideBusqueda(item, qTexto))
+        const page = Number(params.page ?? 1)
+        const limit = Number(params.limit ?? 10)
+        return {
+          data: filtrados.slice((page - 1) * limit, page * limit),
+          total: filtrados.length,
+          page,
+          limit,
+        }
+      } catch {
+        return data
+      }
     },
     get(id) {
       if (USE_MOCKS) return mockGet(resource, id)

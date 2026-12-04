@@ -36,7 +36,7 @@ describe('Test 22 — FacturaDetalleContenido (detalle completo)', () => {
     const wrapper = mount(FacturaDetalleContenido, { props: { factura: base } })
 
     expect(wrapper.find('[data-test="detail-numero"]').text()).toBe('FE-0001')
-    expect(wrapper.find('[data-test="detail-estado"]').text()).toBe('firmada')
+    expect(wrapper.find('[data-test="detail-estado"]').text()).toBe('Firmada')
     expect(wrapper.find('[data-test="detail-cliente"]').text()).toBe('Juan Pérez')
     expect(wrapper.text()).toContain('Bodega Central')
     expect(wrapper.findAll('[data-test="detail-linea"]')).toHaveLength(1)

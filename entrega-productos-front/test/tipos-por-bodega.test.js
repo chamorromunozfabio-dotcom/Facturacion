@@ -239,4 +239,39 @@ describe('Test 45 — Tipos por bodega y buscador en facturas', () => {
     expect(opcionesBodega).toContain('Bodega Caribe')
     expect(opcionesBodega).not.toContain('Bodega Andina')
   })
+
+  it('el bodeguero ve la columna Bodega en Tipos y recibe aviso si no tiene bodega asignada', async () => {
+    useAuthStore().saveSession('token-123', {
+      id: 152,
+      nombre: 'Carlos Ramírez',
+      rol: 'bodeguero',
+      permisos: [{ nombre: 'tipos_view' }],
+    })
+    bodegasApi.list.mockResolvedValue({
+      data: [{ id: 112, nombre: 'Bodega Andina Norte', bodeguero_id: 152 }],
+      total: 1,
+      page: 1,
+      limit: 100,
+    })
+    tiposApi.list.mockResolvedValue({
+      data: [{ id: 140, nombre: 'Arroz blanco', bodega_id: 112, bodega_nombre: 'Bodega Andina Norte', estado: true }],
+      total: 1,
+      page: 1,
+      limit: 10,
+    })
+
+    const wrapper = mount(TiposView)
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('Bodega')
+    expect(wrapper.text()).toContain('Bodega Andina Norte')
+    expect(wrapper.find('[data-test="bodeguero-sin-bodega"]').exists()).toBe(false)
+
+    // Si no tiene bodega ni tipos, muestra el aviso explicativo.
+    bodegasApi.list.mockResolvedValue({ data: [], total: 0, page: 1, limit: 100 })
+    tiposApi.list.mockResolvedValue({ data: [], total: 0, page: 1, limit: 10 })
+    const wrapperSinBodega = mount(TiposView)
+    await flushPromises()
+    expect(wrapperSinBodega.find('[data-test="bodeguero-sin-bodega"]').exists()).toBe(true)
+  })
 })

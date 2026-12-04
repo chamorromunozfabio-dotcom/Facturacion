@@ -209,7 +209,7 @@ test.describe('Procesos E2E completos — Registro, CRUDs, Estados y Ciclo de Fa
     await page.locator('[data-test="detail-aceptar"]').click()
     await firmarCanvas(page)
     await page.locator('[data-test="firma-confirm"]').click()
-    await expect(filaCliente).toContainText(/firmada/i)
+    await expect(filaCliente).toContainText(/completada/i)
 
     // 4. BODEGUERO confirma la recepción final (firmada -> recibida)
     await cerrarSesionSpa(page)
@@ -219,7 +219,7 @@ test.describe('Procesos E2E completos — Registro, CRUDs, Estados y Ciclo de Fa
     await expect(filaBodeguero).toContainText(/firmada/i)
     await filaBodeguero.locator('[data-test="ver"]').click()
     await page.locator('[data-test="detail-recibir"]').click()
-    await expect(filaBodeguero).toContainText(/recibida/i)
+    await expect(filaBodeguero).toContainText(/completada/i)
   })
 
   test('Proceso 3B: Creación, entrega y rechazo de factura por Cliente', async ({ page }) => {

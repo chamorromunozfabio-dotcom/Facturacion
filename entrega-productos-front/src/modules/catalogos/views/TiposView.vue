@@ -40,7 +40,7 @@ const nombreBodega = (id) =>
 const columns = computed(() => [
   { key: 'nombre', label: 'Nombre' },
   ...(esAdmin.value ? [{ key: 'empresa_nombre', label: 'Empresa' }] : []),
-  ...(puedeElegirBodega.value ? [{ key: 'bodega_nombre', label: 'Bodega' }] : []),
+  ...(puedeElegirBodega.value || auth.role === 'bodeguero' ? [{ key: 'bodega_nombre', label: 'Bodega' }] : []),
   { key: 'estado', label: 'Estado' },
 ])
 
@@ -171,7 +171,7 @@ const {
     const empId = tipo.empresa_id ?? bodega?.empresa_id
     return {
       ...tipo,
-      bodega_nombre: tipo.bodega_nombre || nombreBodega(tipo.bodega_id) || 'General',
+      bodega_nombre: tipo.bodega_nombre || tipo.bodega?.nombre || nombreBodega(tipo.bodega_id) || 'General',
       empresa_nombre:
         tipo.empresa_nombre || tipo.empresa?.razon_social || bodega?.empresa_nombre || nombreEmpresaDe(empresaOpciones.value, empId) || 'General (todas)',
     }
@@ -199,7 +199,9 @@ const {
     cargarBodegas().then(() => {
       // Admin y empresa arrancan en "Todas" para ver también los tipos generales.
       if (!puedeElegirBodega.value && !bodegaId.value && bodegas.value.length) {
-        bodegaId.value = bodegas.value[0].id
+        const propia = bodegas.value.find((b) => auth.user?.id != null && String(b.bodeguero_id) === String(auth.user.id))
+        if (propia) bodegaId.value = propia.id
+        else if (bodegas.value.length === 1) bodegaId.value = bodegas.value[0].id
       }
     }),
 })
@@ -240,44 +242,17 @@ function empresaDeTipo(row) {
   <CrudPage
     titulo="Tipos de producto"
     descripcion="Crea y edita los productos disponibles en cada bodega."
-    :alert="alert"
-    :columns="columns"
-    :rows="rows"
-    :total="total"
-    :page="page"
-    :limit="limit"
-    :q="q"
-    :loading="loading"
-    :create-label="createLabel"
-    :can-create="canCreate"
-    :can-edit="canEdit"
-    :can-delete="canDelete"
-    :can-toggle-estado="true"
-    :modal-open="modalOpen"
-    :editing="editing"
-    :fields="fields"
-    :form="form"
-    :saving="saving"
-    crear-titulo="Nuevo producto"
-    editar-titulo="Editar producto"
-    crear-submit-label="Crear producto"
-    :confirm-open="confirmOpen"
-    :confirm-titulo="confirmacion.titulo"
-    :confirm-mensaje="confirmacion.mensaje"
-    :deleting="deleting"
-    :removing="removing"
-    @update:q="q = $event"
-    @update:page="page = $event"
-    @create="openCreate"
-    @edit="openEdit"
-    @delete="askDelete"
-    @toggle-estado="toggleEstado"
-    @update:model-value="form = $event"
-    @submit="save"
-    @close-modal="modalOpen = false"
-    @confirm="confirmDelete"
-    @cancel="confirmOpen = false"
-    @close-alert="alert = null"
+    :alert="alert" :columns="columns" :rows="rows" :total="total" :page="page" :limit="limit"
+    :q="q" :loading="loading" :create-label="createLabel" :can-create="canCreate"
+    :can-edit="canEdit" :can-delete="canDelete" :can-toggle-estado="true"
+    :modal-open="modalOpen" :editing="editing" :fields="fields" :form="form" :saving="saving"
+    crear-titulo="Nuevo producto" editar-titulo="Editar producto" crear-submit-label="Crear producto"
+    :confirm-open="confirmOpen" :confirm-titulo="confirmacion.titulo" :confirm-mensaje="confirmacion.mensaje"
+    :deleting="deleting" :removing="removing"
+    @update:q="q = $event" @update:page="page = $event" @create="openCreate" @edit="openEdit"
+    @delete="askDelete" @toggle-estado="toggleEstado" @update:model-value="form = $event"
+    @submit="save" @close-modal="modalOpen = false" @confirm="confirmDelete"
+    @cancel="confirmOpen = false" @close-alert="alert = null"
   >
     <template #cell-estado="{ value }">
       <StatusBadge :estado="value === false ? 'Inactivo' : 'Activo'" />
@@ -297,6 +272,13 @@ function empresaDeTipo(row) {
         </select>
       </label>
       <LimpiarFiltrosBtn :visible="Boolean(empresaId || bodegaId || q)" @click="empresaId = ''; bodegaId = ''; q = ''" />
+      <p
+        v-if="auth.role === 'bodeguero' && !loading && bodegas.length === 0 && rows.length === 0"
+        class="bodega-aviso"
+        data-test="bodeguero-sin-bodega"
+      >
+        Tu cuenta de bodeguero aún no tiene una bodega asignada. Solicita a tu empresa o administrador que te asigne una bodega para ver sus productos.
+      </p>
     </template>
   </CrudPage>
 </template>
@@ -304,4 +286,5 @@ function empresaDeTipo(row) {
 <style scoped>
 .filter { display: flex; align-items: center; gap: 10px; font-size: 0.9rem; }
 .filter select { border: 1px solid #d1d5db; border-radius: 8px; padding: 8px; font: inherit; }
+.bodega-aviso { margin: 4px 0 0; font-size: 0.88rem; color: #92400e; background: #fef3c7; border: 1px solid #fde68a; border-radius: 8px; padding: 8px 12px; }
 </style>

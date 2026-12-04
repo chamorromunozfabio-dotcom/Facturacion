@@ -1,6 +1,7 @@
 <script setup>
 import * as vueRouter from 'vue-router'
 import { Building2, CheckCircle2, PackageCheck } from '@lucide/vue'
+import { etiquetaEstado } from '../../facturas/utils/formatoFacturas'
 import GraficoTortaEstados from './GraficoTortaEstados.vue'
 
 defineProps({
@@ -20,9 +21,12 @@ function abrirFactura(facturaId) {
 }
 
 function conformidad(prov) {
-  const total = Number(prov.total_pedidos || 0)
-  if (!total) return '0.0'
-  return ((Number(prov.aceptadas || 0) / total) * 100).toFixed(1)
+  if (prov?.conformidad != null) return Number(prov.conformidad).toFixed(1)
+  const completadas = Number(prov?.completadas ?? prov?.aceptadas ?? 0)
+  const rechazadas = Number(prov?.rechazadas ?? 0)
+  const base = completadas + rechazadas
+  if (!base) return '0.0'
+  return ((completadas / base) * 100).toFixed(1)
 }
 </script>
 
@@ -69,7 +73,10 @@ function conformidad(prov) {
             <span class="prov-badge num">{{ conformidad(prov) }}% conforme</span>
           </div>
           <small v-if="prov.nit">NIT: {{ prov.nit }}</small>
-          <span class="prov-card__total">Total pedidos: <strong class="num">{{ prov.total_pedidos }}</strong></span>
+          <div class="prov-card__stats" data-test="prov-stats">
+            <span>Completados: <strong class="num">{{ prov.completadas ?? prov.aceptadas ?? 0 }}</strong></span>
+            <span>Rechazados: <strong class="num text-err">{{ prov.rechazadas ?? 0 }}</strong></span>
+          </div>
         </article>
       </div>
       <p v-else class="vacio">Aún no tienes empresas proveedoras en este periodo.</p>
@@ -77,6 +84,7 @@ function conformidad(prov) {
 
     <GraficoTortaEstados
       :estados="resumen.estados_facturas"
+      :es-cliente="true"
       titulo="Tus facturas por estado"
     />
 
@@ -86,7 +94,7 @@ function conformidad(prov) {
         <li v-for="(mov, idx) in resumen.ultimos_movimientos.slice(0, 5)" :key="mov.factura_id ?? idx">
           <strong>{{ mov.numero_factura }}</strong>
           <span>{{ mov.empresa }}</span>
-          <span class="estado-chip">{{ mov.estado }}</span>
+          <span class="estado-chip">{{ etiquetaEstado(mov.estado, true) }}</span>
           <small>{{ mov.fecha }}</small>
           <button
             v-if="mov.factura_id"
@@ -168,8 +176,17 @@ h2 {
 }
 .proveedores-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  grid-auto-flow: column;
+  grid-template-rows: repeat(2, minmax(0, auto));
+  grid-auto-columns: minmax(245px, 285px);
   gap: 14px;
+  max-width: 100%;
+  overflow-x: auto;
+  padding-bottom: 8px;
+  scroll-snap-type: x proximity;
+}
+.proveedores-grid .prov-card {
+  scroll-snap-align: start;
 }
 .prov-card,
 .panel {
@@ -199,7 +216,8 @@ h2 {
   white-space: nowrap;
 }
 .prov-card small { color: #6b7280; }
-.prov-card__total { font-size: 0.88rem; color: #374151; }
+.prov-card__stats { display: flex; flex-direction: column; gap: 2px; font-size: 0.88rem; color: #374151; }
+.text-err { color: #b91c1c; }
 .movimientos-lista {
   list-style: none;
   padding: 0;

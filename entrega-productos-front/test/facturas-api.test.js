@@ -95,6 +95,21 @@ describe('Test 21 — API de Facturas', () => {
     expect(porCliente.total).toBeGreaterThanOrEqual(6)
     expect(porCliente.data.every((f) => f.cliente_nombre.toLowerCase().includes('juan'))).toBe(true)
 
+    const porEmpresa = await facturasApi.list({ q: 'andina', page: 1, limit: 10 })
+    expect(porEmpresa.total).toBeGreaterThanOrEqual(1)
+    expect(
+      porEmpresa.data.every((f) =>
+        `${f.empresa_nombre ?? ''} ${f.empresa?.razon_social ?? ''}`.toLowerCase().includes('andina'),
+      ),
+    ).toBe(true)
+
+    const porTildeYPunto = await facturasApi.list({ q: 'JUAN PEREZ', page: 1, limit: 10 })
+    expect(porTildeYPunto.total).toBeGreaterThanOrEqual(1)
+    const porSasSinPuntos = await facturasApi.list({ q: 'SAS', page: 1, limit: 10 })
+    expect(porSasSinPuntos.total).toBeGreaterThanOrEqual(1)
+    const porNumeroSinGuion = await facturasApi.list({ q: 'fe0001', page: 1, limit: 10 })
+    expect(porNumeroSinGuion.data.some((f) => f.numero === 'FE-0001')).toBe(true)
+
     const porEstado = await facturasApi.list({ estado: 'emitida', page: 1, limit: 10 })
     expect(porEstado.total).toBeGreaterThanOrEqual(2)
     expect(porEstado.data.every((f) => f.estado === 'emitida')).toBe(true)

@@ -89,10 +89,17 @@ describe('Test 27 — Badge de estado con color', () => {
     const wrapper = mount(FacturasView)
     await flushPromises()
 
+    const etiquetas = {
+      emitida: 'Emitida',
+      pendiente: 'Pendiente',
+      firmada: 'Firmada',
+      rechazada: 'Rechazada',
+      recibida: 'Completada',
+    }
     for (const estado of ESTADOS) {
       const badge = wrapper.find(`tbody .status-badge--${estado}`)
       expect(badge.exists()).toBe(true)
-      expect(badge.text()).toBe(estado)
+      expect(badge.text()).toBe(etiquetas[estado])
     }
   })
 
@@ -115,6 +122,6 @@ describe('Test 27 — Badge de estado con color', () => {
     const badge = wrapper.find('[data-test="detail-estado"]')
 
     expect(badge.classes()).toContain('status-badge--rechazada')
-    expect(badge.text()).toBe('rechazada')
+    expect(badge.text()).toBe('Rechazada')
   })
 })

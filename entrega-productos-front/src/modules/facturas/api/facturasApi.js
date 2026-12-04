@@ -1,5 +1,6 @@
 import api from '../../../shared/api/clienteHttp'
 import { createCrudResource } from '../../catalogos/api/crudApi'
+import { coincideBusqueda } from '../../../shared/utils/normalizarBusqueda'
 import { mockBuscarClientes, mockFacturaAction, mockList, wait } from '../../../shared/api/datosDemo'
 import { resolveApiModes } from '../../../shared/config/modosApi'
 import { abrirPdfNativo, esPlataformaNativa } from '../utils/pdfNativo'
@@ -96,14 +97,60 @@ function normalizarFacturaEstado(factura) {
   return factura
 }
 
+function coincideBusquedaFactura(factura, qTexto) {
+  return coincideBusqueda(
+    [
+      factura?.numero,
+      factura?.numero_factura,
+      factura?.cliente_nombre,
+      factura?.cliente?.nombre,
+      factura?.empresa_nombre,
+      factura?.empresa?.razon_social,
+    ],
+    qTexto,
+  )
+}
+
+async function listarTodasSinBusqueda(params = {}) {
+  const sinQ = { ...params }
+  delete sinQ.q
+  const primera = await baseFacturasCrud.list({ ...sinQ, page: 1, limit: 100 })
+  const items = [...(primera?.data ?? [])]
+  const total = Number(primera?.total ?? items.length)
+  const paginas = Math.min(20, Math.ceil(total / 100))
+  if (paginas > 1) {
+    const resto = await Promise.all(
+      Array.from({ length: paginas - 1 }, (_, i) =>
+        baseFacturasCrud.list({ ...sinQ, page: i + 2, limit: 100 }).then((r) => r?.data ?? []).catch(() => []),
+      ),
+    )
+    for (const lote of resto) items.push(...lote)
+  }
+  return items.map(normalizarFacturaEstado)
+}
+
 export const facturasApi = {
   ...baseFacturasCrud,
 
   async list(params = {}) {
     const esFiltroPendiente = params.estado === 'pendiente' || params.estado === 'entregada'
+    const qTexto = String(params.q ?? '').trim()
     if (USE_MOCKS || !esFiltroPendiente) {
       const res = await baseFacturasCrud.list(params)
-      return { ...res, data: (res?.data ?? []).map(normalizarFacturaEstado) }
+      const data = (res?.data ?? []).map(normalizarFacturaEstado)
+      if (!USE_MOCKS && qTexto && data.length === 0) {
+        const todas = await listarTodasSinBusqueda(params)
+        const filtradas = todas.filter((f) => coincideBusquedaFactura(f, qTexto))
+        const page = Number(params.page ?? 1)
+        const limit = Number(params.limit ?? 10)
+        return {
+          data: filtradas.slice((page - 1) * limit, page * limit),
+          total: filtradas.length,
+          page,
+          limit,
+        }
+      }
+      return { ...res, data }
     }
 
     // Compatibilidad con backend real: intenta con `pendiente` y respalda con `entregada`.

@@ -14,7 +14,7 @@ const DEFINICION_ESTADOS = [
   { key: 'emitida', label: 'Emitida', nota: 'Registrada y lista para salir a entrega' },
   { key: 'pendiente', label: 'Pendiente', nota: 'Pendiente de firma y confirmación de recepción por parte del cliente' },
   { key: 'firmada', label: 'Firmada', nota: 'Aceptada y firmada por el cliente' },
-  { key: 'recibida', label: 'Recibida', nota: 'Ciclo completado y confirmado en bodega' },
+  { key: 'recibida', label: 'Completada', nota: 'Ciclo completado y confirmado en bodega' },
   { key: 'rechazada', label: 'Rechazada', nota: 'Devuelta o rechazada por el cliente' },
 ]
 
@@ -69,7 +69,7 @@ const datosFacturacion = computed(() => [
         </header>
         <div class="facturacion-kpis">
           <div class="fac-kpi">
-            <span>Facturado (recibidas)</span>
+            <span>Facturado (completadas)</span>
             <strong class="num">{{ formatearValor(facturacion.facturado, '', 'moneda') }}</strong>
           </div>
           <div class="fac-kpi">

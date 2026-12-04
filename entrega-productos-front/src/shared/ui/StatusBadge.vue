@@ -3,6 +3,7 @@ import { computed } from 'vue'
 
 const props = defineProps({
   estado: { type: String, required: true },
+  label: { type: String, default: '' },
 })
 
 const textoEstado = computed(() =>
@@ -22,7 +23,7 @@ const clases = computed(() => `status-badge status-badge--${String(textoEstado.v
 <template>
   <span :class="clases" :title="tooltip">
     <span class="status-badge__dot" aria-hidden="true"></span>
-    <span>{{ textoEstado }}</span>
+    <span>{{ label || textoEstado }}</span>
   </span>
 </template>
 

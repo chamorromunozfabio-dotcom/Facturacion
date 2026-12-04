@@ -15,6 +15,7 @@ const props = defineProps({
   loading: { type: Boolean, default: false },
   factura: { type: Object, default: null },
   mostrarEmpresa: { type: Boolean, default: false },
+  esCliente: { type: Boolean, default: false },
   canAceptar: { type: Boolean, default: false },
   canRechazar: { type: Boolean, default: false },
   canEntregar: { type: Boolean, default: false },
@@ -78,7 +79,7 @@ const hayAcciones = computed(() => {
         >
           Pendiente de firma y confirmación de recepción por parte del cliente.
         </p>
-        <FacturaDetalleContenido :factura="factura" :mostrar-empresa="mostrarEmpresa" />
+        <FacturaDetalleContenido :factura="factura" :mostrar-empresa="mostrarEmpresa" :es-cliente="esCliente" />
       </template>
     </div>
     <footer v-if="hayAcciones" class="modal__footer">

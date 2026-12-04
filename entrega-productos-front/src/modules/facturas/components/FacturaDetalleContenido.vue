@@ -1,10 +1,12 @@
 <script setup>
 import { computed } from 'vue'
 import StatusBadge from '../../../shared/ui/StatusBadge.vue'
+import { etiquetaEstado } from '../utils/formatoFacturas'
 
 const props = defineProps({
   factura: { type: Object, required: true },
   mostrarEmpresa: { type: Boolean, default: false },
+  esCliente: { type: Boolean, default: false },
 })
 
 const money = (value) =>
@@ -33,7 +35,11 @@ const software = computed(() => props.factura.software ?? {})
           Empresa: {{ factura.empresa_nombre }}
         </p>
       </div>
-      <StatusBadge data-test="detail-estado" :estado="factura.estado" />
+      <StatusBadge
+        data-test="detail-estado"
+        :estado="esCliente && factura.estado === 'firmada' ? 'recibida' : factura.estado"
+        :label="etiquetaEstado(factura.estado, esCliente)"
+      />
     </header>
 
     <div class="detail__grid">

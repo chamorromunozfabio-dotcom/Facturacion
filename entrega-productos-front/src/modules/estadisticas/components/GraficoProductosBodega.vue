@@ -1,14 +1,32 @@
 <script setup>
 import { computed } from 'vue'
 import { Package } from '@lucide/vue'
-import { Chart as ChartJS, ArcElement, Tooltip, Legend } from 'chart.js'
-import { Doughnut } from 'vue-chartjs'
-import { pluginValoresDoughnut } from '../utils/chartPlugins'
+import {
+  Chart as ChartJS,
+  ArcElement,
+  BarElement,
+  CategoryScale,
+  LinearScale,
+  Tooltip,
+  Legend,
+} from 'chart.js'
+import { Bar, Doughnut } from 'vue-chartjs'
+import { pluginValoresBarras, pluginValoresDoughnut } from '../utils/chartPlugins'
 
-ChartJS.register(ArcElement, Tooltip, Legend, pluginValoresDoughnut)
+ChartJS.register(
+  ArcElement,
+  BarElement,
+  CategoryScale,
+  LinearScale,
+  Tooltip,
+  Legend,
+  pluginValoresDoughnut,
+  pluginValoresBarras,
+)
 
 const props = defineProps({
-  titulo: { type: String, default: 'Categorías más facturadas' },
+  titulo: { type: String, default: 'Productos más facturados' },
+  tipo: { type: String, default: 'doughnut' },
   productos: {
     type: Array,
     default: () => [],
@@ -77,6 +95,51 @@ const chartOptions = computed(() => ({
     valoresDoughnut: { moneda: usaMonto.value },
   },
 }))
+
+const barChartData = computed(() => ({
+  labels: items.value.map((i) => i.nombre),
+  datasets: [
+    {
+      label: usaMonto.value ? 'Total facturado' : 'Cantidad',
+      data: items.value.map((i) => i.valor),
+      backgroundColor: items.value.map((i) => i.color),
+      borderRadius: 6,
+      maxBarThickness: 28,
+    },
+  ],
+}))
+
+const barChartOptions = computed(() => ({
+  responsive: true,
+  maintainAspectRatio: false,
+  indexAxis: 'y',
+  plugins: {
+    legend: { display: false },
+    valoresBarras: { moneda: usaMonto.value },
+    tooltip: {
+      callbacks: {
+        label: (ctx) => {
+          const item = items.value[ctx.dataIndex]
+          const val = formateador.format(ctx.parsed.x ?? 0)
+          const prefijo = usaMonto.value ? `$${val}` : `${val} uds.`
+          return item ? ` ${prefijo} (${item.porcentaje}%)` : ` ${prefijo}`
+        },
+      },
+    },
+  },
+  scales: {
+    x: {
+      beginAtZero: true,
+      ticks: {
+        precision: 0,
+        callback: (v) => (usaMonto.value ? `$${formateador.format(v)}` : formateador.format(v)),
+      },
+    },
+    y: {
+      grid: { display: false },
+    },
+  },
+}))
 </script>
 
 <template>
@@ -87,9 +150,10 @@ const chartOptions = computed(() => ({
     </header>
 
     <div v-if="total > 0" class="panel-torta__canvas">
-      <Doughnut :key="chartKey" :data="chartData" :options="chartOptions" />
+      <Bar v-if="tipo === 'bar'" :key="`bar-${chartKey}`" :data="barChartData" :options="barChartOptions" />
+      <Doughnut v-else :key="`doughnut-${chartKey}`" :data="chartData" :options="chartOptions" />
     </div>
-    <p v-else class="vacio">Sin categorías facturadas para graficar.</p>
+    <p v-else class="vacio">Sin productos en facturas completadas para graficar.</p>
   </section>
 </template>
 

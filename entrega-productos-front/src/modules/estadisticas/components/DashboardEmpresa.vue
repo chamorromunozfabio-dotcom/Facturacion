@@ -29,6 +29,22 @@ const sucursalDestacada = computed(() => {
     (Number(suc.completadas) || 0) > (Number(mejor.completadas) || 0) ? suc : mejor,
   )
 })
+
+const formateadorMonto = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 0 })
+const formatearMonto = (valor) => formateadorMonto.format(Number(valor) || 0)
+
+function pendientesDeSucursal(suc) {
+  if (suc?.pendientes != null) return Number(suc.pendientes) || 0
+  return Math.max(0, (Number(suc?.emitidas) || 0) - (Number(suc?.completadas) || 0) - (Number(suc?.rechazadas) || 0))
+}
+
+const rankingBodeguerosOrdenado = computed(() =>
+  [...(props.resumen.ranking_bodegueros ?? [])].sort(
+    (a, b) =>
+      ((Number(b.total_facturado ?? b.facturado) || 0) - (Number(a.total_facturado ?? a.facturado) || 0)) ||
+      ((Number(b.completadas) || 0) - (Number(a.completadas) || 0)),
+  ),
+)
 </script>
 
 <template>
@@ -65,10 +81,9 @@ const sucursalDestacada = computed(() => {
             <span class="num">{{ suc.efectividad ?? 0 }}% completadas</span>
           </header>
           <small class="sucursal-card__bodeguero">Responsable: {{ suc.bodeguero || 'Sin asignar' }}</small>
-          <div class="sucursal-stats">
-            <span>Emitidas: <strong class="num">{{ suc.emitidas }}</strong></span>
-            <span>Completadas: <strong class="num">{{ suc.completadas }}</strong></span>
-            <span>Rechazadas: <strong class="num text-err">{{ suc.rechazadas }}</strong></span>
+          <div class="sucursal-stats" data-test="sucursal-stats">
+            <span>Completadas: <strong class="num">{{ suc.completadas ?? 0 }}</strong></span>
+            <span>Pendientes: <strong class="num">{{ pendientesDeSucursal(suc) }}</strong></span>
           </div>
           <div class="bar-track">
             <span class="bar-fill" :style="{ width: `${suc.efectividad ?? 0}%` }"></span>
@@ -90,20 +105,20 @@ const sucursalDestacada = computed(() => {
     <div class="split-50-50">
       <GraficoProductosBodega
         :productos="resumen.por_tipo"
-        titulo="Categorías más facturadas"
+        titulo="Productos más facturados"
+        tipo="bar"
       />
 
-      <section class="panel">
+      <section class="panel" data-test="ranking-bodegueros">
         <h2><Trophy :size="18" aria-hidden="true" /> Ranking de bodegueros</h2>
-        <div v-if="resumen.ranking_bodegueros?.length" class="bodegueros-lista">
-          <article v-for="b in resumen.ranking_bodegueros" :key="b.id ?? b.nombre" class="bodeguero-card">
+        <div v-if="rankingBodeguerosOrdenado.length" class="bodegueros-lista">
+          <article v-for="b in rankingBodeguerosOrdenado" :key="b.id ?? b.nombre" class="bodeguero-card">
             <div>
               <strong>{{ b.nombre }}</strong>
               <small>{{ b.bodega || 'Sin bodega asignada' }}</small>
             </div>
             <div class="bodeguero-card__metricas">
-              <span class="num">{{ b.completadas }} entregas</span>
-              <strong class="num">{{ b.efectividad }}% completadas</strong>
+              <strong class="num">${{ formatearMonto(b.total_facturado ?? b.facturado ?? 0) }}</strong>
             </div>
           </article>
         </div>

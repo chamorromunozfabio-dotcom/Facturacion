@@ -46,7 +46,19 @@ export function useFacturas() {
     return base
   })
 
-  const estadoOptions = computed(() => estadosPara(esCliente.value))
+  const estadoOptions = computed(() =>
+    estadosPara(esCliente.value, {
+      esAdmin: esAdmin.value,
+      esEmpresa: auth.role === 'empresa',
+      canCreate: canCreate.value,
+      canEdit: canEdit.value,
+      canDelete: canDelete.value,
+      canEntregar: canEntregar.value,
+      canAceptar: canAceptar.value,
+      canRechazar: canRechazar.value,
+      canRecibir: canRecibir.value,
+    }),
+  )
   const descripcion = computed(() =>
     esAdmin.value
       ? 'Supervisa todas las facturas y el ciclo completo de entrega.'

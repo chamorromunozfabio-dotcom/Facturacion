@@ -19,8 +19,6 @@ const {
   hasta,
   empresaId,
   bodegaId,
-  bodegueroId,
-  tipoId,
   estado,
   resumen,
   invalido,
@@ -82,8 +80,6 @@ function aplicarMes() {
       :hasta="hasta"
       :empresa-id="empresaId"
       :bodega-id="bodegaId"
-      :bodeguero-id="bodegueroId"
-      :tipo-id="tipoId"
       :estado="estado"
       :filtros-disponibles="filtrosDisponibles"
       :hay-filtros-activos="hayFiltrosActivos"
@@ -93,8 +89,6 @@ function aplicarMes() {
       @update:hasta="hasta = $event"
       @update:empresa-id="empresaId = $event"
       @update:bodega-id="bodegaId = $event"
-      @update:bodeguero-id="bodegueroId = $event"
-      @update:tipo-id="tipoId = $event"
       @update:estado="estado = $event"
       @preset="aplicarPreset"
       @preset-mes="aplicarMes"

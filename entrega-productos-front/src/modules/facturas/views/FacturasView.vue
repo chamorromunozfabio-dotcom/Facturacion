@@ -13,6 +13,7 @@ import FacturaFirmaModal from "../components/FacturaFirmaModal.vue";
 import FacturaPdfModal from "../components/FacturaPdfModal.vue";
 import FacturaRechazoModal from "../components/FacturaRechazoModal.vue";
 import StatusBadge from "../../../shared/ui/StatusBadge.vue";
+import { etiquetaEstado } from "../utils/formatoFacturas";
 import { useFacturas } from "../composables/useFacturas";
 
 /** La vista solo arma la pantalla: la lógica vive en useFacturas. */
@@ -132,6 +133,7 @@ const {
         :page="page"
         :limit="limit"
         :q="q"
+        :search-placeholder="esCliente ? 'Buscar por número o empresa...' : esAdmin ? 'Buscar por número, cliente o empresa...' : 'Buscar por número o cliente...'"
         :loading="loading"
         create-label="Nueva factura"
         :can-create="canCreate"
@@ -142,7 +144,10 @@ const {
         @create="openCreate"
       >
         <template #cell-estado="{ value }">
-          <StatusBadge :estado="value" />
+          <StatusBadge
+            :estado="esCliente && value === 'firmada' ? 'recibida' : value"
+            :label="etiquetaEstado(value, esCliente)"
+          />
         </template>
 
         <template #actions="{ row }">
@@ -198,6 +203,7 @@ const {
       :can-recibir="canRecibir"
       :can-edit="canEdit"
       :can-delete="canDelete"
+      :es-cliente="esCliente"
       @close="closeDetail"
       @aceptar="(f) => { closeDetail(); openAceptar(f) }"
       @rechazar="(f) => { closeDetail(); openRechazar(f) }"

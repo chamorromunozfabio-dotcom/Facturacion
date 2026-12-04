@@ -118,8 +118,18 @@ describe('Test 54 — FacturasView modular: lógica, modales y mapa', () => {
 
   it('las reglas puras viven en utils', () => {
     expect(COLUMNAS.map((columna) => columna.key)).toContain('numero')
-    expect(estadosPara(true)).not.toContain('emitida')
-    expect(estadosPara(false)).toContain('emitida')
+    expect(estadosPara(true)).toEqual([
+      { value: 'pendiente', label: 'Pendiente' },
+      { value: 'rechazada', label: 'Rechazada' },
+      { value: 'completada', label: 'Completada' },
+    ])
+    expect(estadosPara(false).map((e) => e.value)).toContain('emitida')
+    expect(estadosPara(false, { canRecibir: true }).map((e) => e.value)).toEqual([
+      'pendiente',
+      'firmada',
+      'rechazada',
+      'recibida',
+    ])
     expect(leer('../src/modules/facturas/utils/formatoFacturas.js')).not.toContain('textoAlcancePara')
     expect(creadorDe({ creado_por_id: '7' })).toBe(7)
     expect(creadorDe({})).toBeNull()

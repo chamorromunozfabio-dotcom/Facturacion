@@ -25,6 +25,7 @@ const props = defineProps({
   q: { type: String, default: '' },
   loading: { type: Boolean, default: false },
   searchable: { type: Boolean, default: true },
+  searchPlaceholder: { type: String, default: 'Escribe para buscar...' },
   /** Texto del botón principal: cada vista indica qué va a crear. */
   createLabel: { type: String, default: 'Nuevo' },
   canCreate: { type: Boolean, default: true },
@@ -63,7 +64,7 @@ function goTo(page) {
           data-test="search"
           type="search"
           :model-value="q"
-          placeholder="Escribe para buscar..."
+          :placeholder="searchPlaceholder"
           @update:model-value="emit('update:q', $event)"
         />
         <LimpiarFiltrosBtn :visible="Boolean(q)" title="Limpiar búsqueda" @click="emit('update:q', '')" />

@@ -7,6 +7,7 @@
  * Acepta también el id exacto para integraciones y pruebas.
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { coincideBusqueda, normalizarTextoBusqueda } from '../../../shared/utils/normalizarBusqueda'
 
 const props = defineProps({
   tipos: { type: Array, default: () => [] },
@@ -20,14 +21,6 @@ const texto = ref('')
 const abierto = ref(false)
 const indice = ref(0)
 const raiz = ref(null)
-
-function normalizar(valor) {
-  return String(valor ?? '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .trim()
-}
 
 const seleccionado = computed(() =>
   props.tipos.find((tipo) => String(tipo.id) === String(props.modelValue)),
@@ -49,10 +42,10 @@ watch(
 )
 
 const coincidencias = computed(() => {
-  const termino = normalizar(texto.value)
+  const termino = normalizarTextoBusqueda(texto.value)
   const lista = !termino
     ? props.tipos
-    : props.tipos.filter((tipo) => normalizar(tipo.nombre).includes(termino))
+    : props.tipos.filter((tipo) => coincideBusqueda(tipo.nombre, texto.value))
   return lista.slice(0, 8)
 })
 
