@@ -1,12 +1,25 @@
 <script setup>
 import { computed } from 'vue'
-import { Trophy, Warehouse } from '@lucide/vue'
-import TarjetasIndicadores from './TarjetasIndicadores.vue'
+import { Building2, FileText, Package, Trophy, Users, Warehouse } from '@lucide/vue'
 import GraficoActividadMensual from './GraficoActividadMensual.vue'
-import GraficoTortaEstados from './GraficoTortaEstados.vue'
+import GraficoProductosBodega from './GraficoProductosBodega.vue'
 
 const props = defineProps({
   resumen: { type: Object, required: true },
+})
+
+const totalBodegas = computed(() => props.resumen.sucursales?.length ?? 0)
+const totalBodegueros = computed(() => props.resumen.ranking_bodegueros?.length ?? 0)
+const totalCompletadas = computed(() => Number(props.resumen.estados_facturas?.recibida ?? 0))
+const totalFacturas = computed(() => {
+  const e = props.resumen.estados_facturas ?? {}
+  return (
+    Number(e.emitida ?? 0) +
+    Number(e.pendiente ?? 0) +
+    Number(e.firmada ?? 0) +
+    Number(e.recibida ?? 0) +
+    Number(e.rechazada ?? 0)
+  )
 })
 
 const sucursalDestacada = computed(() => {
@@ -20,15 +33,36 @@ const sucursalDestacada = computed(() => {
 
 <template>
   <div class="dashboard-empresa" data-test="dashboard-empresa">
-    <TarjetasIndicadores :kpis="resumen.kpis ?? []" />
+    <section class="empresa-resumen-cards" data-test="empresa-resumen-cards">
+      <article class="emp-card">
+        <div class="emp-card__top"><span>Bodegas</span><Warehouse :size="17" aria-hidden="true" /></div>
+        <strong class="num">{{ totalBodegas }}</strong>
+        <small>Puntos de despacho</small>
+      </article>
+      <article class="emp-card">
+        <div class="emp-card__top"><span>Bodegueros</span><Users :size="17" aria-hidden="true" /></div>
+        <strong class="num">{{ totalBodegueros }}</strong>
+        <small>Responsables activos</small>
+      </article>
+      <article class="emp-card">
+        <div class="emp-card__top"><span>Entregas completadas</span><Package :size="17" aria-hidden="true" /></div>
+        <strong class="num">{{ totalCompletadas }}</strong>
+        <small>Facturas en estado recibida</small>
+      </article>
+      <article class="emp-card">
+        <div class="emp-card__top"><span>Facturas</span><FileText :size="17" aria-hidden="true" /></div>
+        <strong class="num">{{ totalFacturas }}</strong>
+        <small>Total registradas</small>
+      </article>
+    </section>
 
     <section>
-      <h2><Warehouse :size="18" aria-hidden="true" /> Rendimiento por bodega</h2>
+      <h2><Building2 :size="18" aria-hidden="true" /> Rendimiento por bodega</h2>
       <div v-if="resumen.sucursales?.length" class="sucursales-grid">
         <article v-for="suc in resumen.sucursales" :key="suc.id ?? suc.nombre" class="sucursal-card">
           <header class="sucursal-card__head">
             <strong>{{ suc.nombre }}</strong>
-            <span class="num">{{ suc.efectividad ?? 0 }}%</span>
+            <span class="num">{{ suc.efectividad ?? 0 }}% completadas</span>
           </header>
           <small class="sucursal-card__bodeguero">Responsable: {{ suc.bodeguero || 'Sin asignar' }}</small>
           <div class="sucursal-stats">
@@ -54,9 +88,9 @@ const sucursalDestacada = computed(() => {
     </div>
 
     <div class="split-50-50">
-      <GraficoTortaEstados
-        :estados="resumen.estados_facturas"
-        titulo="Facturas por estado"
+      <GraficoProductosBodega
+        :productos="resumen.por_tipo"
+        titulo="Categorías más facturadas"
       />
 
       <section class="panel">
@@ -69,22 +103,13 @@ const sucursalDestacada = computed(() => {
             </div>
             <div class="bodeguero-card__metricas">
               <span class="num">{{ b.completadas }} entregas</span>
-              <strong class="num">{{ b.efectividad }}%</strong>
+              <strong class="num">{{ b.efectividad }}% completadas</strong>
             </div>
           </article>
         </div>
         <p v-else class="vacio">Sin entregas cerradas por bodeguero en este periodo.</p>
       </section>
     </div>
-
-    <section v-if="resumen.por_tipo?.length" class="panel">
-      <h2>Distribución por producto</h2>
-      <div class="tipos-pills">
-        <span v-for="tipo in resumen.por_tipo" :key="tipo.nombre" class="tipo-pill">
-          {{ tipo.nombre }} · <strong class="num">{{ tipo.porcentaje }}%</strong>
-        </span>
-      </div>
-    </section>
 
     <GraficoActividadMensual
       :serie="resumen.serie_temporal"
@@ -98,6 +123,36 @@ const sucursalDestacada = computed(() => {
   display: flex;
   flex-direction: column;
   gap: 16px;
+}
+.empresa-resumen-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+.emp-card {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.emp-card__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: #6b7280;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.emp-card strong {
+  font-size: 1.45rem;
+  color: #111827;
+}
+.emp-card small {
+  color: #6b7280;
+  font-size: 0.78rem;
 }
 .num { font-variant-numeric: tabular-nums; }
 h2 {

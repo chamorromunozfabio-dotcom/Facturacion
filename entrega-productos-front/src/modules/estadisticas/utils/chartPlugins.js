@@ -20,6 +20,7 @@ export const pluginValoresDoughnut = {
 
     const total = (dataset.data ?? []).reduce((acc, v) => acc + (Number(v) || 0), 0)
     if (total <= 0) return
+    const esMoneda = Boolean(chart.options?.plugins?.valoresDoughnut?.moneda)
 
     ctx.save()
     // Total en el centro del aro
@@ -28,11 +29,11 @@ export const pluginValoresDoughnut = {
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     ctx.fillStyle = '#111827'
-    ctx.font = '700 20px system-ui, -apple-system, sans-serif'
-    ctx.fillText(formatearNumeroCorto(total), cx, cy - 8)
+    ctx.font = esMoneda ? '700 15px system-ui, -apple-system, sans-serif' : '700 20px system-ui, -apple-system, sans-serif'
+    ctx.fillText(formatearNumeroCorto(total, esMoneda), cx, cy - 8)
     ctx.fillStyle = '#6b7280'
     ctx.font = '600 11px system-ui, -apple-system, sans-serif'
-    ctx.fillText('Total', cx, cy + 12)
+    ctx.fillText(esMoneda ? 'Ventas' : 'Total', cx, cy + 12)
 
     // Valor numérico en la mitad de cada segmento
     meta.data.forEach((arc, index) => {
@@ -40,8 +41,8 @@ export const pluginValoresDoughnut = {
       if (!valor || valor / total < 0.06) return
       const pos = arc.tooltipPosition()
       ctx.fillStyle = '#ffffff'
-      ctx.font = '700 12px system-ui, -apple-system, sans-serif'
-      ctx.fillText(formatearNumeroCorto(valor), pos.x, pos.y)
+      ctx.font = '700 11px system-ui, -apple-system, sans-serif'
+      ctx.fillText(formatearNumeroCorto(valor, esMoneda), pos.x, pos.y)
     })
     ctx.restore()
   },

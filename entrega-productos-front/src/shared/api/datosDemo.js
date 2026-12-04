@@ -863,20 +863,56 @@ export async function mockResumenEstadisticas(params = {}) {
 
   if (rol === 'bodeguero') {
     const productos = [
-      { id: 1, tipo: 'Alimentos', emitidas: 15, completadas: 10, rechazadas: 1 },
-      { id: 2, tipo: 'Bebidas', emitidas: 9, completadas: 4, rechazadas: 0 },
-      { id: 3, tipo: 'Aseo', emitidas: 6, completadas: 5, rechazadas: 0 },
+      { id: 1, tipo: 'Alimentos' },
+      { id: 2, tipo: 'Bebidas' },
+      { id: 3, tipo: 'Limpieza' },
     ]
-    const filtrados = params.tipo_id
-      ? productos.filter((p) => String(p.id) === String(params.tipo_id))
-      : productos
+    const idBod = Number(sesion?.id)
+    const tienePropias = idBod && rowsByResource.facturas.some((f) => Number(f.creado_por_id) === idBod)
+    const facturasBod = rowsByResource.facturas.filter((f) => {
+      if (tienePropias && Number(f.creado_por_id) !== idBod) return false
+      const fecha = String(f.fecha_emision ?? '').slice(0, 10)
+      if (fecha_inicio && fecha && fecha < fecha_inicio) return false
+      if (fecha_fin && fecha && fecha > fecha_fin) return false
+      if (params.tipo_id) {
+        const tieneTipo = (f.detalle ?? []).some((d) => Number(d.tipo_id) === Number(params.tipo_id))
+        if (!tieneTipo) return false
+      }
+      return true
+    })
 
-    const porDespachar = escalar(filtrados.reduce((acc, p) => acc + Math.max(1, p.emitidas - p.completadas - p.rechazadas), 0))
-    const sinFirma = escalar(params.tipo_id ? 2 : 6)
-    const completadas = escalar(filtrados.reduce((acc, p) => acc + p.completadas, 0))
-    const rechazadas = escalar(filtrados.reduce((acc, p) => acc + p.rechazadas, 0))
-    const totalAsignadas = Math.max(completadas + porDespachar + sinFirma + rechazadas, completadas)
-    const porcentaje = totalAsignadas ? Number(((completadas / totalAsignadas) * 100).toFixed(1)) : 0
+    const normEst = (e) => (e === 'entregada' ? 'pendiente' : e)
+    const porDespachar = facturasBod.filter((f) => normEst(f.estado) === 'emitida').length
+    const sinFirma = facturasBod.filter((f) => normEst(f.estado) === 'pendiente').length
+    const firmadasBod = facturasBod.filter((f) => normEst(f.estado) === 'firmada').length
+    const recibidasBod = facturasBod.filter((f) => normEst(f.estado) === 'recibida').length
+    const rechazadas = facturasBod.filter((f) => normEst(f.estado) === 'rechazada').length
+    const totalAsignadas = facturasBod.length
+    const porcentaje = totalAsignadas ? Number(((recibidasBod / totalAsignadas) * 100).toFixed(1)) : 0
+
+    const mapaFechas = new Map()
+    for (const f of facturasBod) {
+      const fec = String(f.fecha_emision ?? '').slice(0, 10)
+      if (!fec) continue
+      const item = mapaFechas.get(fec) ?? { fecha: fec, completadas: 0, rechazadas: 0 }
+      if (f.estado === 'recibida') item.completadas += 1
+      else if (f.estado === 'rechazada') item.rechazadas += 1
+      mapaFechas.set(fec, item)
+    }
+    const serieReal = Array.from(mapaFechas.values()).sort((a, b) => a.fecha.localeCompare(b.fecha))
+
+    const mapaTipos = new Map()
+    for (const f of facturasBod) {
+      for (const d of f.detalle ?? []) {
+        const nombre = d.tipo_nombre ?? productos.find((p) => p.id === Number(d.tipo_id))?.tipo ?? 'Otros'
+        mapaTipos.set(nombre, (mapaTipos.get(nombre) ?? 0) + (Number(d.cantidad ?? 1) || 1))
+      }
+    }
+    const totalProd = Array.from(mapaTipos.values()).reduce((a, b) => a + b, 0) || 1
+    const sumarMontoBod = (ests) =>
+      facturasBod
+        .filter((f) => ests.includes(normEst(f.estado)))
+        .reduce((acc, f) => acc + (Number(f.total ?? 0) || 0), 0)
 
     return {
       periodo,
@@ -889,8 +925,8 @@ export async function mockResumenEstadisticas(params = {}) {
         estados: ['todas', 'pendientes', 'completadas', 'rechazadas'],
       },
       kpis: [
-        { clave: 'facturas', titulo: 'Total de facturas registradas', valor: escalar(34), formato: 'numero' },
-        { clave: 'facturado', titulo: 'Total facturado', valor: escalar(2145000), formato: 'moneda' },
+        { clave: 'facturas', titulo: 'Total de facturas registradas', valor: totalAsignadas, formato: 'numero' },
+        { clave: 'facturado', titulo: 'Total facturado', valor: sumarMontoBod(['recibida']), formato: 'moneda' },
         { clave: 'pendientes', titulo: 'Pendientes de firma', valor: sinFirma, formato: 'numero' },
         {
           clave: 'rechazadas',
@@ -903,97 +939,162 @@ export async function mockResumenEstadisticas(params = {}) {
       estados_facturas: {
         emitida: porDespachar,
         pendiente: sinFirma,
-        firmada: Math.round(completadas * 0.35),
-        recibida: Math.max(0, completadas - Math.round(completadas * 0.35)),
+        firmada: firmadasBod,
+        recibida: recibidasBod,
         rechazada: rechazadas,
       },
-      serie_temporal: temporal.map((t) => ({
-        fecha: t.fecha,
-        completadas: escalar(t.completadas),
-        rechazadas: escalar(t.rechazadas),
-      })),
-      meta_turno: { completadas, total_asignadas: totalAsignadas, porcentaje },
+      facturacion: {
+        cantidad: totalAsignadas,
+        facturado: sumarMontoBod(['recibida']),
+        por_facturar: sumarMontoBod(['emitida', 'pendiente', 'firmada']),
+        rechazado: sumarMontoBod(['rechazada']),
+      },
+      serie_temporal: serieReal.length ? serieReal : temporal,
+      meta_turno: { completadas: recibidasBod, total_asignadas: totalAsignadas, porcentaje },
       cola_operativa: { por_despachar: porDespachar, esperando_firma: sinFirma, rechazadas },
-      incidencias_recientes:
-        rechazadas > 0
-          ? [
-              {
-                factura_id: 18,
-                numero_factura: 'FE-0018',
-                cliente: 'Juan Pérez',
-                motivo_rechazo: 'Caja averiada en transporte',
-                fecha: '2026-11-22',
-              },
-            ]
-          : [],
+      por_tipo: Array.from(mapaTipos.entries()).map(([nombre, cantidad]) => ({
+        nombre,
+        cantidad,
+        porcentaje: Number(((cantidad / totalProd) * 100).toFixed(1)),
+      })),
+      incidencias_recientes: facturasBod
+        .filter((f) => f.estado === 'rechazada')
+        .slice(0, 5)
+        .map((f) => ({
+          factura_id: f.id,
+          numero_factura: f.numero,
+          cliente: f.cliente_nombre,
+          motivo_rechazo: f.trazabilidad?.motivo_rechazo ?? 'Rechazada en entrega',
+          fecha: String(f.fecha_emision ?? '').slice(0, 10),
+        })),
     }
   }
 
   if (rol === 'empresa') {
-    const bodegas = [
-      { id: 1, bodeguero_id: 2, bodeguero: 'Luis Gómez', nombre: 'Bodega Norte', emitidas: 90, completadas: 86, rechazadas: 4, efectividad: 95.5 },
-      { id: 2, bodeguero_id: 7, bodeguero: 'Carlos Ruiz', nombre: 'Bodega Centro', emitidas: 68, completadas: 54, rechazadas: 4, efectividad: 93.1 },
-    ]
-    let filtradas = bodegas
-    if (params.bodega_id) filtradas = filtradas.filter((b) => String(b.id) === String(params.bodega_id))
-    if (params.bodeguero_id) filtradas = filtradas.filter((b) => String(b.bodeguero_id) === String(params.bodeguero_id))
+    const empIdSesion = Number(sesion?.empresa?.id ?? sesion?.empresa_id ?? 1)
+    const tieneEmpresa = rowsByResource.facturas.some((f) => Number(f.empresa_id) === empIdSesion)
+    const empTarget = tieneEmpresa ? empIdSesion : 1
 
-    const sucursales = filtradas.map((b) => ({
-      id: b.id,
-      nombre: b.nombre,
-      bodeguero: b.bodeguero,
-      emitidas: escalar(b.emitidas),
-      completadas: escalar(b.completadas),
-      rechazadas: escalar(b.rechazadas),
-      efectividad: b.efectividad,
-    }))
+    const bodegasBase = [
+      { id: 1, bodeguero_id: 2, bodeguero: 'Luis Gómez', nombre: 'Bodega Central' },
+      { id: 2, bodeguero_id: 7, bodeguero: 'Carlos Ruiz', nombre: 'Bodega Norte' },
+    ]
+    let bodegasFiltradasEmp = bodegasBase
+    if (params.bodega_id) bodegasFiltradasEmp = bodegasFiltradasEmp.filter((b) => String(b.id) === String(params.bodega_id))
+    if (params.bodeguero_id) bodegasFiltradasEmp = bodegasFiltradasEmp.filter((b) => String(b.bodeguero_id) === String(params.bodeguero_id))
+
+    const facturasEmp = rowsByResource.facturas.filter((f) => {
+      if (Number(f.empresa_id) !== empTarget) return false
+      const fecha = String(f.fecha_emision ?? '').slice(0, 10)
+      if (fecha_inicio && fecha && fecha < fecha_inicio) return false
+      if (fecha_fin && fecha && fecha > fecha_fin) return false
+      if (params.bodega_id && Number(f.bodega_id ?? f.bodega?.id) !== Number(params.bodega_id)) return false
+      if (params.bodeguero_id && Number(f.creado_por_id ?? 2) !== Number(params.bodeguero_id)) return false
+      if (params.tipo_id && !(f.detalle ?? []).some((d) => Number(d.tipo_id) === Number(params.tipo_id))) return false
+      return true
+    })
+
+    const normEst = (e) => (e === 'entregada' ? 'pendiente' : e)
+    const contarEmp = (est) => facturasEmp.filter((f) => normEst(f.estado) === est).length
+    const emitidasEmp = contarEmp('emitida')
+    const pendientesEmp = contarEmp('pendiente')
+    const firmadasEmp = contarEmp('firmada')
+    const recibidasEmp = contarEmp('recibida')
+    const rechazadasEmp = contarEmp('rechazada')
+    const totalEmp = facturasEmp.length
+    const tasaAceptacion = totalEmp ? Number((((firmadasEmp + recibidasEmp) / totalEmp) * 100).toFixed(1)) : 0
+    const tasaRechazo = totalEmp ? Number(((rechazadasEmp / totalEmp) * 100).toFixed(1)) : 0
+
+    const sucursales = bodegasFiltradasEmp.map((b) => {
+      const fb = facturasEmp.filter((f) => Number(f.bodega_id ?? f.bodega?.id ?? 1) === b.id)
+      const comp = fb.filter((f) => f.estado === 'recibida').length
+      const rech = fb.filter((f) => f.estado === 'rechazada').length
+      return {
+        id: b.id,
+        nombre: b.nombre,
+        bodeguero: b.bodeguero,
+        emitidas: fb.length,
+        completadas: comp,
+        rechazadas: rech,
+        efectividad: fb.length ? Number(((comp / fb.length) * 100).toFixed(1)) : 0,
+      }
+    })
+
+    const mapaFechasEmp = new Map()
+    for (const f of facturasEmp) {
+      const fec = String(f.fecha_emision ?? '').slice(0, 10)
+      if (!fec) continue
+      const item = mapaFechasEmp.get(fec) ?? { fecha: fec, completadas: 0, rechazadas: 0 }
+      if (f.estado === 'recibida') item.completadas += 1
+      else if (f.estado === 'rechazada') item.rechazadas += 1
+      mapaFechasEmp.set(fec, item)
+    }
+    const serieEmp = Array.from(mapaFechasEmp.values()).sort((a, b) => a.fecha.localeCompare(b.fecha))
+
+    const mapaTiposEmp = new Map()
+    for (const f of facturasEmp) {
+      for (const d of f.detalle ?? []) {
+        const nombre = d.tipo_nombre ?? 'Alimentos'
+        const qty = Number(d.cantidad ?? 1) || 1
+        const monto = Number(d.total_linea ?? d.subtotal ?? f.total ?? 0) || 0
+        const prev = mapaTiposEmp.get(nombre) ?? { cantidad: 0, monto: 0 }
+        mapaTiposEmp.set(nombre, { cantidad: prev.cantidad + qty, monto: prev.monto + monto })
+      }
+    }
+    const totalMontoEmp = Array.from(mapaTiposEmp.values()).reduce((a, b) => a + b.monto, 0) || 1
+    const sumarMontoEmp = (ests) =>
+      facturasEmp.filter((f) => ests.includes(normEst(f.estado))).reduce((a, f) => a + (Number(f.total ?? 0) || 0), 0)
 
     return {
       periodo,
       generado_para: 'empresa',
       filtros_disponibles: {
         empresas: [],
-        bodegas: bodegas.map((b) => ({ id: b.id, nombre: b.nombre })),
+        bodegas: bodegasBase.map((b) => ({ id: b.id, nombre: b.nombre })),
         bodegueros: [{ id: 2, nombre: 'Luis Gómez' }, { id: 7, nombre: 'Carlos Ruiz' }],
-        tipos: [{ id: 1, nombre: 'Alimentos' }, { id: 2, nombre: 'Bebidas' }],
+        tipos: [{ id: 1, nombre: 'Alimentos' }, { id: 2, nombre: 'Bebidas' }, { id: 3, nombre: 'Limpieza' }],
         estados: [],
       },
       kpis: [
-        { clave: 'total', titulo: 'Total de facturas registradas', valor: escalar(158), formato: 'numero' },
-        { clave: 'pendientes', titulo: 'Pendientes de firma', valor: escalar(9), formato: 'numero' },
-        { clave: 'tasa_aceptacion', titulo: 'Tasa de aceptación', valor: 93.2, formato: 'porcentaje' },
+        { clave: 'total', titulo: 'Total de facturas registradas', valor: totalEmp, formato: 'numero' },
+        { clave: 'pendientes', titulo: 'Pendientes de firma', valor: pendientesEmp, formato: 'numero' },
+        { clave: 'tasa_aceptacion', titulo: 'Tasa de aceptación', valor: tasaAceptacion, formato: 'porcentaje' },
         {
           clave: 'tasa_rechazo',
           titulo: 'Tasa de rechazo',
-          valor: 6.8,
+          valor: tasaRechazo,
           formato: 'porcentaje',
           alerta: true,
         },
       ],
       estados_facturas: {
-        emitida: escalar(12),
-        pendiente: escalar(9),
-        firmada: escalar(42),
-        recibida: escalar(87),
-        rechazada: escalar(8),
+        emitida: emitidasEmp,
+        pendiente: pendientesEmp,
+        firmada: firmadasEmp,
+        recibida: recibidasEmp,
+        rechazada: rechazadasEmp,
       },
-      serie_temporal: temporal.map((t) => ({
-        fecha: t.fecha,
-        completadas: escalar(t.completadas),
-        rechazadas: escalar(t.rechazadas),
-      })),
+      facturacion: {
+        cantidad: totalEmp,
+        facturado: sumarMontoEmp(['recibida']),
+        por_facturar: sumarMontoEmp(['emitida', 'pendiente', 'firmada']),
+        rechazado: sumarMontoEmp(['rechazada']),
+      },
+      serie_temporal: serieEmp.length ? serieEmp : temporal,
       sucursales,
       ranking_bodegueros: sucursales.map((s, idx) => ({
-        id: filtradas[idx].bodeguero_id,
+        id: bodegasFiltradasEmp[idx].bodeguero_id,
         nombre: s.bodeguero,
         bodega: s.nombre,
         completadas: s.completadas,
         efectividad: s.efectividad,
       })),
-      por_tipo: [
-        { nombre: 'Alimentos', cantidad: escalar(95), porcentaje: 60.1 },
-        { nombre: 'Bebidas', cantidad: escalar(63), porcentaje: 39.9 },
-      ],
+      por_tipo: Array.from(mapaTiposEmp.entries()).map(([nombre, v]) => ({
+        nombre,
+        cantidad: v.cantidad,
+        monto: Math.round(v.monto),
+        porcentaje: Number(((v.monto / totalMontoEmp) * 100).toFixed(1)),
+      })),
     }
   }
 
@@ -1019,12 +1120,13 @@ export async function mockResumenEstadisticas(params = {}) {
     const porId = rowsByResource.roles.find((r) => Number(r.id) === Number(u.rol_id))
     return String(porId?.nombre ?? '').toLowerCase()
   }
-  const usuariosFiltrados = rowsByResource.usuarios.filter((u) => {
+  const usuariosScope = rowsByResource.usuarios.filter((u) => {
     if (!params.empresa_id && !params.estado) return true
     if (u.empresa_id != null) return empresaIds.has(Number(u.empresa_id))
     return false
   })
-  const contarRol = (r) => usuariosFiltrados.filter((u) => rolDeUsuario(u) === r).length
+  const esUsuarioActivo = (u) => u.estado !== false && u.estado !== 0 && u.estado !== 'inactivo'
+  const contarRol = (r) => usuariosScope.filter((u) => rolDeUsuario(u) === r).length
   const usuariosPorRol = {
     admin: contarRol('admin'),
     empresa: Math.max(contarRol('empresa'), empresasVivas.length),
@@ -1033,6 +1135,8 @@ export async function mockResumenEstadisticas(params = {}) {
   }
   const usuariosTotal =
     usuariosPorRol.admin + usuariosPorRol.empresa + usuariosPorRol.bodeguero + usuariosPorRol.cliente
+  const usuariosActivos = usuariosScope.filter(esUsuarioActivo).length
+  const usuariosInactivos = Math.max(0, usuariosTotal - usuariosActivos)
 
   const bodegasFiltradas = rowsByResource.bodegas.filter(
     (b) => (!params.empresa_id && !params.estado) || empresaIds.has(Number(b.empresa_id)),
@@ -1042,9 +1146,13 @@ export async function mockResumenEstadisticas(params = {}) {
   ).length
   const bodegasTotales = bodegasFiltradas.length
 
-  const facturasVivas = rowsByResource.facturas.filter(
-    (f) => (!params.empresa_id && !params.estado) || empresaIds.has(Number(f.empresa_id)),
-  )
+  const facturasVivas = rowsByResource.facturas.filter((f) => {
+    if ((params.empresa_id || params.estado) && !empresaIds.has(Number(f.empresa_id))) return false
+    const fecha = String(f.fecha_emision ?? '').slice(0, 10)
+    if (fecha_inicio && fecha && fecha < fecha_inicio) return false
+    if (fecha_fin && fecha && fecha > fecha_fin) return false
+    return true
+  })
   const contarFactura = (est) =>
     facturasVivas.filter((f) => (f.estado === 'entregada' ? 'pendiente' : f.estado) === est).length
   const emitidas = contarFactura('emitida')
@@ -1052,14 +1160,25 @@ export async function mockResumenEstadisticas(params = {}) {
   const firmadas = contarFactura('firmada')
   const recibidas = contarFactura('recibida')
   const rechazadasF = contarFactura('rechazada')
-  const volumenFacturas = escalar(facturasVivas.length)
+  const volumenFacturas = facturasVivas.length
   const sumarMonto = (estados) =>
     facturasVivas
       .filter((f) => estados.includes(f.estado === 'entregada' ? 'pendiente' : f.estado))
       .reduce((acc, f) => acc + (Number(f.total ?? f.valor_total ?? 0) || 0), 0)
-  const facturadoMonto = escalar(sumarMonto(['firmada', 'recibida']))
-  const porFacturarMonto = escalar(sumarMonto(['emitida', 'pendiente']))
-  const rechazadoMonto = escalar(sumarMonto(['rechazada']))
+  const facturadoMonto = sumarMonto(['recibida'])
+  const porFacturarMonto = sumarMonto(['emitida', 'pendiente', 'firmada'])
+  const rechazadoMonto = sumarMonto(['rechazada'])
+
+  const mapaAdminFechas = new Map()
+  for (const f of facturasVivas) {
+    const fec = String(f.fecha_emision ?? '').slice(0, 10)
+    if (!fec) continue
+    const item = mapaAdminFechas.get(fec) ?? { fecha: fec, completadas: 0, rechazadas: 0 }
+    if (f.estado === 'recibida') item.completadas += 1
+    else if (f.estado === 'rechazada') item.rechazadas += 1
+    mapaAdminFechas.set(fec, item)
+  }
+  const serieAdmin = Array.from(mapaAdminFechas.values()).sort((a, b) => a.fecha.localeCompare(b.fecha))
 
   return {
     periodo,
@@ -1072,11 +1191,11 @@ export async function mockResumenEstadisticas(params = {}) {
       estados: ['activa', 'pendiente', 'suspendida', 'rechazada'],
     },
     estados_facturas: {
-      emitida: escalar(emitidas),
-      pendiente: escalar(pendientesF),
-      firmada: escalar(firmadas),
-      recibida: escalar(recibidas),
-      rechazada: escalar(rechazadasF),
+      emitida: emitidas,
+      pendiente: pendientesF,
+      firmada: firmadas,
+      recibida: recibidas,
+      rechazada: rechazadasF,
     },
     facturacion: {
       cantidad: volumenFacturas,
@@ -1084,11 +1203,7 @@ export async function mockResumenEstadisticas(params = {}) {
       por_facturar: porFacturarMonto,
       rechazado: rechazadoMonto,
     },
-    serie_temporal: temporal.map((t) => ({
-      fecha: t.fecha,
-      completadas: escalar(t.completadas),
-      rechazadas: escalar(t.rechazadas),
-    })),
+    serie_temporal: serieAdmin.length ? serieAdmin : temporal,
     gobernanza: {
       empresas_activas: activas,
       empresas_pendientes: pendientesAprobacion,
@@ -1100,6 +1215,8 @@ export async function mockResumenEstadisticas(params = {}) {
     },
     plataforma: {
       usuarios_total: usuariosTotal,
+      usuarios_activos: usuariosActivos,
+      usuarios_inactivos: usuariosInactivos,
       usuarios_por_rol: usuariosPorRol,
       bodegas_activas: bodegasActivas,
       bodegas_totales: bodegasTotales,
@@ -1110,10 +1227,10 @@ export async function mockResumenEstadisticas(params = {}) {
     },
     salud_ciclo: {
       completadas_pct: volumenFacturas
-        ? Number((((firmadas + recibidas) / facturasVivas.length) * 100).toFixed(1))
+        ? Number(((recibidas / facturasVivas.length) * 100).toFixed(1))
         : 0,
       en_transito_pct: volumenFacturas
-        ? Number((((emitidas + pendientesF) / facturasVivas.length) * 100).toFixed(1))
+        ? Number((((emitidas + pendientesF + firmadas) / facturasVivas.length) * 100).toFixed(1))
         : 0,
       rechazadas_pct: volumenFacturas
         ? Number(((rechazadasF / facturasVivas.length) * 100).toFixed(1))
@@ -1121,16 +1238,23 @@ export async function mockResumenEstadisticas(params = {}) {
     },
     ranking_empresas: empresasVivas.map((e) => {
       const facs = facturasVivas.filter((f) => Number(f.empresa_id) === Number(e.id))
-      const comp = facs.filter((f) => f.estado === 'firmada' || f.estado === 'recibida').length
-      const tot = facs.length
+      const noRechazadas = facs.filter((f) => f.estado !== 'rechazada')
+      const completadas = facs.filter((f) => f.estado === 'recibida')
+      const totalFacturado = completadas.reduce(
+        (acc, f) => acc + (Number(f.total ?? f.valor_total ?? 0) || 0),
+        0,
+      )
       const bds = bodegasFiltradas.filter((b) => Number(b.empresa_id) === Number(e.id)).length
       return {
         id: e.id,
         razon_social: e.razon_social,
         bodegas: bds,
-        facturas: escalar(tot),
-        completadas: escalar(comp),
-        efectividad: tot ? Number(((comp / tot) * 100).toFixed(1)) : 0,
+        facturas: noRechazadas.length,
+        completadas: completadas.length,
+        total_facturado: Math.round(totalFacturado),
+        efectividad: noRechazadas.length
+          ? Number(((completadas.length / noRechazadas.length) * 100).toFixed(1))
+          : 0,
       }
     }),
   }

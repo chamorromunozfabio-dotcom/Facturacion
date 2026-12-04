@@ -93,6 +93,7 @@ function adaptarAdmin(data) {
         bodegas: Number(fila.bodegas ?? 0),
         facturas: Number(fila.facturas ?? 0),
         completadas: Number(fila.completadas ?? Math.round((Number(fila.facturas ?? 0) * pct(fila.efectividad)) / 100)),
+        total_facturado: Number(fila.total_facturado ?? 0),
         efectividad: pct(fila.efectividad),
       }))
     : (data?.desglose_principal?.filas ?? []).map((fila, idx) => ({
@@ -101,12 +102,13 @@ function adaptarAdmin(data) {
         bodegas: Number(fila.bodegas ?? 0),
         facturas: Number(fila.facturas ?? 0),
         completadas: Number(fila.completadas ?? 0),
+        total_facturado: Number(fila.total_facturado ?? 0),
         efectividad: pct(fila.efectividad),
       }))
 
   const estadosFacturas = normalizarEstadosFacturas(data)
-  const completadas = estadosFacturas.firmada + estadosFacturas.recibida
-  const transito = estadosFacturas.emitida + estadosFacturas.pendiente
+  const completadas = estadosFacturas.recibida
+  const transito = estadosFacturas.emitida + estadosFacturas.pendiente + estadosFacturas.firmada
   const rechazadas = estadosFacturas.rechazada
   const totalEstados = completadas + transito + rechazadas
 
@@ -140,6 +142,8 @@ function adaptarAdmin(data) {
 
   const plataforma = data?.plataforma ?? {
     usuarios_total: Number(gobernanza.usuarios_total ?? sumaRoles),
+    usuarios_activos: Number(gobernanza.usuarios_activos ?? sumaRoles),
+    usuarios_inactivos: Number(gobernanza.usuarios_inactivos ?? 0),
     usuarios_por_rol: usuariosPorRol,
     bodegas_activas: ranking.reduce((acc, r) => acc + Number(r.bodegas ?? 0), 0),
     bodegas_totales: ranking.reduce((acc, r) => acc + Number(r.bodegas ?? 0), 0),
@@ -207,6 +211,7 @@ function adaptarBodeguero(data) {
       esperando_firma: esperandoFirma,
       rechazadas,
     },
+    por_tipo: Array.isArray(data?.por_tipo) ? data.por_tipo : [],
     incidencias_recientes: Array.isArray(data?.incidencias_recientes)
       ? data.incidencias_recientes
       : (data?.alertas_detalle ?? []).map((a) => ({

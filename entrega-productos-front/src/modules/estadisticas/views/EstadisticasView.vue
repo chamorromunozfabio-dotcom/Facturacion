@@ -44,10 +44,20 @@ const DASHBOARDS = {
 const vistaActiva = computed(() => DASHBOARDS[generadoPara.value] || DashboardBodeguero)
 
 const pestana = ref('general')
-const pestanasDisponibles = [
-  { id: 'general', label: 'Resumen general' },
-  { id: 'facturas', label: 'Facturas desglosadas' },
-]
+const pestanasDisponibles = computed(() => {
+  const rolActual = generadoPara.value || auth.role
+  if (rolActual === 'admin' || rolActual === 'empresa') {
+    return [
+      { id: 'general', label: 'Resumen general' },
+      { id: 'facturas', label: 'Facturas desglosadas' },
+    ]
+  }
+  return [{ id: 'general', label: 'Resumen general' }]
+})
+
+watch(pestanasDisponibles, (lista) => {
+  if (!lista.some((t) => t.id === pestana.value)) pestana.value = 'general'
+})
 
 function aplicarMes() {
   const mes = rangoPorDefecto()
@@ -103,7 +113,12 @@ function aplicarMes() {
         No hay datos para el período seleccionado.
       </p>
       <template v-else>
-        <nav class="tabs-estadisticas" role="tablist" aria-label="Vistas de estadísticas">
+        <nav
+          v-if="pestanasDisponibles.length > 1"
+          class="tabs-estadisticas"
+          role="tablist"
+          aria-label="Vistas de estadísticas"
+        >
           <button
             v-for="tab in pestanasDisponibles"
             :key="tab.id"

@@ -176,7 +176,7 @@ onUnmounted(() => {
       </label>
 
       <label v-if="filtrosDisponibles.estados?.length" data-test="filtro-estado-wrap">
-        Estado
+        {{ rol === 'admin' ? 'Estado de empresa' : 'Estado de factura' }}
         <select
           :value="estado"
           data-test="filtro-estado"

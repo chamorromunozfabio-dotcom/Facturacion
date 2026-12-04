@@ -209,7 +209,7 @@ describe('Test 59 — Estadísticas personalizadas por rol', () => {
     expect(wrapper.find('[data-test="sin-datos"]').exists()).toBe(false)
     expect(wrapper.find('[data-test="dashboard-admin"]').exists()).toBe(true)
     expect(wrapper.text()).toContain('Bavaria')
-    expect(wrapper.text()).toContain('100%')
+    expect(wrapper.text()).toContain('Ranking de empresas')
     spy.mockRestore()
   })
 
@@ -282,7 +282,12 @@ describe('Test 59 — Estadísticas personalizadas por rol', () => {
       await flushPromises()
 
       expect(wrapper.find(caso.selector).exists()).toBe(true)
-      const tortaSelector = caso.rol === 'admin' ? '[data-test="torta-usuarios"]' : '[data-test="torta-estados"]'
+      const tortaSelector =
+        caso.rol === 'admin'
+          ? '[data-test="torta-usuarios"]'
+          : caso.rol === 'bodeguero' || caso.rol === 'empresa'
+            ? '[data-test="torta-productos"]'
+            : '[data-test="torta-estados"]'
       expect(wrapper.find(tortaSelector).exists()).toBe(true)
       expect(wrapper.text()).toContain(caso.texto)
       wrapper.unmount()
@@ -293,7 +298,7 @@ describe('Test 59 — Estadísticas personalizadas por rol', () => {
     const esperados = [
       { rol: 'admin', texto: 'Total de facturas registradas' },
       { rol: 'empresa', texto: 'Bodega destacada' },
-      { rol: 'bodeguero', texto: 'Progreso del periodo' },
+      { rol: 'bodeguero', texto: 'Facturas completadas' },
     ]
 
     for (const caso of esperados) {
@@ -420,31 +425,41 @@ describe('Test 59 — Estadísticas personalizadas por rol', () => {
     expect(filtrada.plataforma.usuarios_por_rol.admin).toBe(0)
   })
 
-  it('muestra pestañas Resumen general y Facturas desglosadas sin duplicar vistas', async () => {
+  it('muestra 2 pestañas personalizadas para admin y empresa, y vista única para bodeguero y cliente', async () => {
     localStorage.setItem('user', JSON.stringify({ rol: 'admin' }))
     setActivePinia(createPinia())
     const wrapperAdmin = mount(EstadisticasView)
     await flushPromises()
     expect(wrapperAdmin.find('[data-test="tab-general"]').exists()).toBe(true)
     expect(wrapperAdmin.find('[data-test="tab-facturas"]').exists()).toBe(true)
-    expect(wrapperAdmin.find('[data-test="tab-operacion"]').exists()).toBe(false)
 
     await wrapperAdmin.find('[data-test="tab-facturas"]').trigger('click')
     await flushPromises()
     expect(wrapperAdmin.find('[data-test="desglose-facturas"]').exists()).toBe(true)
     expect(wrapperAdmin.find('[data-test="panel-facturacion"]').exists()).toBe(true)
     expect(wrapperAdmin.text()).toContain('Facturación en la plataforma')
-    expect(wrapperAdmin.text()).toContain('Detalle por estado')
+    expect(wrapperAdmin.text()).toContain('Facturas por empresa')
     wrapperAdmin.unmount()
+
+    localStorage.setItem('user', JSON.stringify({ rol: 'empresa' }))
+    setActivePinia(createPinia())
+    const wrapperEmpresa = mount(EstadisticasView)
+    await flushPromises()
+    expect(wrapperEmpresa.find('[data-test="tab-general"]').exists()).toBe(true)
+    expect(wrapperEmpresa.find('[data-test="tab-facturas"]').exists()).toBe(true)
+    await wrapperEmpresa.find('[data-test="tab-facturas"]').trigger('click')
+    await flushPromises()
+    expect(wrapperEmpresa.text()).toContain('Facturación de tu empresa')
+    expect(wrapperEmpresa.text()).toContain('Facturas por bodega')
+    wrapperEmpresa.unmount()
 
     for (const rol of ['bodeguero', 'cliente']) {
       localStorage.setItem('user', JSON.stringify({ rol }))
       setActivePinia(createPinia())
       const wrapperRol = mount(EstadisticasView)
       await flushPromises()
-      expect(wrapperRol.find('[data-test="tab-general"]').exists()).toBe(true)
-      expect(wrapperRol.find('[data-test="tab-facturas"]').exists()).toBe(true)
-      expect(wrapperRol.find('[data-test="tab-operacion"]').exists()).toBe(false)
+      expect(wrapperRol.find('[data-test="tab-general"]').exists()).toBe(false)
+      expect(wrapperRol.find('[data-test="tab-facturas"]').exists()).toBe(false)
       wrapperRol.unmount()
     }
   })

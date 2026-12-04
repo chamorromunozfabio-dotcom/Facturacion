@@ -11,7 +11,7 @@ const props = defineProps({
 })
 
 const router = typeof vueRouter.useRouter === 'function' ? vueRouter.useRouter() : null
-const ordenRanking = ref('completadas')
+const ordenRanking = ref('facturado')
 
 function irAEmpresas() {
   if (router) router.push({ name: 'empresas' })
@@ -23,8 +23,14 @@ const rolesUsuario = computed(() => plataforma.value.usuarios_por_rol ?? {})
 const rankingOrdenado = computed(() => {
   const lista = [...(props.resumen.ranking_empresas ?? [])]
   return lista.sort((a, b) => {
-    const valA = ordenRanking.value === 'completadas' ? Number(a.completadas ?? 0) : Number(a.facturas ?? 0)
-    const valB = ordenRanking.value === 'completadas' ? Number(b.completadas ?? 0) : Number(b.facturas ?? 0)
+    const valA =
+      ordenRanking.value === 'facturado'
+        ? Number(a.total_facturado ?? 0)
+        : Number(a.completadas ?? 0)
+    const valB =
+      ordenRanking.value === 'facturado'
+        ? Number(b.total_facturado ?? 0)
+        : Number(b.completadas ?? 0)
     return valB - valA
   })
 })
@@ -58,8 +64,8 @@ const rankingOrdenado = computed(() => {
         </div>
         <strong class="num">{{ formatearValor(plataforma.usuarios_total ?? 0) }}</strong>
         <small class="macro-desglose">
-          Admin: {{ rolesUsuario.admin ?? 0 }} · Empresa: {{ rolesUsuario.empresa ?? 0 }} ·
-          Bodeguero: {{ rolesUsuario.bodeguero ?? 0 }} · Cliente: {{ rolesUsuario.cliente ?? 0 }}
+          Activos: {{ plataforma.usuarios_activos ?? plataforma.usuarios_total ?? 0 }} ·
+          Desactivados: {{ plataforma.usuarios_inactivos ?? 0 }}
         </small>
       </article>
 
@@ -92,24 +98,18 @@ const rankingOrdenado = computed(() => {
           <FileText :size="18" aria-hidden="true" />
         </div>
         <strong class="num">{{ formatearValor(plataforma.total_facturas ?? resumen.gobernanza?.volumen_facturas ?? 0) }}</strong>
-        <small class="macro-desglose">Histórico acumulado o según filtro</small>
       </article>
     </section>
 
     <div class="split-60-40">
       <section class="panel">
         <header class="ranking-head">
-          <div>
-            <h2><Trophy :size="18" aria-hidden="true" /> Ranking de empresas</h2>
-            <small class="ranking-sub">
-              Ordenado de mayor a menor por {{ ordenRanking === 'completadas' ? 'facturas completadas (firmadas + recibidas)' : 'facturas totales registradas' }}.
-            </small>
-          </div>
+          <h2><Trophy :size="18" aria-hidden="true" /> Ranking de empresas</h2>
           <label class="ranking-filtro">
             <span>Ordenar por</span>
             <select v-model="ordenRanking" data-test="ranking-orden">
+              <option value="facturado">Total facturado</option>
               <option value="completadas">Completadas</option>
-              <option value="totales">Totales</option>
             </select>
           </label>
         </header>
@@ -119,18 +119,15 @@ const rankingOrdenado = computed(() => {
             <span class="ranking-pos" :class="{ 'ranking-pos--top': idx < 3 }">#{{ idx + 1 }}</span>
             <div class="ranking-info">
               <strong>{{ emp.razon_social }}</strong>
-              <small>
-                {{ emp.bodegas }} bodegas ·
-                <span class="num">{{ emp.completadas ?? 0 }}</span> completadas de
-                <span class="num">{{ emp.facturas }}</span> totales
-              </small>
             </div>
             <div class="ranking-efectividad">
               <strong class="num">
-                {{ ordenRanking === 'completadas' ? (emp.completadas ?? 0) : emp.facturas }}
-                {{ ordenRanking === 'completadas' ? 'completadas' : 'totales' }}
+                {{
+                  ordenRanking === 'facturado'
+                    ? formatearValor(emp.total_facturado ?? 0, '', 'moneda')
+                    : `${emp.completadas ?? 0} completadas`
+                }}
               </strong>
-              <small class="num">Efectividad: {{ emp.efectividad ?? 0 }}%</small>
             </div>
           </article>
         </div>

@@ -60,20 +60,20 @@ const datosFacturacion = computed(() => [
     <div class="desglose-grid">
       <GraficoTortaEstados
         :estados="resumen.estados_facturas"
-        titulo="Distribución por estado"
+        :titulo="rol === 'empresa' ? 'Estados de tus facturas' : 'Distribución por estado'"
       />
       <section class="panel panel-facturacion" data-test="panel-facturacion">
         <header class="panel-head">
-          <h2>Facturación en la plataforma</h2>
+          <h2>{{ rol === 'empresa' ? 'Facturación de tu empresa' : 'Facturación en la plataforma' }}</h2>
           <small class="num">Cantidad: {{ formatearValor(facturacion.cantidad) }}</small>
         </header>
         <div class="facturacion-kpis">
           <div class="fac-kpi">
-            <span>Facturado (completadas)</span>
+            <span>Facturado (recibidas)</span>
             <strong class="num">{{ formatearValor(facturacion.facturado, '', 'moneda') }}</strong>
           </div>
           <div class="fac-kpi">
-            <span>Por facturar (emitidas + pendientes)</span>
+            <span>Por facturar (emitidas, pendientes y firmadas)</span>
             <strong class="num">{{ formatearValor(facturacion.por_facturar, '', 'moneda') }}</strong>
           </div>
         </div>
@@ -160,30 +160,6 @@ const datosFacturacion = computed(() => [
               <td class="num">{{ suc.completadas }}</td>
               <td class="num">{{ suc.rechazadas }}</td>
               <td class="num">{{ suc.efectividad }}%</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <section v-else-if="rol === 'cliente' && resumen.proveedores?.length" class="panel" data-test="desglose-cliente-proveedores">
-      <h2>Facturas por empresa proveedora</h2>
-      <div class="tabla-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Empresa</th>
-              <th class="num">Total pedidos</th>
-              <th class="num">Aceptadas</th>
-              <th class="num">Rechazadas</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="prov in resumen.proveedores" :key="prov.id ?? prov.razon_social">
-              <td><strong>{{ prov.razon_social }}</strong></td>
-              <td class="num">{{ prov.total_pedidos }}</td>
-              <td class="num">{{ prov.aceptadas }}</td>
-              <td class="num">{{ prov.rechazadas }}</td>
             </tr>
           </tbody>
         </table>

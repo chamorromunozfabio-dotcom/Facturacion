@@ -1,10 +1,8 @@
 <script setup>
 import * as vueRouter from 'vue-router'
-import { computed } from 'vue'
 import { AlertOctagon, CheckCircle2, Clock, PackageCheck } from '@lucide/vue'
-import TarjetasIndicadores from './TarjetasIndicadores.vue'
 import GraficoActividadMensual from './GraficoActividadMensual.vue'
-import GraficoTortaEstados from './GraficoTortaEstados.vue'
+import GraficoProductosBodega from './GraficoProductosBodega.vue'
 
 const props = defineProps({
   resumen: { type: Object, required: true },
@@ -21,16 +19,6 @@ function abrirFactura(facturaId) {
   if (!facturaId) return
   if (router) router.push({ name: 'facturas', query: { id: facturaId } })
 }
-
-/** Entregas cerradas por día del periodo: el ritmo del turno. */
-const ritmoDiario = computed(() => {
-  const completadas = Number(props.resumen.meta_turno?.completadas ?? 0) || 0
-  const inicio = props.resumen.periodo?.fecha_inicio
-  const fin = props.resumen.periodo?.fecha_fin
-  if (!inicio || !fin) return null
-  const dias = Math.max(1, Math.round((new Date(fin) - new Date(inicio)) / 86400000) + 1)
-  return (completadas / dias).toFixed(1)
-})
 </script>
 
 <template>
@@ -38,21 +26,19 @@ const ritmoDiario = computed(() => {
     <section class="panel meta-turno">
       <div class="meta-turno__head">
         <h2>
-          Progreso del periodo:
+          Facturas completadas:
           <span class="num">{{ resumen.meta_turno?.completadas ?? 0 }}</span> de
-          <span class="num">{{ resumen.meta_turno?.total_asignadas ?? 0 }}</span> entregas cerradas
+          <span class="num">{{ resumen.meta_turno?.total_asignadas ?? 0 }}</span>
         </h2>
         <strong class="num meta-turno__pct">{{ resumen.meta_turno?.porcentaje ?? 0 }}%</strong>
       </div>
       <div class="meta-track">
         <span class="meta-fill" :style="{ width: `${resumen.meta_turno?.porcentaje ?? 0}%` }"></span>
       </div>
-      <small v-if="ritmoDiario" class="meta-turno__ritmo">
-        Ritmo del periodo: ≈ <strong class="num">{{ ritmoDiario }}</strong> entregas cerradas por día.
+      <small class="meta-turno__ritmo">
+        Porcentaje de facturas en estado final (recibida) sobre el total asignado a tu bodega hasta el momento.
       </small>
     </section>
-
-    <TarjetasIndicadores :kpis="resumen.kpis ?? []" />
 
     <div class="cola-grid">
       <article class="cola-card cola-card--despacho">
@@ -90,9 +76,9 @@ const ritmoDiario = computed(() => {
       </article>
     </div>
 
-    <GraficoTortaEstados
-      :estados="resumen.estados_facturas"
-      titulo="Facturas por estado"
+    <GraficoProductosBodega
+      :productos="resumen.por_tipo"
+      titulo="Categorías más facturadas"
     />
 
     <section class="panel">

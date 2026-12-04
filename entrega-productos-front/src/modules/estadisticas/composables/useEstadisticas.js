@@ -83,7 +83,11 @@ export function useEstadisticas() {
   const generadoPara = computed(() => resumen.value.generado_para || auth.role || 'cliente')
   const filtrosDisponibles = computed(() => {
     const base = resumen.value.filtros_disponibles
-    const estados = base.estados.length ? base.estados : ESTADOS_POR_ROL[auth.role] ?? []
+    const estadosCrudos = base.estados.length ? base.estados : ESTADOS_POR_ROL[auth.role] ?? []
+    const estados = estadosCrudos.filter((item) => {
+      const val = String(item?.value ?? item ?? '').trim().toLowerCase()
+      return val && val !== 'todas'
+    })
     return { ...base, estados }
   })
 
