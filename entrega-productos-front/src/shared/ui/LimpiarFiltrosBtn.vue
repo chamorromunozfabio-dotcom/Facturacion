@@ -20,7 +20,7 @@ defineEmits(['click'])
     :aria-label="title"
     @click="$emit('click')"
   >
-    <RotateCcw :size="15" aria-hidden="true" />
+    <RotateCcw :size="16" aria-hidden="true" />
   </button>
 </template>
 
@@ -29,8 +29,9 @@ defineEmits(['click'])
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
   border: 1px solid #d1d5db;
   background: #fff;
   color: #4b5563;

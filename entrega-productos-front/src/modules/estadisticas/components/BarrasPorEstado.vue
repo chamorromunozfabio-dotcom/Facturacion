@@ -34,6 +34,8 @@ const chartData = computed(() => ({
   ],
 }))
 
+const formateador = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 0 })
+
 const chartOptions = computed(() => ({
   indexAxis: 'y',
   responsive: true,
@@ -42,7 +44,15 @@ const chartOptions = computed(() => ({
     legend: { display: false },
     valoresBarras: { moneda: props.moneda },
   },
-  scales: { x: { beginAtZero: true, ticks: { precision: 0 } } },
+  scales: {
+    x: {
+      beginAtZero: true,
+      ticks: {
+        precision: 0,
+        callback: (v) => (props.moneda ? `$${formateador.format(v)}` : formateador.format(v)),
+      },
+    },
+  },
 }))
 </script>
 

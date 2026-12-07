@@ -89,6 +89,8 @@ describe('Test 59 — Estadísticas personalizadas por rol', () => {
       ranking_empresas: [],
       sucursales: [],
       ranking_bodegueros: [],
+      resumen_bodegas: null,
+      resumen_bodegueros: null,
       por_tipo: [],
       meta_turno: null,
       cola_operativa: null,
@@ -155,6 +157,8 @@ describe('Test 59 — Estadísticas personalizadas por rol', () => {
       sucursales: [],
       motivos_rechazo: [],
       ranking_bodegueros: [],
+      resumen_bodegas: null,
+      resumen_bodegueros: null,
       por_tipo: [],
     })
 
@@ -318,6 +322,8 @@ describe('Test 59 — Estadísticas personalizadas por rol', () => {
         expect(statsTexto).toContain('Completadas:')
         expect(statsTexto).toContain('Pendientes:')
         expect(statsTexto).not.toContain('Rechazadas:')
+        expect(wrapper.find('[data-test="empresa-bodegas-activas"]').text()).toContain('Activas:')
+        expect(wrapper.find('[data-test="empresa-bodegueros-activos"]').text()).toContain('Activos:')
       } else {
         expect(wrapper.find('.chartjs-stub--doughnut').exists()).toBe(true)
       }
@@ -385,6 +391,11 @@ describe('Test 59 — Estadísticas personalizadas por rol', () => {
     expect(wrapperEmpresa.findAll('.sucursal-card')).toHaveLength(1)
     expect(wrapperEmpresa.find('[data-test="torta-productos"] .chartjs-stub--bar').exists()).toBe(true)
     expect(wrapperEmpresa.find('[data-test="serie-actividad"] .chartjs-stub--bar').exists()).toBe(true)
+    const totalAntes = wrapperEmpresa.find('.emp-card:last-child .num').text()
+    await wrapperEmpresa.find('[data-test="filtro-bodega"]').setValue('2')
+    await flushPromises()
+    const totalDespues = wrapperEmpresa.find('.emp-card:last-child .num').text()
+    expect(Number(totalDespues)).not.toBe(Number(totalAntes))
 
     await wrapperEmpresa.find('[data-test="limpiar-filtros"]').trigger('click')
     await flushPromises()
@@ -548,6 +559,11 @@ describe('Test 59 — Estadísticas personalizadas por rol', () => {
     expect(wrapper.find('[data-test="prov-stats"]').text()).toContain('Completados:')
     expect(wrapper.find('[data-test="prov-stats"]').text()).toContain('Rechazados:')
     expect(wrapper.text()).not.toContain('Total pedidos:')
+
+    await wrapper.find('[data-test="filtro-empresa"]').setValue('2')
+    await flushPromises()
+    expect(wrapper.findAll('.prov-card')).toHaveLength(1)
+    expect(wrapper.find('.prov-card').text()).toContain('Comercializadora del Caribe S.A.S.')
     wrapper.unmount()
   })
 

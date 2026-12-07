@@ -36,7 +36,7 @@ function abrirFactura(facturaId) {
         <span class="meta-fill" :style="{ width: `${resumen.meta_turno?.porcentaje ?? 0}%` }"></span>
       </div>
       <small class="meta-turno__ritmo">
-        Porcentaje de facturas en estado final (recibida) sobre el total asignado a tu bodega hasta el momento.
+        Porcentaje de facturas completadas sobre el total asignado a tu bodega hasta el momento.
       </small>
     </section>
 

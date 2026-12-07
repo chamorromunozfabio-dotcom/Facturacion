@@ -179,9 +179,10 @@ label {
   color: #374151;
 }
 select {
+  height: 40px;
   border: 1px solid #d1d5db;
   border-radius: 8px;
-  padding: 8px 10px;
+  padding: 0 10px;
   background: #fff;
   color: #1f2937;
 }
@@ -252,11 +253,15 @@ select {
   cursor: pointer;
 }
 .btn-actualizar {
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   background: var(--accent, #2563eb);
   color: #fff;
   border: 0;
   border-radius: 8px;
-  padding: 9px 16px;
+  padding: 0 16px;
   font-weight: 600;
   cursor: pointer;
 }

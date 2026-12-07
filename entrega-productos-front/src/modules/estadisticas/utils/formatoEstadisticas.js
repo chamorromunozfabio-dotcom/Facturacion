@@ -187,6 +187,8 @@ function adaptarEmpresa(data) {
   return {
     sucursales,
     ranking_bodegueros: Array.isArray(data?.ranking_bodegueros) ? data.ranking_bodegueros : [],
+    resumen_bodegas: data?.resumen_bodegas ?? null,
+    resumen_bodegueros: data?.resumen_bodegueros ?? null,
     por_tipo: porTipo,
   }
 }
@@ -268,6 +270,8 @@ export function normalizarResumen(data) {
       ranking_empresas: [],
       sucursales: [],
       ranking_bodegueros: [],
+      resumen_bodegas: null,
+      resumen_bodegueros: null,
       por_tipo: [],
       meta_turno: null,
       cola_operativa: null,

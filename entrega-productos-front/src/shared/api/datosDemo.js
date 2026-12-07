@@ -1112,6 +1112,8 @@ export async function mockResumenEstadisticas(params = {}) {
       },
       serie_temporal: serieEmp,
       sucursales,
+      resumen_bodegas: { activas: bodegasFiltradasEmp.length, totales: bodegasFiltradasEmp.length },
+      resumen_bodegueros: { activos: bodegasFiltradasEmp.length, totales: bodegasFiltradasEmp.length },
       ranking_bodegueros: sucursales
         .map((s, idx) => ({
           id: bodegasFiltradasEmp[idx].bodeguero_id,

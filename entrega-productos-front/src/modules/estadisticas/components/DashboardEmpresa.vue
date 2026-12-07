@@ -10,6 +10,16 @@ const props = defineProps({
 
 const totalBodegas = computed(() => props.resumen.sucursales?.length ?? 0)
 const totalBodegueros = computed(() => props.resumen.ranking_bodegueros?.length ?? 0)
+const bodegasTotales = computed(() => Number(props.resumen.resumen_bodegas?.totales ?? totalBodegas.value))
+const bodegasActivas = computed(() => Number(props.resumen.resumen_bodegas?.activas ?? totalBodegas.value))
+const bodegasInactivas = computed(() => Math.max(0, bodegasTotales.value - bodegasActivas.value))
+const bodeguerosTotales = computed(() =>
+  Number(props.resumen.resumen_bodegueros?.totales ?? totalBodegueros.value),
+)
+const bodeguerosActivos = computed(() =>
+  Number(props.resumen.resumen_bodegueros?.activos ?? totalBodegueros.value),
+)
+const bodeguerosInactivos = computed(() => Math.max(0, bodeguerosTotales.value - bodeguerosActivos.value))
 const totalCompletadas = computed(() => Number(props.resumen.estados_facturas?.recibida ?? 0))
 const totalFacturas = computed(() => {
   const e = props.resumen.estados_facturas ?? {}
@@ -52,13 +62,13 @@ const rankingBodeguerosOrdenado = computed(() =>
     <section class="empresa-resumen-cards" data-test="empresa-resumen-cards">
       <article class="emp-card">
         <div class="emp-card__top"><span>Bodegas</span><Warehouse :size="17" aria-hidden="true" /></div>
-        <strong class="num">{{ totalBodegas }}</strong>
-        <small>Puntos de despacho</small>
+        <strong class="num">{{ bodegasTotales }}</strong>
+        <small data-test="empresa-bodegas-activas">Activas: {{ bodegasActivas }} · Inactivas: {{ bodegasInactivas }}</small>
       </article>
       <article class="emp-card">
         <div class="emp-card__top"><span>Bodegueros</span><Users :size="17" aria-hidden="true" /></div>
-        <strong class="num">{{ totalBodegueros }}</strong>
-        <small>Responsables activos</small>
+        <strong class="num">{{ bodeguerosTotales }}</strong>
+        <small data-test="empresa-bodegueros-activos">Activos: {{ bodeguerosActivos }} · Inactivos: {{ bodeguerosInactivos }}</small>
       </article>
       <article class="emp-card">
         <div class="emp-card__top"><span>Entregas completadas</span><Package :size="17" aria-hidden="true" /></div>

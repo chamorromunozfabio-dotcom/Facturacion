@@ -99,6 +99,8 @@ async function enriquecerDesdeRecursos(data, params = {}) {
   const consultas = [listarTodo('/facturas')]
   if (rol === 'admin') {
     consultas.push(listarTodo('/usuarios'), listarTodo('/bodegas'), listarTodo('/empresas'))
+  } else if (rol === 'empresa') {
+    consultas.push(listarTodo('/usuarios'), listarTodo('/bodegas'))
   }
 
   const [facturasRes, usuariosRes, bodegasRes, empresasRes] = await Promise.all(consultas)
@@ -111,16 +113,52 @@ async function enriquecerDesdeRecursos(data, params = {}) {
   if (params.estado && rol === 'admin') {
     empresasFiltradas = empresasFiltradas.filter((e) => String(e.estado) === String(params.estado))
   }
-  if (rol === 'admin' && (params.fecha_inicio || params.fecha_fin)) {
+  if (rol === 'admin' && params.fecha_fin) {
     empresasFiltradas = empresasFiltradas.filter((e) =>
-      cumpleRangoFecha(fechaDe(e, 'fecha_registro', 'created_at', 'creado_en', 'fecha'), params),
+      cumpleRangoFecha(fechaDe(e, 'fecha_registro', 'created_at', 'creado_en', 'fecha'), {
+        fecha_fin: params.fecha_fin,
+      }),
     )
   }
   const empresaIds = new Set(empresasFiltradas.map((e) => Number(e.id)))
 
+  const catalogoEmpresas = [
+    ...empresasAll,
+    ...(data.proveedores ?? []),
+    ...(data.filtros_disponibles?.empresas ?? []),
+  ]
+  const empresaObjetivo = params.empresa_id
+    ? catalogoEmpresas.find((e) => String(e.id) === String(params.empresa_id))
+    : null
+  const empresaObjetivoNombre = String(
+    empresaObjetivo?.razon_social ?? empresaObjetivo?.nombre ?? '',
+  )
+    .trim()
+    .toLowerCase()
+
+  const catalogoBodegas = [
+    ...(bodegasRes?.items ?? []),
+    ...(data.sucursales ?? []),
+    ...(data.filtros_disponibles?.bodegas ?? []),
+  ]
+  const bodegaObjetivo = params.bodega_id
+    ? catalogoBodegas.find((b) => String(b.id) === String(params.bodega_id))
+    : null
+  const bodegaObjetivoNombre = String(bodegaObjetivo?.nombre ?? '').trim().toLowerCase()
+
   const facturasAll = (facturasRes?.items ?? []).filter((f) => {
     if (!cumpleRangoFecha(fechaDe(f, 'fecha_emision', 'created_at', 'creado_en', 'fecha'), params)) return false
-    if (params.empresa_id && String(f.empresa_id) !== String(params.empresa_id)) return false
+    if (params.empresa_id) {
+      const empFac = f.empresa_id ?? f.empresa?.id
+      if (empFac != null) {
+        if (String(empFac) !== String(params.empresa_id)) return false
+      } else {
+        const empNombre = String(f.empresa_nombre ?? f.empresa?.razon_social ?? '')
+          .trim()
+          .toLowerCase()
+        if (!empresaObjetivoNombre || empNombre !== empresaObjetivoNombre) return false
+      }
+    }
     if (rol === 'admin' && params.estado && empresasAll.length && !empresaIds.has(Number(f.empresa_id))) {
       return false
     }
@@ -138,8 +176,15 @@ async function enriquecerDesdeRecursos(data, params = {}) {
         return false
       }
     }
-    const bodegaFac = f.bodega_id ?? f.bodega?.id
-    if (params.bodega_id && String(bodegaFac) !== String(params.bodega_id)) return false
+    if (params.bodega_id) {
+      const bodegaFac = f.bodega_id ?? f.bodega?.id
+      if (bodegaFac != null) {
+        if (String(bodegaFac) !== String(params.bodega_id)) return false
+      } else {
+        const nombreFac = String(f.bodega_nombre ?? f.bodega?.nombre ?? '').trim().toLowerCase()
+        if (!bodegaObjetivoNombre || nombreFac !== bodegaObjetivoNombre) return false
+      }
+    }
     const bodUserFac = f.creado_por_id ?? f.bodeguero_id ?? f.usuario_id
     if (params.bodeguero_id && bodUserFac != null && String(bodUserFac) !== String(params.bodeguero_id)) return false
     return true
@@ -166,6 +211,7 @@ async function enriquecerDesdeRecursos(data, params = {}) {
     }
     const serieReal = construirSerieTemporal(facturasAll)
     if (
+      params.bodega_id ||
       params.estado ||
       !Array.isArray(data.serie_temporal) ||
       data.serie_temporal.length === 0
@@ -229,7 +275,10 @@ async function enriquecerDesdeRecursos(data, params = {}) {
         fecha: String(fechaDe(f, 'fecha_emision', 'created_at', 'creado_en', 'fecha')).slice(0, 10),
       }))
       if (Array.isArray(data.proveedores) && data.proveedores.length) {
-        resultado.proveedores = data.proveedores.map((prov) => {
+        const proveedoresBase = params.empresa_id
+          ? data.proveedores.filter((prov) => Number(prov.id) === Number(params.empresa_id))
+          : data.proveedores
+        resultado.proveedores = proveedoresBase.map((prov) => {
           const fs = facturasAll.filter((f) => {
             const empId = f.empresa_id ?? f.empresa?.id
             if (prov.id != null && empId != null) return Number(empId) === Number(prov.id)
@@ -250,12 +299,18 @@ async function enriquecerDesdeRecursos(data, params = {}) {
       const sucursalesBase = params.bodega_id
         ? data.sucursales.filter((suc) => Number(suc.id) === Number(params.bodega_id))
         : data.sucursales
-      const conBodega = facturasAll.some((f) => (f.bodega_id ?? f.bodega?.id) != null)
+      const conBodega = facturasAll.some(
+        (f) => (f.bodega_id ?? f.bodega?.id ?? f.bodega_nombre ?? f.bodega?.nombre) != null,
+      )
       if (conBodega || params.bodega_id) {
         resultado.sucursales = sucursalesBase.map((suc) => {
-          const fs = facturasAll.filter(
-            (f) => Number(f.bodega_id ?? f.bodega?.id) === Number(suc.id),
-          )
+          const sucNombre = String(suc.nombre ?? '').trim().toLowerCase()
+          const fs = facturasAll.filter((f) => {
+            const fBodId = f.bodega_id ?? f.bodega?.id
+            if (fBodId != null && suc.id != null) return Number(fBodId) === Number(suc.id)
+            const fBodNombre = String(f.bodega_nombre ?? f.bodega?.nombre ?? '').trim().toLowerCase()
+            return Boolean(sucNombre) && fBodNombre === sucNombre
+          })
           const comp = fs.filter((f) => f.estado === 'recibida').length
           const rech = fs.filter((f) => f.estado === 'rechazada').length
           const pend = fs.filter((f) => f.estado !== 'recibida' && f.estado !== 'rechazada').length
@@ -312,9 +367,42 @@ async function enriquecerDesdeRecursos(data, params = {}) {
         )
       }
     }
+    if (rol === 'empresa') {
+      if (bodegasRes?.ok) {
+        const bodegasScope = params.bodega_id
+          ? (bodegasRes.items ?? []).filter((b) => String(b.id) === String(params.bodega_id))
+          : (bodegasRes.items ?? [])
+        const bodegasActivas = bodegasScope.filter(
+          (b) => b.estado !== false && b.estado !== 'inactiva' && b.estado !== 0,
+        ).length
+        resultado.resumen_bodegas = { activas: bodegasActivas, totales: bodegasScope.length }
+      }
+      if (usuariosRes?.ok) {
+        const bodeguerosLista = (usuariosRes.items ?? []).filter(
+          (u) => normalizarRolTexto(u) === 'bodeguero',
+        )
+        const bodeguerosScope =
+          params.bodega_id && bodegasRes?.ok
+            ? bodeguerosLista.filter((u) =>
+                (bodegasRes.items ?? []).some(
+                  (b) =>
+                    String(b.id) === String(params.bodega_id) &&
+                    String(b.bodeguero_id) === String(u.id),
+                ),
+              )
+            : bodeguerosLista
+        const bodeguerosActivos = bodeguerosScope.filter(
+          (u) => u.estado !== false && u.estado !== 0 && u.estado !== 'inactivo',
+        ).length
+        resultado.resumen_bodegueros = {
+          activos: bodeguerosActivos,
+          totales: bodeguerosScope.length,
+        }
+      }
+    }
     if (
       (rol === 'bodeguero' || rol === 'empresa') &&
-      (params.estado || !Array.isArray(data.por_tipo) || data.por_tipo.length === 0)
+      (params.bodega_id || params.estado || !Array.isArray(data.por_tipo) || data.por_tipo.length === 0)
     ) {
       const completadasParaProductos = facturasAll.filter((f) => f.estado === 'recibida')
       let facturasConDetalle = completadasParaProductos.filter(
@@ -380,7 +468,14 @@ async function enriquecerDesdeRecursos(data, params = {}) {
   if (rol === 'admin') {
     const usuarioActivo = (u) => u.estado !== false && u.estado !== 0 && u.estado !== 'inactivo'
     const usuariosScope = (usuariosRes?.items ?? []).filter((u) => {
-      if (!cumpleRangoFecha(fechaDe(u, 'created_at', 'creado_en', 'fecha_registro', 'fecha'), params)) return false
+      if (
+        params.fecha_fin &&
+        !cumpleRangoFecha(fechaDe(u, 'created_at', 'creado_en', 'fecha_registro', 'fecha'), {
+          fecha_fin: params.fecha_fin,
+        })
+      ) {
+        return false
+      }
       if (!params.empresa_id && !params.estado) return true
       if (u.empresa_id != null && empresasAll.length) return empresaIds.has(Number(u.empresa_id))
       return !params.empresa_id
@@ -388,7 +483,14 @@ async function enriquecerDesdeRecursos(data, params = {}) {
     const usuariosAll = usuariosScope.filter(usuarioActivo)
 
     const bodegasAll = (bodegasRes?.items ?? []).filter((b) => {
-      if (!cumpleRangoFecha(fechaDe(b, 'created_at', 'creado_en', 'fecha_registro', 'fecha'), params)) return false
+      if (
+        params.fecha_fin &&
+        !cumpleRangoFecha(fechaDe(b, 'created_at', 'creado_en', 'fecha_registro', 'fecha'), {
+          fecha_fin: params.fecha_fin,
+        })
+      ) {
+        return false
+      }
       if (!params.empresa_id && !params.estado) return true
       if (empresasAll.length) return empresaIds.has(Number(b.empresa_id))
       return !params.empresa_id || String(b.empresa_id) === String(params.empresa_id)
