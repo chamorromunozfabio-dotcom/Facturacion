@@ -12,7 +12,6 @@ const GENERICOS = [
   'ConfirmDelete',
   'DataTable',
   'FormModal',
-  'PaginaEnConstruccion',
   'PanelFirma',
   'StatusBadge',
 ]
