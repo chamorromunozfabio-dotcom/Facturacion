@@ -75,10 +75,9 @@ describe('ModalBase — diálogos web y móvil', () => {
     expect(document.activeElement).toBe(wrapper.find('[data-test="dialogo"]').element)
   })
 
-  it('los seis diálogos delegan en ModalBase y conservan su contrato', () => {
+  it('los cinco diálogos delegan en ModalBase y conservan su contrato', () => {
     const contratos = [
       ['../src/modules/facturas/components/FacturaDetailModal.vue', 'detail-modal'],
-      ['../src/modules/facturas/components/FacturaFirmaModal.vue', 'firma-modal'],
       ['../src/modules/facturas/components/FacturaRechazoModal.vue', 'rechazo-modal'],
       ['../src/modules/facturas/components/FacturaForm.vue', 'factura-form'],
       ['../src/shared/ui/FormModal.vue', 'modal'],

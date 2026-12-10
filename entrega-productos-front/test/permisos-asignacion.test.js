@@ -153,6 +153,7 @@ describe('Test 36 — Permisos por usuario (contrato publicado por el backend)',
   })
 
   it('dar un permiso usa POST /usuarios/{id}/permisos/{permiso_id}', async () => {
+    const idCreate = CATALOGO_PERMISOS.findIndex((p) => p.clave === 'facturas:create') + 1
     const wrapper = mount(PermisosView)
     await flushPromises()
     await consultar(wrapper, 1)
@@ -162,7 +163,7 @@ describe('Test 36 — Permisos por usuario (contrato publicado por el backend)',
     await wrapper.find('[data-test="confirmar-permisos"]').trigger('click')
     await flushPromises()
 
-    expect(usuarios.addPermiso).toHaveBeenCalledWith(1, 2)
+    expect(usuarios.addPermiso).toHaveBeenCalledWith(1, idCreate)
     expect(usuarios.removePermiso).not.toHaveBeenCalled()
     expect(wrapper.text()).toContain('1 cambio guardado en "Ana".')
     expect(wrapper.find('[data-test="permisos-actuales"]').text()).toContain('Facturación — Crear')
@@ -240,11 +241,11 @@ describe('Test 36 — Permisos por usuario (contrato publicado por el backend)',
     expect(JSON.parse(localStorage.getItem('user')).permisos).toHaveLength(1)
   })
 
-  it('Permisos sigue oculto para quien no tiene el permiso de ver', async () => {
-    expect(visibleMenuFor('admin').map((item) => item.label)).toContain('Permisos')
-    expect(visibleMenuFor('bodeguero').map((item) => item.label)).not.toContain('Permisos')
-    expect(router.getRoutes().find((route) => route.name === 'permisos')?.meta.permission).toBe(
-      'permisos:view',
+  it('Permisos sigue oculto para quien no tiene acceso a Gestión de usuarios', async () => {
+    expect(visibleMenuFor('admin').map((item) => item.label)).toContain('Gestión de usuarios')
+    expect(visibleMenuFor('bodeguero').map((item) => item.label)).not.toContain('Gestión de usuarios')
+    expect(router.getRoutes().find((route) => route.name === 'roles')?.meta.permission).toBe(
+      'roles:view',
     )
 
     await router.push({ name: 'login', query: { reset: String(Math.random()) } })

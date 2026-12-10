@@ -73,79 +73,57 @@ describe('Test 24 — FacturasView (listado, detalle y acciones)', () => {
   })
 
   it('muestra el listado con las columnas del contrato y el filtro de estados', async () => {
-    const wrapper = await mountView()
+    const wrapper = await mountView('empresa')
 
     const headers = wrapper.findAll('th').map((th) => th.text())
     expect(headers).toContain('Número')
-    expect(headers).toContain('Cliente')
+    expect(headers).toContain('Cliente / Destino')
     expect(headers).toContain('Estado')
     expect(headers).toContain('Total')
     expect(wrapper.findAll('tbody tr')).toHaveLength(5)
-    expect(wrapper.find('[data-test="create"]').text()).toBe('Nueva factura')
+    expect(wrapper.find('[data-test="create-venta"]').text()).toContain('Nueva venta')
+    expect(wrapper.find('[data-test="create-traslado"]').text()).toContain('Nuevo traslado')
     expect(api.list).toHaveBeenCalledWith({ q: '', page: 1, limit: 10 })
 
     const opciones = wrapper.findAll('[data-test="estado-filter"] option').map((o) => o.text())
-    expect(opciones).toEqual(['Todos', 'Emitida', 'Pendiente', 'Firmada', 'Rechazada', 'Completada'])
+    expect(opciones).toEqual(['Todos', 'Pendiente', 'Completada', 'Rechazada'])
   })
 
-  it('el admin ve acciones distintas según el estado dentro del detalle', async () => {
-    const wrapper = await mountView()
+  it('el admin solo consulta facturas y descarga PDF (no crea ni opera)', async () => {
+    const wrapper = await mountView('admin')
     const filasDom = wrapper.findAll('tbody tr')
 
-    // La fila solo muestra Ver y PDF: las acciones viven en el detalle.
+    expect(wrapper.find('[data-test="create-venta"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="create-traslado"]').exists()).toBe(false)
+
     const creada = filasDom[0]
     expect(creada.find('[data-test="ver"]').exists()).toBe(true)
     expect(creada.find('[data-test="pdf"]').exists()).toBe(true)
-    expect(creada.find('[data-test="edit"]').exists()).toBe(false)
-    expect(creada.find('[data-test="entregar"]').exists()).toBe(false)
 
-    // emitida → entregar, editar y eliminar dentro del detalle.
     await creada.find('[data-test="ver"]').trigger('click')
     await flushPromises()
-    expect(wrapper.find('[data-test="detail-entregar"]').exists()).toBe(true)
-    expect(wrapper.find('[data-test="detail-editar"]').exists()).toBe(true)
-    expect(wrapper.find('[data-test="detail-eliminar"]').exists()).toBe(true)
-    expect(wrapper.find('[data-test="detail-aceptar"]').exists()).toBe(false)
-    await wrapper.find('[data-test="detail-close"]').trigger('click')
-    await flushPromises()
-
-    // firmada → recibir dentro del detalle.
-    await filasDom[2].find('[data-test="ver"]').trigger('click')
-    await flushPromises()
-    expect(wrapper.find('[data-test="detail-recibir"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="detail-pdf"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="detail-entregar"]').exists()).toBe(false)
     expect(wrapper.find('[data-test="detail-editar"]').exists()).toBe(false)
-    await wrapper.find('[data-test="detail-close"]').trigger('click')
-    await flushPromises()
-
-    // recibida → sin acciones en el detalle.
-    await filasDom[4].find('[data-test="ver"]').trigger('click')
-    await flushPromises()
-    expect(wrapper.find('[data-test="detail-recibir"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="detail-eliminar"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="detail-aceptar"]').exists()).toBe(false)
   })
 
-  it('el cliente solo ve desde entregada y acepta o rechaza desde el detalle', async () => {
-    const wrapper = await mountView('cliente')
+  it('el bodeguero acepta o rechaza traslados desde el detalle', async () => {
+    const wrapper = await mountView('bodeguero')
 
-    expect(wrapper.find('[data-test="create"]').exists()).toBe(false)
-    const opciones = wrapper.findAll('[data-test="estado-filter"] option').map((o) => o.text())
-    expect(opciones).toEqual(['Todos', 'Pendiente', 'Rechazada', 'Completada'])
-    expect(wrapper.findAll('tbody tr')[2].find('.status-badge').text()).toBe('Completada')
+    const pendiente = wrapper.findAll('tbody tr')[1]
+    expect(pendiente.find('[data-test="ver"]').exists()).toBe(true)
 
-    const entregada = wrapper.findAll('tbody tr')[1]
-    expect(entregada.find('[data-test="ver"]').exists()).toBe(true)
-    expect(entregada.find('[data-test="aceptar"]').exists()).toBe(false)
-    expect(entregada.find('[data-test="entregar"]').exists()).toBe(false)
-
-    await entregada.find('[data-test="ver"]').trigger('click')
+    await pendiente.find('[data-test="ver"]').trigger('click')
     await flushPromises()
     expect(wrapper.find('[data-test="detail-aceptar"]').exists()).toBe(true)
     expect(wrapper.find('[data-test="detail-rechazar"]').exists()).toBe(true)
-    expect(wrapper.find('[data-test="detail-entregar"]').exists()).toBe(false)
-    expect(wrapper.find('[data-test="detail-editar"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="detail-pdf"]').exists()).toBe(true)
   })
 
-  it('el admin elimina una factura emitida solo después de confirmar', async () => {
-    const wrapper = await mountView()
+  it('empresa elimina una factura pendiente solo después de confirmar', async () => {
+    const wrapper = await mountView('empresa')
     const filasDom = wrapper.findAll('tbody tr')
 
     expect(filasDom[1].find('[data-test="delete"]').exists()).toBe(false)
@@ -164,8 +142,8 @@ describe('Test 24 — FacturasView (listado, detalle y acciones)', () => {
     expect(wrapper.findAll('tbody tr')).toHaveLength(4)
   })
 
-  it('entregar cambia el estado en la fila', async () => {
-    const wrapper = await mountView()
+  it('entregar cambia el estado en la fila y mantiene el modal abierto', async () => {
+    const wrapper = await mountView('empresa')
 
     await wrapper.findAll('tbody tr')[0].find('[data-test="ver"]').trigger('click')
     await flushPromises()
@@ -173,31 +151,26 @@ describe('Test 24 — FacturasView (listado, detalle y acciones)', () => {
     await flushPromises()
 
     expect(api.entregar).toHaveBeenCalledWith(1)
-    expect(wrapper.text()).toContain('Factura entregada al cliente.')
+    expect(wrapper.find('[data-test="detail-modal"]').exists()).toBe(true)
+    expect(wrapper.text()).toContain('Factura marcada como pendiente')
   })
 
-  it('aceptar valida la firma y la envía completa', async () => {
-    const wrapper = await mountView('cliente')
+  it('aceptar completa la factura sin firma y mantiene el modal persistente', async () => {
+    const wrapper = await mountView('bodeguero')
 
     await wrapper.findAll('tbody tr')[1].find('[data-test="ver"]').trigger('click')
     await flushPromises()
     await wrapper.find('[data-test="detail-aceptar"]').trigger('click')
-    expect(wrapper.find('[data-test="firma-modal"]').exists()).toBe(true)
-
-    await wrapper.find('[data-test="firma-confirm"]').trigger('click')
-    expect(wrapper.find('[data-test="firma-error"]').text()).toContain('imagen PNG')
-
-    wrapper.findComponent(PanelFirma).vm.$emit('update:modelValue', FIRMA)
-    await nextTick()
-    await wrapper.find('[data-test="firma-confirm"]').trigger('click')
     await flushPromises()
 
-    expect(api.aceptar).toHaveBeenCalledWith(2, FIRMA)
+    expect(api.aceptar).toHaveBeenCalledWith(2)
     expect(wrapper.find('[data-test="firma-modal"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="detail-modal"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="detail-estado"]').text()).toBe('Completada')
   })
 
   it('rechazar exige motivo y lo envía recortado', async () => {
-    const wrapper = await mountView('cliente')
+    const wrapper = await mountView('bodeguero')
 
     await wrapper.findAll('tbody tr')[1].find('[data-test="ver"]').trigger('click')
     await flushPromises()
@@ -217,13 +190,13 @@ describe('Test 24 — FacturasView (listado, detalle y acciones)', () => {
   })
 
   it('recibir llama al endpoint y PDF abre la vista previa sin descargar', async () => {
-    const wrapper = await mountView()
+    const wrapper = await mountView('empresa')
 
-    await wrapper.findAll('tbody tr')[2].find('[data-test="ver"]').trigger('click')
+    await wrapper.findAll('tbody tr')[0].find('[data-test="ver"]').trigger('click')
     await flushPromises()
     await wrapper.find('[data-test="detail-recibir"]').trigger('click')
     await flushPromises()
-    expect(api.recibir).toHaveBeenCalledWith(3)
+    expect(api.recibir).toHaveBeenCalledWith(1)
 
     // El botón PDF sigue en la fila y abre el modal de vista previa: no descarga de una.
     await wrapper.findAll('tbody tr')[0].find('[data-test="pdf"]').trigger('click')

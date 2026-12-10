@@ -43,7 +43,7 @@ describe('Test 52 — FacturaForm modular: encabezado, líneas y validación', (
     expect(esFechaValida('2026-12-31')).toBe(true)
     expect(esFechaValida('2026-02-29')).toBe(false)
     expect(campoLineaValido('tipo', { tipo_id: '5' })).toBe(true)
-    expect(campoLineaValido('tipo', { tipo_id: '' })).toBe(false)
+    expect(campoLineaValido('tipo', { tipo_id: '' })).toBe(true)
     expect(mensajeServidor('detalle[0].tipo_id')).toBe('Elige el producto.')
 
     // Solo números: el descuento también se limita a 2 decimales.
@@ -63,7 +63,8 @@ describe('Test 52 — FacturaForm modular: encabezado, líneas y validación', (
 
     const errores = validarFormulario(
       {
-        cliente_id: '',
+        tipo_factura: 'venta',
+        cliente_nombre: '',
         bodega_id: '',
         forma_pago: '',
         medio_pago: '',
@@ -74,13 +75,14 @@ describe('Test 52 — FacturaForm modular: encabezado, líneas y validación', (
       false,
     )
 
-    expect(errores.cliente_id).toBe('Elige el cliente.')
-    expect(errores['linea_0_tipo']).toBe('Elige el producto.')
+    expect(errores.cliente_nombre).toBe('Escribe el nombre del cliente.')
+    expect(errores['linea_0_descripcion']).toBe('Escribe la descripción.')
     expect(errores['linea_0_cantidad']).toBe('Escribe la cantidad.')
 
     const conDescuentoLargo = validarFormulario(
       {
-        cliente_id: '3',
+        tipo_factura: 'venta',
+        cliente_nombre: 'Juan Pérez',
         bodega_id: '1',
         forma_pago: 'contado',
         medio_pago: 'efectivo',
@@ -108,7 +110,8 @@ describe('Test 52 — FacturaForm modular: encabezado, líneas y validación', (
 
   it('el encabezado edita el modelo y avisa de cada campo tocado', async () => {
     const form = {
-      cliente_id: '',
+      tipo_factura: 'venta',
+      cliente_nombre: '',
       bodega_id: '',
       forma_pago: '',
       medio_pago: '',
@@ -119,20 +122,18 @@ describe('Test 52 — FacturaForm modular: encabezado, líneas y validación', (
       props: {
         form,
         errores: {},
-        clientes: [{ id: 3, nombre: 'Juan Pérez' }],
         bodegas: [{ id: 1, nombre: 'Bodega Central' }],
         esCredito: false,
       },
     })
 
-    expect(wrapper.find('[data-test="field-cliente_id"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="field-cliente_nombre"]').exists()).toBe(true)
     expect(wrapper.find('[data-test="field-fecha_vencimiento"]').exists()).toBe(false)
 
-    await wrapper.find('[data-test="field-cliente_id"]').trigger('focus')
-    await wrapper.find('[data-test="cliente-opcion-0"]').trigger('mousedown')
+    await wrapper.find('[data-test="field-cliente_nombre"]').setValue('Juan Pérez')
 
-    expect(form.cliente_id).toBe(3)
-    expect(wrapper.emitted('marcar')).toContainEqual(['cliente_id'])
+    expect(form.cliente_nombre).toBe('Juan Pérez')
+    expect(wrapper.emitted('marcar')).toContainEqual(['cliente_nombre'])
   })
 
   it('las líneas emiten agregar, quitar y marcar sin perder el modelo', async () => {
@@ -149,7 +150,7 @@ describe('Test 52 — FacturaForm modular: encabezado, líneas y validación', (
     })
 
     expect(wrapper.text()).toContain('Producto *')
-    expect(wrapper.find('.linea__tipo input').attributes('placeholder')).toBe('Busca un producto…')
+    expect(wrapper.find('.linea__tipo input').attributes('placeholder')).toBe('Busca o escribe un producto…')
     expect(wrapper.findAll('[data-test="linea"]')).toHaveLength(2)
 
     await wrapper.find('[data-test="add-linea"]').trigger('click')

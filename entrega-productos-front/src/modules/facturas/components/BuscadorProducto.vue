@@ -15,7 +15,7 @@ const props = defineProps({
   dataTest: { type: String, required: true },
   placeholder: { type: String, default: 'Busca un producto…' },
 })
-const emit = defineEmits(['update:modelValue', 'select'])
+const emit = defineEmits(['update:modelValue', 'select', 'texto'])
 
 const texto = ref('')
 const abierto = ref(false)
@@ -77,6 +77,7 @@ function onInput(event) {
     emit('update:modelValue', '')
     emit('select', null)
   }
+  emit('texto', valor)
 }
 
 function onKeydown(event) {
@@ -151,6 +152,18 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDown)
 <style scoped>
 .tipo-search {
   position: relative;
+}
+
+.tipo-search input {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  padding: 8px;
+  font: inherit;
+  font-weight: 400;
+  color: #1f2937;
+  background: #fff;
 }
 
 .tipo-search__lista {

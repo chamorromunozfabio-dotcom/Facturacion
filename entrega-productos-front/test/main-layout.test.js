@@ -53,21 +53,20 @@ describe('Test 8 — MainLayout', () => {
     const wrapper = mountLayout()
     const menu = wrapper.findAll('.menu__item').map((link) => link.text()).join(' ')
 
-    expect(menu).toContain('Tipos')
+    expect(menu).toContain('Productos')
     expect(menu).not.toContain('Usuarios')
     expect(menu).not.toContain('Permisos')
     expect(menu).not.toContain('Roles')
     expect(menu).not.toContain('Órdenes')
   })
 
-  it('muestra Usuarios y Permisos para el rol admin', () => {
+  it('muestra Gestión de usuarios para el rol admin', () => {
     useAuthStore().saveSession('token-123', { nombre: 'Ana', rol: 'admin' })
 
     const wrapper = mountLayout()
     const menu = wrapper.findAll('.menu__item').map((link) => link.text()).join(' ')
 
-    expect(menu).toContain('Usuarios')
-    expect(menu).toContain('Permisos')
+    expect(menu).toContain('Gestión de usuarios')
   })
 
   it('cierra sesión, limpia localStorage y redirige al login', async () => {

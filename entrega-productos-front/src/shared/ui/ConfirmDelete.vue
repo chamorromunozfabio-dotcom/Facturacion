@@ -14,6 +14,9 @@ const props = defineProps({
   message: { type: String, default: '¿Estás seguro de eliminar este registro?' },
   itemLabel: { type: String, default: '' },
   loading: { type: Boolean, default: false },
+  confirmLabel: { type: String, default: 'Eliminar' },
+  loadingLabel: { type: String, default: 'Eliminando...' },
+  variant: { type: String, default: 'danger' },
 })
 
 const emit = defineEmits(['confirm', 'cancel'])
@@ -30,7 +33,7 @@ useModalA11y(computed(() => props.open), () => emit('cancel'))
     @close="emit('cancel')"
   >
     <div class="confirm__contenido">
-      <div class="confirm__icon">!</div>
+      <div class="confirm__icon" :class="{ 'confirm__icon--primary': variant === 'primary' }">!</div>
 
       <h2>{{ title }}</h2>
       <p class="confirm__message">{{ message }}</p>
@@ -44,11 +47,12 @@ useModalA11y(computed(() => props.open), () => emit('cancel'))
         <BotonBase
           data-test="confirm"
           type="button"
-          class="btn btn--danger"
+          class="btn"
+          :class="variant === 'primary' ? 'btn--primary' : 'btn--danger'"
           :disabled="loading"
           @click="emit('confirm')"
         >
-          {{ loading ? 'Eliminando...' : 'Eliminar' }}
+          {{ loading ? loadingLabel : confirmLabel }}
         </BotonBase>
       </footer>
     </div>
@@ -70,6 +74,11 @@ useModalA11y(computed(() => props.open), () => emit('cancel'))
   justify-content: center;
   font-size: 1.5rem;
   font-weight: 700;
+}
+
+.confirm__icon--primary {
+  background: #e0e7ff;
+  color: #4f46e5;
 }
 
 h2 {

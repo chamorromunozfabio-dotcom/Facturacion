@@ -111,6 +111,7 @@ const moneda = (n) =>
     :open="open"
     test-id="factura-form"
     :label="titulo"
+    max-width="min(1080px, 95vw)"
     @close="emit('close')"
   >
     <header class="modal__header">

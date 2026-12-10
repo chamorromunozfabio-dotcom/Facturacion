@@ -1,6 +1,6 @@
 <script setup>
 import { IonButton, IonList } from '@ionic/vue'
-import { Eye, FileDown } from '@lucide/vue'
+import { ArrowLeftRight, Eye, FileDown, Plus } from '@lucide/vue'
 import AlertMessage from "../../../shared/ui/AlertMessage.vue";
 import ConfirmDelete from "../../../shared/ui/ConfirmDelete.vue";
 import DataTable from "../../../shared/ui/DataTable.vue";
@@ -9,9 +9,9 @@ import EmpresaSelect from "../../empresas/components/EmpresaSelect.vue";
 import FacturaForm from "../components/FacturaForm.vue";
 import FacturaDetailModal from "../components/FacturaDetailModal.vue";
 import FacturaFiltros from "../components/FacturaFiltros.vue";
-import FacturaFirmaModal from "../components/FacturaFirmaModal.vue";
 import FacturaPdfModal from "../components/FacturaPdfModal.vue";
 import FacturaRechazoModal from "../components/FacturaRechazoModal.vue";
+import BotonBase from "../../../shared/ui/BotonBase.vue";
 import StatusBadge from "../../../shared/ui/StatusBadge.vue";
 import { etiquetaEstado } from "../utils/formatoFacturas";
 import { useFacturas } from "../composables/useFacturas";
@@ -48,14 +48,7 @@ const {
   detailLoading,
   openDetail,
   closeDetail,
-  firmaFactura,
-  firmaOpen,
-  firma,
-  firmaError,
-  firmaSaving,
   openAceptar,
-  confirmarAceptar,
-  closeFirma,
   rechazoFactura,
   rechazoOpen,
   motivo,
@@ -89,6 +82,9 @@ const {
   askDelete,
   confirmDelete,
   closeConfirm,
+  confirmCreateOpen,
+  confirmarCreacion,
+  closeConfirmCreate,
 } = useFacturas();
 </script>
 
@@ -124,6 +120,26 @@ const {
           :visible="Boolean(empresaId || estadoFilter || q)"
           @click="empresaId = ''; estadoFilter = ''; q = ''"
         />
+        <div v-if="canCreate" class="facturas-page__crear">
+          <BotonBase
+            type="button"
+            class="btn btn--primary"
+            data-test="create-venta"
+            @click="openCreate('venta')"
+          >
+            <Plus :size="16" aria-hidden="true" />
+            <span>Nueva venta</span>
+          </BotonBase>
+          <BotonBase
+            type="button"
+            class="btn"
+            data-test="create-traslado"
+            @click="openCreate('traslado')"
+          >
+            <ArrowLeftRight :size="16" aria-hidden="true" />
+            <span>Nuevo traslado</span>
+          </BotonBase>
+        </div>
       </div>
 
       <DataTable
@@ -133,20 +149,32 @@ const {
         :page="page"
         :limit="limit"
         :q="q"
-        :search-placeholder="esCliente ? 'Buscar por número o empresa...' : esAdmin ? 'Buscar por número, cliente o empresa...' : 'Buscar por número o cliente...'"
+        :search-placeholder="esAdmin ? 'Buscar por número, cliente o empresa...' : 'Buscar por número o cliente...'"
         :loading="loading"
-        create-label="Nueva factura"
-        :can-create="canCreate"
+        :can-create="false"
         :can-edit="false"
         :can-delete="false"
         @update:q="q = $event"
         @update:page="page = $event"
-        @create="openCreate"
       >
+        <template #cell-tipo_factura="{ row }">
+          <span
+            class="tipo-pill"
+            :class="row.tipo_factura === 'traslado' || row.bodega_destino_id ? 'tipo-pill--traslado' : 'tipo-pill--venta'"
+          >
+            {{ row.tipo_factura === 'traslado' || row.bodega_destino_id ? 'Traslado' : 'Venta' }}
+          </span>
+        </template>
+        <template #cell-cliente_nombre="{ row }">
+          <span v-if="row.tipo_factura === 'traslado' || row.bodega_destino_id">
+            {{ row.bodega_nombre || row.bodega?.nombre || 'Origen' }} → {{ row.bodega_destino_nombre || row.bodega_destino?.nombre || 'Destino' }}
+          </span>
+          <span v-else>{{ row.cliente_nombre || row.adquiriente?.nombre || '—' }}</span>
+        </template>
         <template #cell-estado="{ value }">
           <StatusBadge
-            :estado="esCliente && value === 'firmada' ? 'recibida' : value"
-            :label="etiquetaEstado(value, esCliente)"
+            :estado="etiquetaEstado(value).toLowerCase()"
+            :label="etiquetaEstado(value)"
           />
         </template>
 
@@ -177,7 +205,13 @@ const {
 
     <FacturaForm
       :open="formOpen"
-      :titulo="editingId ? 'Editar factura' : 'Nueva factura'"
+      :titulo="
+        editingId
+          ? 'Editar factura'
+          : formModel.tipo_factura === 'traslado'
+            ? 'Nueva factura de traslado'
+            : 'Nueva factura de venta'
+      "
       :model-value="formModel"
       :clientes="catalogos.clientes"
       :cliente-query="clienteQuery"
@@ -203,12 +237,14 @@ const {
       :can-recibir="canRecibir"
       :can-edit="canEdit"
       :can-delete="canDelete"
+      :can-pdf="canPdf"
       :es-cliente="esCliente"
       @close="closeDetail"
-      @aceptar="(f) => { closeDetail(); openAceptar(f) }"
-      @rechazar="(f) => { closeDetail(); openRechazar(f) }"
-      @entregar="(f) => { closeDetail(); entregar(f) }"
-      @recibir="(f) => { closeDetail(); recibir(f) }"
+      @aceptar="openAceptar"
+      @rechazar="openRechazar"
+      @entregar="entregar"
+      @recibir="recibir"
+      @pdf="abrirPdf"
       @editar="(f) => { closeDetail(); openEdit(f) }"
       @eliminar="(f) => { closeDetail(); askDelete(f) }"
     />
@@ -223,14 +259,20 @@ const {
       @descargar="descargar"
     />
 
-    <FacturaFirmaModal
-      :open="firmaOpen"
-      :factura="firmaFactura"
-      v-model:firma="firma"
-      :error="firmaError"
-      :saving="firmaSaving"
-      @close="closeFirma"
-      @confirm="confirmarAceptar"
+    <ConfirmDelete
+      :open="confirmCreateOpen"
+      :title="formModel.tipo_factura === 'traslado' ? 'Confirmar creación de traslado' : 'Confirmar creación de factura'"
+      :message="
+        formModel.tipo_factura === 'traslado'
+          ? '¿Estás seguro de crear este traslado? Al confirmarlo, se enviará inmediatamente a la bodega de destino y no podrás modificarlo.'
+          : '¿Estás seguro de crear la factura? Al confirmarla, quedará lista y emitida para entregar al cliente.'
+      "
+      confirm-label="Sí, crear"
+      loading-label="Creando..."
+      variant="primary"
+      :loading="saving"
+      @confirm="confirmarCreacion"
+      @cancel="closeConfirmCreate"
     />
 
     <FacturaRechazoModal
@@ -265,6 +307,10 @@ p { margin: 4px 0 0; color: #6b7280; font-size: 0.9rem; }
 /* Sin IonCard: la vista conserva el aspecto del resto de los menús. */
 .facturas-page__bloque { display: flex; flex-direction: column; gap: 16px; }
 .facturas-page__filtros { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.facturas-page__crear { margin-left: auto; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tipo-pill { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
+.tipo-pill--venta { background: #eef2ff; color: #3730a3; }
+.tipo-pill--traslado { background: #ecfdf5; color: #065f46; }
 .acciones { display: flex; flex-wrap: wrap; gap: 4px; }
 
 /* La alerta flota por encima de los modales (z-index 50). */

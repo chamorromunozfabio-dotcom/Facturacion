@@ -45,8 +45,7 @@ const mountForm = () =>
   })
 
 async function completarFormulario(wrapper) {
-  await wrapper.find('[data-test="field-cliente_id"]').trigger('focus')
-  await wrapper.find('[data-test="cliente-opcion-0"]').trigger('mousedown')
+  await wrapper.find('[data-test="field-cliente_nombre"]').setValue('Juan Pérez')
   await wrapper.find('[data-test="field-bodega_id"]').setValue('1')
   await wrapper.find('[data-test="field-forma_pago"]').setValue('credito')
   await wrapper.find('[data-test="field-medio_pago"]').setValue('efectivo')
@@ -68,7 +67,7 @@ describe('Test 37 — Facturas: mensajes descriptivos y alerta visible', () => {
 
     await wrapper.find('form').trigger('submit')
 
-    expect(wrapper.find('[data-test="error-cliente_id"]').text()).toBe('Elige el cliente.')
+    expect(wrapper.find('[data-test="error-cliente_nombre"]').text()).toBe('Escribe el nombre del cliente.')
     expect(wrapper.find('[data-test="error-bodega_id"]').text()).toBe('Elige la bodega.')
     expect(wrapper.find('[data-test="error-forma_pago"]').text()).toBe('Elige la forma de pago.')
     expect(wrapper.find('[data-test="error-medio_pago"]').text()).toBe('Elige el medio de pago.')
@@ -77,11 +76,13 @@ describe('Test 37 — Facturas: mensajes descriptivos y alerta visible', () => {
 
   it('muestra un aviso corto en cada campo del producto', async () => {
     const wrapper = mountForm()
+    await wrapper.find('[data-test="linea-unidad_medida-0"]').setValue('')
+    await wrapper.find('[data-test="linea-descuento_porcentaje-0"]').setValue('')
+    await wrapper.find('[data-test="linea-iva_porcentaje-0"]').setValue('')
 
     await wrapper.find('form').trigger('submit')
 
     const mensajes = {
-      tipo: 'Elige el producto.',
       descripcion: 'Escribe la descripción.',
       unidad_medida: 'Escribe la unidad.',
       cantidad: 'Escribe la cantidad.',
@@ -114,11 +115,10 @@ describe('Test 37 — Facturas: mensajes descriptivos y alerta visible', () => {
     const wrapper = mountForm()
 
     await wrapper.find('form').trigger('submit')
-    expect(wrapper.find('[data-test="error-cliente_id"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="error-cliente_nombre"]').exists()).toBe(true)
 
-    await wrapper.find('[data-test="field-cliente_id"]').trigger('focus')
-    await wrapper.find('[data-test="cliente-opcion-0"]').trigger('mousedown')
-    expect(wrapper.find('[data-test="error-cliente_id"]').exists()).toBe(false)
+    await wrapper.find('[data-test="field-cliente_nombre"]').setValue('Juan Pérez')
+    expect(wrapper.find('[data-test="error-cliente_nombre"]').exists()).toBe(false)
   })
 
   it('permite guardar con observaciones vacía porque es el único dato opcional', async () => {

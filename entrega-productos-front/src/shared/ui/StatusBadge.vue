@@ -12,7 +12,7 @@ const textoEstado = computed(() =>
 
 const tooltip = computed(() =>
   String(textoEstado.value).toLowerCase() === 'pendiente'
-    ? 'Pendiente de firma y confirmación de recepción por parte del cliente'
+    ? 'Pendiente de confirmación o entrega'
     : undefined,
 )
 
@@ -70,9 +70,10 @@ const clases = computed(() => `status-badge status-badge--${String(textoEstado.v
   color: #991b1b;
 }
 
-.status-badge--recibida {
-  background: #dbeafe;
-  color: #1e40af;
+.status-badge--recibida,
+.status-badge--completada {
+  background: #dcfce7;
+  color: #166534;
 }
 
 /* Estados del módulo Empresas. */

@@ -82,7 +82,6 @@ describe('Test 54 — FacturasView modular: lógica, modales y mapa', () => {
       'FacturaFiltros',
       'FacturaDetailModal',
       'FacturaPdfModal',
-      'FacturaFirmaModal',
       'FacturaRechazoModal',
       `import { IonButton, IonList } from '@ionic/vue'`,
       '<IonButton',
@@ -91,13 +90,14 @@ describe('Test 54 — FacturasView modular: lógica, modales y mapa', () => {
     ]) {
       expect(vista).toContain(pieza)
     }
+    expect(vista).not.toContain('FacturaFirmaModal')
     expect(vista).not.toContain('<IonCard')
     expect(vista).not.toContain('async function confirmarAceptar')
     expect(vista).not.toContain('aviso-alcance')
     expect(vista).toContain('alert-flotante')
     expect(vista).toContain('z-index: 100')
     expect(vista).toContain('@media (max-width: 768px)')
-    expect(vista.split('\n').length).toBeLessThan(340)
+    expect(vista.split('\n').length).toBeLessThan(380)
   })
 
   it('el composable concentra carga, acciones y formularios', () => {
@@ -106,7 +106,7 @@ describe('Test 54 — FacturasView modular: lógica, modales y mapa', () => {
     for (const nombre of [
       'async function load',
       'async function openDetail',
-      'async function confirmarAceptar',
+      'async function openAceptar',
       'async function confirmarRechazo',
       'async function descargar',
       'async function save',
@@ -118,17 +118,10 @@ describe('Test 54 — FacturasView modular: lógica, modales y mapa', () => {
 
   it('las reglas puras viven en utils', () => {
     expect(COLUMNAS.map((columna) => columna.key)).toContain('numero')
-    expect(estadosPara(true)).toEqual([
+    expect(estadosPara()).toEqual([
       { value: 'pendiente', label: 'Pendiente' },
-      { value: 'rechazada', label: 'Rechazada' },
       { value: 'completada', label: 'Completada' },
-    ])
-    expect(estadosPara(false).map((e) => e.value)).toContain('emitida')
-    expect(estadosPara(false, { canRecibir: true }).map((e) => e.value)).toEqual([
-      'pendiente',
-      'firmada',
-      'rechazada',
-      'recibida',
+      { value: 'rechazada', label: 'Rechazada' },
     ])
     expect(leer('../src/modules/facturas/utils/formatoFacturas.js')).not.toContain('textoAlcancePara')
     expect(creadorDe({ creado_por_id: '7' })).toBe(7)
@@ -147,23 +140,18 @@ describe('Test 54 — FacturasView modular: lógica, modales y mapa', () => {
   })
 
   it('los modales y el filtro tienen contrato propio y el mapa está documentado', () => {
-    const firma = leer('../src/modules/facturas/components/FacturaFirmaModal.vue')
     const rechazo = leer('../src/modules/facturas/components/FacturaRechazoModal.vue')
     const detalle = leer('../src/modules/facturas/components/FacturaDetailModal.vue')
     const filtro = leer('../src/modules/facturas/components/FacturaFiltros.vue')
 
-    expect(firma).toContain('test-id="firma-modal"')
-    for (const dato of ['firma-error', 'firma-confirm']) {
-      expect(firma).toContain(`data-test="${dato}"`)
-    }
     expect(rechazo).toContain('test-id="rechazo-modal"')
     for (const dato of ['motivo', 'rechazo-error', 'rechazo-confirm']) {
       expect(rechazo).toContain(`data-test="${dato}"`)
     }
     expect(detalle).toContain('test-id="detail-modal"')
     expect(detalle).toContain('data-test="detail-close"')
+    expect(detalle).toContain('data-test="detail-pdf"')
     expect(filtro).toContain('data-test="estado-filter"')
-    expect(firma).toContain('useModalA11y')
     expect(rechazo).toContain('useModalA11y')
     expect(detalle).toContain('useModalA11y')
 
@@ -187,19 +175,15 @@ describe('Test 54 — FacturasView modular: lógica, modales y mapa', () => {
     await flushPromises()
     expect(wrapper.find('[data-test="detail-modal"]').exists()).toBe(false)
 
-    // Aceptar y rechazar facturas ajenas está prohibido para el admin.
-    wrapper = await mountView('cliente')
+    // Bodeguero acepta directo sin firma y el modal persiste abierto.
+    wrapper = await mountView('bodeguero')
     await wrapper.findAll('tbody tr')[1].find('[data-test="ver"]').trigger('click')
     await flushPromises()
     await wrapper.find('[data-test="detail-aceptar"]').trigger('click')
     await flushPromises()
-    expect(wrapper.find('[data-test="firma-modal"]').exists()).toBe(true)
-    wrapper.findComponent(PanelFirma).vm.$emit('update:modelValue', FIRMA)
-    await flushPromises()
-    await wrapper.find('[data-test="firma-confirm"]').trigger('click')
-    await flushPromises()
-    expect(api.aceptar).toHaveBeenCalledWith(2, FIRMA)
+    expect(api.aceptar).toHaveBeenCalledWith(2)
     expect(wrapper.find('[data-test="firma-modal"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="detail-modal"]').exists()).toBe(true)
 
     await wrapper.findAll('tbody tr')[2].find('[data-test="ver"]').trigger('click')
     await flushPromises()

@@ -1,5 +1,5 @@
 import { computed, onMounted, ref, watch } from 'vue'
-import facturasApi, { validateFirma } from '../api/facturasApi'
+import facturasApi from '../api/facturasApi'
 import bodegasApi from '../../catalogos/api/bodegasApi'
 import tiposApi from '../../catalogos/api/tiposApi'
 import { getErrorMessage, getFieldErrors } from '../../../shared/api/clienteHttp'
@@ -113,6 +113,8 @@ export function useFacturas() {
   const confirmOpen = ref(false)
   const deleting = ref(null)
   const removing = ref(false)
+  const confirmCreateOpen = ref(false)
+  const pendingPayload = ref(null)
 
   let searchTimer
 
@@ -170,6 +172,9 @@ export function useFacturas() {
 
   function patchRow(id, patch) {
     rows.value = rows.value.map((row) => (row.id === id ? { ...row, ...patch } : row))
+    if (detalle.value?.id === id) {
+      detalle.value = { ...detalle.value, ...patch }
+    }
   }
 
   function success(message) {
@@ -196,7 +201,7 @@ export function useFacturas() {
       facturasApi.entregar,
       row.id,
       { estado: 'pendiente' },
-      'Factura entregada al cliente. Quedó pendiente de firma y confirmación.',
+      'Factura marcada como pendiente de entrega.',
     )
   }
 
@@ -204,8 +209,8 @@ export function useFacturas() {
     return simpleAction(
       facturasApi.recibir,
       row.id,
-      { estado: 'recibida' },
-      'Factura recibida. El proceso terminó correctamente.',
+      { estado: 'completada' },
+      'Factura completada correctamente.',
     )
   }
 
@@ -227,34 +232,25 @@ export function useFacturas() {
     }
   }
 
-  function closeFirma() {
-    firmaOpen.value = false
-  }
-
-  function openAceptar(row) {
-    firmaFactura.value = row
-    firma.value = ''
-    firmaError.value = ''
-    firmaOpen.value = true
-  }
-
-  async function confirmarAceptar() {
-    firmaError.value = validateFirma(firma.value)
-    if (firmaError.value) return
-
+  async function openAceptar(row) {
     firmaSaving.value = true
     try {
-      await facturasApi.aceptar(firmaFactura.value.id, firma.value)
-      patchRow(firmaFactura.value.id, { estado: 'firmada' })
+      await facturasApi.aceptar(row.id)
+      patchRow(row.id, { estado: 'completada' })
       notificarCambioPlataforma()
-      closeFirma()
-      success('Factura aceptada con firma. El estado ya cambió a firmada.')
+      success('Factura aceptada y completada.')
     } catch (error) {
       failure(error, 'No se pudo aceptar la factura.')
     } finally {
       firmaSaving.value = false
     }
   }
+
+  function closeFirma() {
+    firmaOpen.value = false
+  }
+
+  function confirmarAceptar() {}
 
   function closeRechazo() {
     rechazoOpen.value = false
@@ -355,9 +351,9 @@ export function useFacturas() {
     formOpen.value = false
   }
 
-  function openCreate() {
+  function openCreate(tipo = 'venta') {
     editingId.value = null
-    formModel.value = {}
+    formModel.value = { tipo_factura: tipo === 'traslado' ? 'traslado' : 'venta' }
     formErrors.value = {}
     clienteQuery.value = ''
     catalogos.value.clientes = []
@@ -386,28 +382,51 @@ export function useFacturas() {
   }
 
   async function save(payload) {
+    if (!editingId.value) {
+      pendingPayload.value = payload
+      confirmCreateOpen.value = true
+      return
+    }
     saving.value = true
     try {
-      if (editingId.value) {
-        const id = editingId.value
-        const updated = await facturasApi.update(id, payload)
-        patchRow(id, { ...payload, ...updated })
-        success('Factura actualizada. Los cambios ya están guardados.')
-      } else {
-        const created = await facturasApi.create(payload)
-        // La fila nueva también debe quedar visible para el bodeguero.
-        const creada = esBodeguero.value && idUsuario.value
-          ? { ...created, creado_por_id: created.creado_por_id ?? idUsuario.value }
-          : created
-        rows.value = [creada, ...rows.value]
-        total.value += 1
-        success(mensajeCreacion(created))
-      }
+      const id = editingId.value
+      const updated = await facturasApi.update(id, payload)
+      patchRow(id, { ...payload, ...updated })
+      success('Factura actualizada. Los cambios ya están guardados.')
       formErrors.value = {}
       notificarCambioPlataforma()
       closeForm()
     } catch (error) {
       formErrors.value = getFieldErrors(error)
+      failure(error, 'No se pudo guardar la factura.')
+    } finally {
+      saving.value = false
+    }
+  }
+
+  function closeConfirmCreate() {
+    confirmCreateOpen.value = false
+    pendingPayload.value = null
+  }
+
+  async function confirmarCreacion() {
+    if (!pendingPayload.value) return
+    saving.value = true
+    try {
+      const created = await facturasApi.create(pendingPayload.value)
+      const creada = esBodeguero.value && idUsuario.value
+        ? { ...created, creado_por_id: created.creado_por_id ?? idUsuario.value }
+        : created
+      rows.value = [creada, ...rows.value]
+      total.value += 1
+      success(mensajeCreacion(created))
+      formErrors.value = {}
+      notificarCambioPlataforma()
+      closeConfirmCreate()
+      closeForm()
+    } catch (error) {
+      formErrors.value = getFieldErrors(error)
+      closeConfirmCreate()
       failure(error, 'No se pudo guardar la factura.')
     } finally {
       saving.value = false
@@ -519,5 +538,8 @@ export function useFacturas() {
     askDelete,
     confirmDelete,
     closeConfirm,
+    confirmCreateOpen,
+    confirmarCreacion,
+    closeConfirmCreate,
   }
 }

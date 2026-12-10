@@ -18,7 +18,7 @@ import {
 const router = useRouter()
 const logoUrl = `${import.meta.env.BASE_URL}logo.png`
 
-const tipo = ref('cliente')
+const tipo = ref('empresa')
 const form = reactive({
   nombre: '',
   tipo_documento: 'CC',
@@ -163,7 +163,7 @@ onUnmounted(() => clearTimeout(redirectTimer))
   <main class="register-page">
     <section class="register-card" aria-labelledby="register-title">
       <img :src="logoUrl" alt="Logo de Entrega de Productos" class="register-card__logo" />
-      <h1 id="register-title">Crear cuenta</h1>
+      <h1 id="register-title">Registrar empresa</h1>
       <p class="subtitle">Entrega de Productos</p>
 
       <div v-if="exito" data-test="registro-exito" class="exito" role="status">
@@ -186,29 +186,6 @@ onUnmounted(() => clearTimeout(redirectTimer))
       </div>
 
       <template v-else>
-        <div class="tipo-selector" role="tablist" aria-label="Tipo de cuenta">
-          <button
-            type="button"
-            role="tab"
-            data-test="tipo-cliente"
-            :aria-selected="tipo === 'cliente'"
-            :class="{ activo: tipo === 'cliente' }"
-            @click="cambiarTipo('cliente')"
-          >
-            Soy Cliente
-          </button>
-          <button
-            type="button"
-            role="tab"
-            data-test="tipo-empresa"
-            :aria-selected="tipo === 'empresa'"
-            :class="{ activo: tipo === 'empresa' }"
-            @click="cambiarTipo('empresa')"
-          >
-            Soy Empresa
-          </button>
-        </div>
-
         <form class="register-form" novalidate @submit.prevent="submit">
           <div class="register-fields">
             <div v-for="campo in campos" :key="campo.key" class="field">

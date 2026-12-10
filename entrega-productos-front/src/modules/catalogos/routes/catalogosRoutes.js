@@ -12,6 +12,12 @@ export default [
     meta: { permission: 'bodegas:view' },
   },
   {
+    path: 'bodegueros',
+    name: 'bodegueros',
+    component: () => import('../views/BodeguerosEmpresaView.vue'),
+    meta: { roles: ['empresa'] },
+  },
+  {
     path: 'usuarios',
     name: 'usuarios',
     component: () => import('../views/UsuariosView.vue'),

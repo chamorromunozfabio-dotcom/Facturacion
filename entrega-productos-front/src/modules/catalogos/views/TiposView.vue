@@ -72,7 +72,7 @@ const fields = computed(() => {
     type: 'select',
     required: auth.role === 'empresa',
     options: [
-      { value: '', label: auth.role === 'empresa' ? 'Selecciona la bodega…' : 'Tipo general (sin bodega)' },
+      { value: '', label: auth.role === 'empresa' ? 'Selecciona la bodega…' : 'Producto general (sin bodega)' },
       ...bodegasOpciones.value,
     ],
   })
@@ -181,15 +181,15 @@ const {
     ...empresaParams(esAdmin.value, empresaId.value),
   }),
   filtros: [bodegaId, empresaId],
-  duplicateMessage: 'Ya existe un tipo con ese nombre en esta bodega. Probá con otro.',
+  duplicateMessage: 'Ya existe un producto con ese nombre en esta bodega. Probá con otro.',
   mensajes: {
     creado: (clean) => `Producto creado. "${clean.nombre}" ya está en la lista.`,
     actualizado: 'Producto actualizado. Los cambios ya están guardados.',
     eliminado: 'Producto eliminado. Ya no aparece en la lista.',
-    sinCambios: 'No hay cambios: el tipo ya estaba guardado.',
-    fallbackGuardar: 'No se pudo guardar el tipo.',
+    sinCambios: 'No hay cambios: el producto ya estaba guardado.',
+    fallbackGuardar: 'No se pudo guardar el producto.',
   },
-  confirmacion: { titulo: 'Eliminar tipo', mensaje: 'El tipo se eliminará de forma permanente. Esta acción no se puede deshacer.' },
+  confirmacion: { titulo: 'Eliminar producto', mensaje: 'El producto se eliminará de forma permanente. Esta acción no se puede deshacer.' },
   despuesDeGuardar: (clean) => {
     if (!puedeElegirBodega.value) return
     const vista = clean.bodega_id ?? ''
@@ -240,7 +240,7 @@ function empresaDeTipo(row) {
 
 <template>
   <CrudPage
-    titulo="Tipos de producto"
+    titulo="Productos"
     descripcion="Crea y edita los productos disponibles en cada bodega."
     :alert="alert" :columns="columns" :rows="rows" :total="total" :page="page" :limit="limit"
     :q="q" :loading="loading" :create-label="createLabel" :can-create="canCreate"

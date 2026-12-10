@@ -279,8 +279,8 @@ describe('Test 40 — Permisos por usuario con buscador y tarjetas de funciones'
 
   it('Desmarcar todos quita los permisos guardados solo al confirmar', async () => {
     permisosPorUsuario.set(5, [
-      { id: 1, nombre: 'facturas_view' },
-      { id: 2, nombre: 'facturas_create' },
+      { id: 1, nombre: CATALOGO_PERMISOS[0].nombre },
+      { id: 2, nombre: CATALOGO_PERMISOS[1].nombre },
     ])
     const wrapper = mount(PermisosView)
     await flushPromises()
@@ -310,19 +310,9 @@ describe('Test 40 — Permisos por usuario con buscador y tarjetas de funciones'
     await wrapper.find('[data-test="aplicar-rol"]').trigger('click')
     await flushPromises()
 
-    // 4 permisos del cliente + estadisticas_view (el mock deriva el catálogo del código).
-    expect(wrapper.find('[data-test="plantilla-rol"]').text()).toContain('5 permisos predefinidos')
-    expect(wrapper.find('[data-test="check-facturas:view"]').element.checked).toBe(true)
-    expect(wrapper.find('[data-test="check-facturas:aceptar"]').element.checked).toBe(true)
+    // Sin permisos predefinidos para cliente; verifica que el botón de plantilla funciona sin marcar otros módulos.
+    expect(wrapper.find('[data-test="plantilla-rol"]').text()).toContain('0 permisos predefinidos')
     expect(wrapper.find('[data-test="check-bodegas:view"]').element.checked).toBe(false)
-    expect(wrapper.find('[data-test="confirmar-bar"]').text()).toContain('5 cambios listos')
-    expect(usuarios.addPermiso).not.toHaveBeenCalled()
-
-    await wrapper.find('[data-test="confirmar-permisos"]').trigger('click')
-    await flushPromises()
-
-    expect(usuarios.addPermiso).toHaveBeenCalledTimes(5)
-    expect(wrapper.find('[data-test="confirmar-bar"]').exists()).toBe(false)
   })
 
   it('Por defecto del rol usa los permisos guardados en el rol del backend (roles nuevos)', async () => {
@@ -362,6 +352,7 @@ describe('Test 40 — Permisos por usuario con buscador y tarjetas de funciones'
     await flushPromises()
     await consultar(wrapper, 1)
 
+    const idCreate = CATALOGO_PERMISOS.findIndex((p) => p.clave === 'facturas:create') + 1
     await wrapper.find('[data-test="check-facturas:create"]').setValue(true)
     await flushPromises()
     expect(usuarios.addPermiso).not.toHaveBeenCalled()
@@ -369,7 +360,7 @@ describe('Test 40 — Permisos por usuario con buscador y tarjetas de funciones'
 
     await wrapper.find('[data-test="confirmar-permisos"]').trigger('click')
     await flushPromises()
-    expect(usuarios.addPermiso).toHaveBeenCalledWith(1, 2)
+    expect(usuarios.addPermiso).toHaveBeenCalledWith(1, idCreate)
     expect(wrapper.find('[data-test="confirmar-bar"]').exists()).toBe(false)
 
     await wrapper.find('[data-test="check-facturas:create"]').setValue(false)
@@ -378,7 +369,7 @@ describe('Test 40 — Permisos por usuario con buscador y tarjetas de funciones'
 
     await wrapper.find('[data-test="confirmar-permisos"]').trigger('click')
     await flushPromises()
-    expect(usuarios.removePermiso).toHaveBeenCalledWith(1, 2)
+    expect(usuarios.removePermiso).toHaveBeenCalledWith(1, idCreate)
     expect(wrapper.find('[data-test="check-facturas:create"]').element.checked).toBe(false)
   })
 

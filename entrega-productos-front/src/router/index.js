@@ -25,9 +25,11 @@ const router = createRouter({
         porNombre(authRoutes, 'perfil'),
         porNombre(catalogosRoutes, 'tipos'),
         porNombre(catalogosRoutes, 'bodegas'),
+        porNombre(catalogosRoutes, 'bodegueros'),
+        { path: 'gestion-usuarios', redirect: { name: 'usuarios' } },
         porNombre(catalogosRoutes, 'usuarios'),
         ...empresasRoutes,
-        porNombre(permisosRoutes, 'permisos'),
+        { path: 'permisos', redirect: { name: 'roles' } },
         porNombre(catalogosRoutes, 'roles'),
         // "Órdenes" se eliminó: la orden es la factura. Redirigimos las rutas viejas.
         ...facturasRoutes,

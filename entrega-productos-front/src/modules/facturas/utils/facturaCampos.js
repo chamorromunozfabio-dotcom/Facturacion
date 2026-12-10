@@ -14,8 +14,10 @@ export const medioPagoOptions = [
 ]
 
 export const MENSAJES = {
-  cliente_id: 'Elige el cliente.',
+  cliente_nombre: 'Escribe el nombre del cliente.',
   bodega_id: 'Elige la bodega.',
+  bodega_destino_id: 'Elige la bodega de destino.',
+  bodega_destino_igual: 'La bodega destino debe ser distinta a la de origen.',
   forma_pago: 'Elige la forma de pago.',
   medio_pago: 'Elige el medio de pago.',
   fecha_vencimiento: 'Escribe la fecha límite.',
@@ -78,16 +80,21 @@ const MENSAJES_SERVIDOR_LINEA = {
 export const emptyLinea = () => ({
   tipo_id: '',
   descripcion: '',
-  unidad_medida: '',
+  unidad_medida: 'UND',
   cantidad: '',
   precio_unitario: '',
-  descuento_porcentaje: '',
-  iva_porcentaje: '',
+  descuento_porcentaje: '0',
+  iva_porcentaje: 19,
 })
 
 export const defaults = () => ({
-  cliente_id: '',
+  tipo_factura: 'venta',
+  cliente_nombre: '',
+  cliente_documento: '',
+  cliente_telefono: '',
+  cliente_correo: '',
   bodega_id: '',
+  bodega_destino_id: '',
   forma_pago: '',
   medio_pago: '',
   fecha_vencimiento: '',
@@ -150,7 +157,7 @@ export function esFechaVencimientoValida(valor, hoy = fechaHoyFactura()) {
 export function campoLineaValido(campo, linea) {
   switch (campo) {
     case 'tipo':
-      return esEnteroPositivo(linea.tipo_id)
+      return true
     case 'descripcion': {
       const texto = String(linea.descripcion ?? '').trim()
       return texto.length > 0 && texto.length <= 255
@@ -189,17 +196,24 @@ export function campoLineaValido(campo, linea) {
 }
 
 export function campoCabeceraValido(clave, form, esCredito) {
+  const esTraslado = form.tipo_factura === 'traslado'
   switch (clave) {
-    case 'cliente_id':
-      return esEnteroPositivo(form.cliente_id)
+    case 'cliente_nombre':
+      return esTraslado || String(form.cliente_nombre ?? '').trim().length > 0
     case 'bodega_id':
       return esEnteroPositivo(form.bodega_id)
+    case 'bodega_destino_id':
+      return (
+        !esTraslado ||
+        (esEnteroPositivo(form.bodega_destino_id) &&
+          String(form.bodega_destino_id) !== String(form.bodega_id))
+      )
     case 'forma_pago':
-      return !!form.forma_pago
+      return esTraslado || !!form.forma_pago
     case 'medio_pago':
-      return !!form.medio_pago
+      return esTraslado || !!form.medio_pago
     case 'fecha_vencimiento':
-      return !esCredito || esFechaVencimientoValida(form.fecha_vencimiento)
+      return esTraslado || !esCredito || esFechaVencimientoValida(form.fecha_vencimiento)
     case 'observaciones':
       return String(form.observaciones ?? '').length <= 1000
     default:
@@ -209,8 +223,9 @@ export function campoCabeceraValido(clave, form, esCredito) {
 
 export function clavesDelFormulario(form) {
   const claves = [
-    'cliente_id',
+    'cliente_nombre',
     'bodega_id',
+    'bodega_destino_id',
     'forma_pago',
     'medio_pago',
     'fecha_vencimiento',
@@ -235,13 +250,25 @@ export function clavesDelFormulario(form) {
 /** Devuelve solo los errores del formulario, sin efectos secundarios. */
 export function validarFormulario(form, esCredito) {
   const nuevos = {}
+  const esTraslado = form.tipo_factura === 'traslado'
 
-  if (!esEnteroPositivo(form.cliente_id)) nuevos.cliente_id = MENSAJES.cliente_id
+  if (!esTraslado && !String(form.cliente_nombre ?? '').trim()) {
+    nuevos.cliente_nombre = MENSAJES.cliente_nombre
+  }
   if (!esEnteroPositivo(form.bodega_id)) nuevos.bodega_id = MENSAJES.bodega_id
-  if (!form.forma_pago) nuevos.forma_pago = MENSAJES.forma_pago
-  if (!form.medio_pago) nuevos.medio_pago = MENSAJES.medio_pago
+  if (esTraslado) {
+    if (!esEnteroPositivo(form.bodega_destino_id)) {
+      nuevos.bodega_destino_id = MENSAJES.bodega_destino_id
+    } else if (String(form.bodega_destino_id) === String(form.bodega_id)) {
+      nuevos.bodega_destino_id = MENSAJES.bodega_destino_igual
+    }
+  }
+  if (!esTraslado) {
+    if (!form.forma_pago) nuevos.forma_pago = MENSAJES.forma_pago
+    if (!form.medio_pago) nuevos.medio_pago = MENSAJES.medio_pago
+  }
 
-  if (esCredito) {
+  if (!esTraslado && esCredito) {
     if (!String(form.fecha_vencimiento ?? '').trim()) {
       nuevos.fecha_vencimiento = MENSAJES.fecha_vencimiento
     } else if (!esFechaValida(form.fecha_vencimiento)) {
@@ -259,7 +286,7 @@ export function validarFormulario(form, esCredito) {
   form.detalle.forEach((linea, index) => {
     const clave = `linea_${index}_`
 
-    if (!esEnteroPositivo(linea.tipo_id)) nuevos[clave + 'tipo'] = MENSAJES_LINEA.tipo
+    // tipo_id es opcional: permite productos del catálogo o productos nuevos escritos directo.
 
     const descripcion = String(linea.descripcion ?? '').trim()
     if (!descripcion) nuevos[clave + 'descripcion'] = MENSAJES_LINEA.descripcion

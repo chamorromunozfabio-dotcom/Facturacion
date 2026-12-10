@@ -114,7 +114,7 @@ describe('Test 26 — Iconos en acciones y color por rol', () => {
     const admin = await mountFacturas('admin')
     const emitida = admin.findAll('tbody tr')[0]
 
-    // En la fila solo Ver y PDF: el resto vive dentro del detalle.
+    // Admin solo consulta y descarga PDF en facturas; no crea ni opera entregas.
     for (const test of ['ver', 'pdf']) {
       expect(emitida.find(`[data-test="${test}"] svg`).exists()).toBe(true)
     }
@@ -122,17 +122,18 @@ describe('Test 26 — Iconos en acciones y color por rol', () => {
 
     await emitida.find('[data-test="ver"]').trigger('click')
     await flushPromises()
+    expect(admin.find('[data-test="detail-pdf"] svg').exists()).toBe(true)
     for (const test of ['detail-entregar', 'detail-editar', 'detail-eliminar']) {
-      expect(admin.find(`[data-test="${test}"] svg`).exists()).toBe(true)
+      expect(admin.find(`[data-test="${test}"]`).exists()).toBe(false)
     }
 
-    const cliente = await mountFacturas('cliente')
-    const entregada = cliente.findAll('tbody tr')[1]
-    await entregada.find('[data-test="ver"]').trigger('click')
+    const bodeguero = await mountFacturas('bodeguero')
+    const pendiente = bodeguero.findAll('tbody tr')[1]
+    await pendiente.find('[data-test="ver"]').trigger('click')
     await flushPromises()
 
-    expect(cliente.find('[data-test="detail-aceptar"] svg').exists()).toBe(true)
-    expect(cliente.find('[data-test="detail-rechazar"] svg').exists()).toBe(true)
-    expect(cliente.find('[data-test="detail-entregar"]').exists()).toBe(false)
+    expect(bodeguero.find('[data-test="detail-aceptar"] svg').exists()).toBe(true)
+    expect(bodeguero.find('[data-test="detail-rechazar"] svg').exists()).toBe(true)
+    expect(bodeguero.find('[data-test="detail-entregar"] svg').exists()).toBe(true)
   })
 })

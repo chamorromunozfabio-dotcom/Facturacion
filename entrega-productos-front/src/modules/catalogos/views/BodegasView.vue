@@ -192,31 +192,7 @@ watch(
 </script>
 
 <template>
-  <nav v-if="esEmpresa" class="tabs" aria-label="Gestión de bodegas y bodegueros">
-    <button
-      type="button"
-      class="tabs__btn"
-      :class="{ activo: tab === 'bodegas' }"
-      data-test="tab-bodegas"
-      @click="tab = 'bodegas'"
-    >
-      Bodegas
-    </button>
-    <button
-      type="button"
-      class="tabs__btn"
-      :class="{ activo: tab === 'bodegueros' }"
-      data-test="tab-bodegueros"
-      @click="tab = 'bodegueros'"
-    >
-      Mis bodegueros
-    </button>
-  </nav>
-
-  <BodeguerosEmpresaCrud v-if="esEmpresa && tab === 'bodegueros'" @changed="loadBodegueros()" />
-
   <CrudPage
-    v-else
     titulo="Bodegas"
     descripcion="Administra las bodegas y sus datos de contacto."
     :alert="alert"

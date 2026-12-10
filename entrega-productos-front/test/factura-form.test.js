@@ -13,8 +13,7 @@ const mountForm = (props = {}) =>
   mount(FacturaForm, { props: { open: true, clientes, bodegas, tipos, ...props } })
 
 async function llenarEncabezado(wrapper, formaPago = 'contado') {
-  await wrapper.find('[data-test="field-cliente_id"]').trigger('focus')
-  await wrapper.find('[data-test="cliente-opcion-0"]').trigger('mousedown')
+  await wrapper.find('[data-test="field-cliente_nombre"]').setValue('Juan Pérez')
   await wrapper.find('[data-test="field-bodega_id"]').setValue('1')
   await wrapper.find('[data-test="field-forma_pago"]').setValue(formaPago)
   await wrapper.find('[data-test="field-medio_pago"]').setValue('transferencia')
@@ -40,14 +39,14 @@ describe('Test 23 — FacturaForm (líneas y validaciones)', () => {
 
     expect(wrapper.findAll('[data-test="linea"]')).toHaveLength(1)
     expect(wrapper.text()).toContain('Producto *')
-    expect(wrapper.find('.linea__tipo input').attributes('placeholder')).toBe('Busca un producto…')
+    expect(wrapper.find('.linea__tipo input').attributes('placeholder')).toBe('Busca o escribe un producto…')
     expect(wrapper.find('[data-test="field-forma_pago"]').element.value).toBe('')
     expect(wrapper.find('[data-test="field-medio_pago"]').element.value).toBe('')
     expect(wrapper.find('[data-test="field-fecha_vencimiento"]').exists()).toBe(false)
     expect(wrapper.find('[data-test="linea-cantidad-0"]').element.value).toBe('')
     expect(wrapper.find('[data-test="linea-precio_unitario-0"]').element.value).toBe('')
-    expect(wrapper.find('[data-test="linea-descuento_porcentaje-0"]').element.value).toBe('')
-    expect(wrapper.find('[data-test="linea-iva_porcentaje-0"]').element.value).toBe('')
+    expect(wrapper.find('[data-test="linea-descuento_porcentaje-0"]').element.value).toBe('0')
+    expect(wrapper.find('[data-test="linea-iva_porcentaje-0"]').element.value).toBe('19')
     expect(wrapper.find('[data-test="field-observaciones"]').element.value).toBe('')
     expect(wrapper.find('[data-test="remove-linea"]').attributes('disabled')).toBeDefined()
   })
@@ -177,7 +176,11 @@ describe('Test 23 — FacturaForm (líneas y validaciones)', () => {
     await wrapper.find('form').trigger('submit')
 
     expect(wrapper.emitted('submit')[0][0]).toEqual({
-      cliente_id: 3,
+      tipo_factura: 'venta',
+      cliente_nombre: 'Juan Pérez',
+      cliente_documento: null,
+      cliente_telefono: null,
+      cliente_correo: null,
       bodega_id: 1,
       forma_pago: 'credito',
       medio_pago: 'transferencia',
@@ -208,7 +211,7 @@ describe('Test 23 — FacturaForm (líneas y validaciones)', () => {
     expect(wrapper.find('[data-test="field-fecha_vencimiento"]').exists()).toBe(false)
   })
 
-  it('no emite nada si falta el tipo de producto', async () => {
+  it('permite enviar producto nuevo sin tipo_id cuando tiene descripción', async () => {
     const wrapper = mountForm()
     await llenarEncabezado(wrapper)
     await wrapper.find('[data-test="linea-descripcion-0"]').setValue('Producto genérico')
@@ -220,7 +223,7 @@ describe('Test 23 — FacturaForm (líneas y validaciones)', () => {
 
     await wrapper.find('form').trigger('submit')
 
-    expect(wrapper.find('[data-test="error-linea-0-tipo"]').text()).toBe('Elige el producto.')
-    expect(wrapper.emitted('submit')).toBeUndefined()
+    expect(wrapper.emitted('submit')[0][0].detalle[0].tipo_id).toBeNull()
+    expect(wrapper.emitted('submit')[0][0].detalle[0].descripcion).toBe('Producto genérico')
   })
 })

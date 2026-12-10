@@ -17,6 +17,7 @@ vi.mock('../src/modules/catalogos/api/bodegasApi', () => ({ default: api }))
 vi.mock('../src/modules/empresas/api/empresasApi', () => ({ default: empresas }))
 
 import BodegasView from '../src/modules/catalogos/views/BodegasView.vue'
+import BodeguerosEmpresaView from '../src/modules/catalogos/views/BodeguerosEmpresaView.vue'
 import { useAuthStore } from '../src/modules/auth/store/authStore'
 
 describe('Test 14 — BodegasView (CRUD con componentes)', () => {
@@ -203,10 +204,7 @@ describe('Test 14 — BodegasView (CRUD con componentes)', () => {
       .spyOn(usuarios.default, 'create')
       .mockResolvedValue({ id: 26, nombre: 'Laura Bodega', correo: 'laura@andina.com' })
 
-    const wrapper = mount(BodegasView)
-    await flushPromises()
-
-    await wrapper.find('[data-test="tab-bodegueros"]').trigger('click')
+    const wrapper = mount(BodeguerosEmpresaView)
     await flushPromises()
 
     expect(wrapper.text()).toContain('Mis bodegueros')

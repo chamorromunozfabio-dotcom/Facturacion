@@ -78,17 +78,38 @@ watch(
           </div>
 
           <IonList>
-            <IonItem
-              v-for="item in menu"
-              :key="item.to"
-              button
-              @click="emit('navigate', item.to)"
-            >
-              <template #start>
-                <component :is="item.icon" :size="18" aria-hidden="true" />
+            <template v-for="item in menu" :key="item.to || item.label">
+              <template v-if="item.children?.length">
+                <IonItem lines="none" class="menu-movil__grupo">
+                  <template #start>
+                    <component :is="item.icon" :size="18" aria-hidden="true" />
+                  </template>
+                  <IonLabel><strong>{{ item.label }}</strong></IonLabel>
+                </IonItem>
+                <IonItem
+                  v-for="sub in item.children"
+                  :key="sub.to"
+                  button
+                  class="menu-movil__subitem"
+                  @click="emit('navigate', sub.to)"
+                >
+                  <template #start>
+                    <component :is="sub.icon" :size="16" aria-hidden="true" />
+                  </template>
+                  <IonLabel>{{ sub.label }}</IonLabel>
+                </IonItem>
               </template>
-              <IonLabel>{{ item.label }}</IonLabel>
-            </IonItem>
+              <IonItem
+                v-else
+                button
+                @click="emit('navigate', item.to)"
+              >
+                <template #start>
+                  <component :is="item.icon" :size="18" aria-hidden="true" />
+                </template>
+                <IonLabel>{{ item.label }}</IonLabel>
+              </IonItem>
+            </template>
           </IonList>
 
           <IonButton fill="clear" class="menu-movil__logout" @click="emit('logout')">

@@ -51,8 +51,10 @@ function bloquearTeclaNumero(evento) {
           :tipos="tiposDisponibles"
           :model-value="linea.tipo_id"
           :data-test="`linea-tipo_id-${index}`"
+          placeholder="Busca o escribe un producto…"
           @update:model-value="linea.tipo_id = $event"
           @select="$emit('select-tipo', { linea, tipo: $event, index })"
+          @texto="(t) => { if (!linea.tipo_id) { linea.descripcion = t; $emit('marcar', `linea_${index}_descripcion`) } }"
         />
         <small v-if="errores[`linea_${index}_tipo`]" :data-test="`error-linea-${index}-tipo`" class="campo-error">{{ errores[`linea_${index}_tipo`] }}</small>
       </label>
@@ -132,8 +134,13 @@ h3 {
   display: grid;
   grid-template-columns: 1.1fr 1.8fr 0.7fr 0.55fr 0.8fr 0.7fr 0.55fr auto;
   gap: 8px;
-  align-items: end;
-  margin-bottom: 10px;
+  align-items: start;
+  margin-bottom: 12px;
+}
+
+.linea > button[data-test='remove-linea'] {
+  margin-top: 22px;
+  height: 40px;
 }
 
 label {
@@ -154,6 +161,35 @@ textarea {
   border-radius: 8px;
   padding: 8px;
   font: inherit;
+}
+
+.linea__tipo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.linea__check {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: #4b5563;
+  cursor: pointer;
+}
+
+.linea__check input[type='checkbox'] {
+  width: auto;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+}
+
+.linea__check--sub {
+  margin-top: 4px;
+  color: #0f766e;
 }
 
 .hint {

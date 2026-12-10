@@ -32,9 +32,9 @@ const error422 = {
   response: {
     status: 422,
     data: {
-      detail: 'cliente_id: es obligatorio; detalle[0].descripcion: es obligatorio',
+      detail: 'bodega_id: es obligatorio; detalle[0].descripcion: es obligatorio',
       errores: {
-        cliente_id: 'es obligatorio',
+        bodega_id: 'es obligatorio',
         'detalle[0].descripcion': 'es obligatorio',
         'detalle[0].cantidad': 'debe ser mayor que 0',
         general: 'El cuerpo de la petición no es un JSON válido',
@@ -47,7 +47,6 @@ const mountForm = (serverErrors = {}) =>
   mount(FacturaForm, {
     props: {
       open: true,
-      clientes: [{ id: 3, nombre: 'Juan Pérez' }],
       bodegas: [{ id: 1, nombre: 'Bodega Central' }],
       tipos: [{ id: 5, nombre: 'Alimentos' }],
       serverErrors,
@@ -55,8 +54,7 @@ const mountForm = (serverErrors = {}) =>
   })
 
 async function completarFormulario(wrapper) {
-  await wrapper.find('[data-test="field-cliente_id"]').trigger('focus')
-  await wrapper.find('[data-test="cliente-opcion-0"]').trigger('mousedown')
+  await wrapper.find('[data-test="field-cliente_nombre"]').setValue('Juan Pérez')
   await wrapper.find('[data-test="field-bodega_id"]').setValue('1')
   await wrapper.find('[data-test="field-forma_pago"]').setValue('credito')
   await wrapper.find('[data-test="field-medio_pago"]').setValue('transferencia')
@@ -73,7 +71,7 @@ async function completarFormulario(wrapper) {
 describe('Test 38 — Errores 422 del backend en el formulario', () => {
   it('lee el objeto errores sin romper el detail de texto', () => {
     expect(getFieldErrors(error422)).toEqual({
-      cliente_id: 'es obligatorio',
+      bodega_id: 'es obligatorio',
       'detalle[0].descripcion': 'es obligatorio',
       'detalle[0].cantidad': 'debe ser mayor que 0',
       general: 'El cuerpo de la petición no es un JSON válido',
@@ -84,7 +82,7 @@ describe('Test 38 — Errores 422 del backend en el formulario', () => {
   it('convierte las claves del backend en mensajes amigables junto al campo', () => {
     const wrapper = mountForm(error422.response.data.errores)
 
-    expect(wrapper.find('[data-test="error-cliente_id"]').text()).toBe('Elige el cliente.')
+    expect(wrapper.find('[data-test="error-bodega_id"]').text()).toBe('Elige la bodega.')
     expect(wrapper.find('[data-test="error-linea-0-descripcion"]').text()).toBe(
       'Escribe la descripción.',
     )
@@ -97,28 +95,26 @@ describe('Test 38 — Errores 422 del backend en el formulario', () => {
   it('mantiene el modal abierto y pinta los errores si el backend rechaza el guardado', async () => {
     localStorage.clear()
     setActivePinia(createPinia())
-    useAuthStore().saveSession('token-123', { nombre: 'Ana', rol: 'admin' })
+    useAuthStore().saveSession('token-123', { nombre: 'Empresa Demo', rol: 'empresa' })
     api.list.mockResolvedValue({ data: [], total: 0, page: 1, limit: 10 })
-    api.buscarClientes.mockResolvedValue({ data: [{ id: 3, nombre: 'Juan Pérez' }] })
     api.create.mockRejectedValue(error422)
 
     const wrapper = mount(FacturasView)
     await flushPromises()
 
-    await wrapper.find('[data-test="create"]').trigger('click')
-    await flushPromises()
-    await wrapper.find('[data-test="field-cliente_id"]').setValue('Juan P')
-    await new Promise((resolve) => setTimeout(resolve, 350))
+    await wrapper.find('[data-test="create-venta"]').trigger('click')
     await flushPromises()
     await completarFormulario(wrapper)
     await wrapper.find('[data-test="factura-form"] form').trigger('submit')
     await flushPromises()
+    await wrapper.find('[data-test="confirm"]').trigger('click')
+    await flushPromises()
 
     expect(api.create).toHaveBeenCalledTimes(1)
     expect(wrapper.find('[data-test="factura-form"]').exists()).toBe(true)
-    expect(wrapper.find('[data-test="error-cliente_id"]').text()).toBe('Elige el cliente.')
+    expect(wrapper.find('[data-test="error-bodega_id"]').text()).toBe('Elige la bodega.')
     expect(wrapper.find('[data-test="alert-flotante"] [role="alert"]').text()).toContain(
-      'cliente_id: es obligatorio',
+      'bodega_id: es obligatorio',
     )
   })
 })

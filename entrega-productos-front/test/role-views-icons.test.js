@@ -37,22 +37,25 @@ describe('Test 25 — Vistas por rol con iconos Lucide y transiciones', () => {
     push.mockClear()
   })
 
-  it('admin ve los 9 módulos con iconos SVG en vez de emoji', () => {
+  it('admin ve los módulos agrupados en submenús con iconos SVG en vez de emoji', () => {
     login('admin')
 
     const wrapper = mount(MainLayout, { global: globalOptions })
     const labels = wrapper.findAll('.menu__item').map((item) => item.text())
 
-    expect(labels).toHaveLength(9)
+    expect(labels).toContain('Gestión de empresas')
     expect(labels).toContain('Empresas')
-    expect(labels).toContain('Permisos')
-    expect(labels).toContain('Roles')
+    expect(labels).toContain('Bodegas')
+    expect(labels).toContain('Productos')
+    expect(labels).toContain('Gestión de usuarios')
+    expect(labels).toContain('Usuarios')
+    expect(labels).toContain('Roles y permisos')
     expect(labels).toContain('Estadísticas')
-    expect(wrapper.findAll('.menu__item svg')).toHaveLength(9)
+    expect(wrapper.findAll('.menu__item svg').length).toBeGreaterThanOrEqual(10)
     expect(wrapper.text()).not.toContain('🏠')
   })
 
-  it('empresa ve Inicio, Tipos, Bodegas, Facturas y Estadísticas (sin Usuarios)', () => {
+  it('empresa ve Inicio, Gestión de bodegas (con submenú), Productos, Facturas y Estadísticas (sin Usuarios)', () => {
     login('empresa')
 
     const wrapper = mount(MainLayout, { global: globalOptions })
@@ -60,8 +63,10 @@ describe('Test 25 — Vistas por rol con iconos Lucide y transiciones', () => {
 
     expect(labels).toEqual([
       'Inicio',
-      'Tipos',
+      'Gestión de bodegas',
       'Bodegas',
+      'Mis bodegueros',
+      'Productos',
       'Facturas',
       'Estadísticas',
     ])
@@ -77,34 +82,34 @@ describe('Test 25 — Vistas por rol con iconos Lucide y transiciones', () => {
     const wrapper = mount(MainLayout, { global: globalOptions })
     const labels = wrapper.findAll('.menu__item').map((item) => item.text())
 
-    expect(labels).toEqual(['Inicio', 'Tipos', 'Facturas', 'Estadísticas'])
+    expect(labels).toEqual(['Inicio', 'Productos', 'Facturas', 'Estadísticas'])
     expect(wrapper.findAll('.menu__item svg')).toHaveLength(4)
     expect(wrapper.text()).not.toContain('Bodegas')
     expect(wrapper.text()).not.toContain('Permisos')
     expect(wrapper.text()).not.toContain('Roles')
   })
 
-  it('cliente ve Inicio, Facturas y Estadísticas', () => {
+  it('cliente ve solo Inicio en el menú (sin registro/flujo de cliente en facturas)', () => {
     login('cliente')
 
     const wrapper = mount(MainLayout, { global: globalOptions })
     const labels = wrapper.findAll('.menu__item').map((item) => item.text())
 
-    expect(labels).toEqual(['Inicio', 'Facturas', 'Estadísticas'])
-    expect(wrapper.findAll('.menu__item svg')).toHaveLength(3)
+    expect(labels).toEqual(['Inicio'])
+    expect(wrapper.findAll('.menu__item svg')).toHaveLength(1)
   })
 
-  it('el dashboard muestra solo los módulos del rol y un mensaje acorde', () => {
-    login('cliente')
+  it('el dashboard muestra solo los módulos del rol bodeguero y un mensaje acorde', () => {
+    login('bodeguero')
 
     const wrapper = mount(InicioView, { global: globalOptions })
     const cards = wrapper.findAll('.card')
 
-    expect(cards).toHaveLength(2)
-    expect(cards[0].text()).toContain('Facturas')
-    expect(cards[1].text()).toContain('Estadísticas')
+    expect(cards).toHaveLength(3)
+    expect(cards[0].text()).toContain('Productos')
+    expect(cards[1].text()).toContain('Facturas')
+    expect(cards[2].text()).toContain('Estadísticas')
     expect(cards[0].find('svg').exists()).toBe(true)
-    expect(wrapper.text()).toContain('Consulta tus facturas')
     expect(wrapper.text()).not.toContain('Estado del día 1')
   })
 
@@ -114,7 +119,7 @@ describe('Test 25 — Vistas por rol con iconos Lucide y transiciones', () => {
       empresa:
         'Administra tus bodegas, tu equipo y las facturas de tu empresa, y revisa sus estadísticas.',
       bodeguero:
-        'Gestionas Tipos, tus bodegas, el ciclo de las facturas y consultas tus estadísticas.',
+        'Gestionas Productos, el ciclo de las facturas y consultas tus estadísticas.',
       cliente:
         'Consulta tus facturas, acéptalas o recházalas, descarga el PDF y revisa tus estadísticas.',
     }

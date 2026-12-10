@@ -19,6 +19,10 @@ const money = (value) =>
 const emisor = computed(() => props.factura.emisor ?? {})
 const adquiriente = computed(() => props.factura.adquiriente ?? {})
 const bodega = computed(() => props.factura.bodega ?? {})
+const bodegaDestino = computed(() => props.factura.bodega_destino ?? null)
+const esTraslado = computed(
+  () => props.factura.tipo_factura === 'traslado' || Boolean(props.factura.bodega_destino_id || bodegaDestino.value?.nombre),
+)
 const totales = computed(() => props.factura.totales ?? {})
 const trazabilidad = computed(() => props.factura.trazabilidad ?? {})
 const electronica = computed(() => props.factura.validacion_electronica ?? {})
@@ -37,8 +41,8 @@ const software = computed(() => props.factura.software ?? {})
       </div>
       <StatusBadge
         data-test="detail-estado"
-        :estado="esCliente && factura.estado === 'firmada' ? 'recibida' : factura.estado"
-        :label="etiquetaEstado(factura.estado, esCliente)"
+        :estado="etiquetaEstado(factura.estado).toLowerCase()"
+        :label="etiquetaEstado(factura.estado)"
       />
     </header>
 
@@ -50,23 +54,35 @@ const software = computed(() => props.factura.software ?? {})
         <p>{{ emisor.telefono }} · {{ emisor.correo }}</p>
       </section>
 
-      <section>
-        <h3>Adquiriente</h3>
-        <p data-test="detail-cliente">{{ adquiriente.nombre }}</p>
-        <p>{{ adquiriente.tipo_documento }} {{ adquiriente.numero_documento }}</p>
-        <p>{{ adquiriente.direccion }}</p>
-        <p>{{ adquiriente.telefono }} · {{ adquiriente.correo }}</p>
+      <section v-if="!esTraslado">
+        <h3>Cliente</h3>
+        <p data-test="detail-cliente">{{ adquiriente.nombre || factura.cliente_nombre || '—' }}</p>
+        <p v-if="adquiriente.numero_documento || factura.cliente_documento">
+          {{ adquiriente.tipo_documento || 'Doc.' }} {{ adquiriente.numero_documento || factura.cliente_documento }}
+        </p>
+        <p v-if="adquiriente.direccion">{{ adquiriente.direccion }}</p>
+        <p v-if="adquiriente.telefono || factura.cliente_telefono || adquiriente.correo || factura.cliente_correo">
+          {{ adquiriente.telefono || factura.cliente_telefono || '' }}
+          {{ (adquiriente.correo || factura.cliente_correo) ? ` · ${adquiriente.correo || factura.cliente_correo}` : '' }}
+        </p>
       </section>
 
       <section>
-        <h3>Bodega</h3>
-        <p>{{ bodega.nombre }}</p>
+        <h3>{{ esTraslado ? 'Bodega origen' : 'Bodega' }}</h3>
+        <p>{{ bodega.nombre || factura.bodega_nombre || '—' }}</p>
         <p v-if="bodega.direccion">{{ bodega.direccion }}</p>
         <p v-if="bodega.correo">{{ bodega.correo }}</p>
-        <p>Responsable: {{ bodega.recibe_nombre }}</p>
+        <p v-if="bodega.recibe_nombre">Responsable: {{ bodega.recibe_nombre }}</p>
       </section>
 
-      <section>
+      <section v-if="esTraslado">
+        <h3>Bodega destino</h3>
+        <p data-test="detail-bodega-destino">{{ bodegaDestino?.nombre || factura.bodega_destino_nombre || '—' }}</p>
+        <p v-if="bodegaDestino?.direccion">{{ bodegaDestino.direccion }}</p>
+        <p v-if="bodegaDestino?.recibe_nombre">Responsable: {{ bodegaDestino.recibe_nombre }}</p>
+      </section>
+
+      <section v-if="!esTraslado">
         <h3>Pago</h3>
         <p>{{ factura.forma_pago }} · {{ factura.medio_pago }}</p>
         <p v-if="factura.fecha_vencimiento">Vence: {{ factura.fecha_vencimiento }}</p>
@@ -140,10 +156,6 @@ const software = computed(() => props.factura.software ?? {})
       <p v-if="trazabilidad.motivo_rechazo" data-test="motivo-rechazo">
         Motivo de rechazo: {{ trazabilidad.motivo_rechazo }}
       </p>
-      <div v-if="trazabilidad.firma" class="firma">
-        <p>Firma del cliente:</p>
-        <img data-test="detail-firma" :src="trazabilidad.firma" alt="Firma del cliente" />
-      </div>
     </section>
   </article>
 </template>
@@ -183,8 +195,15 @@ p {
 
 .detail__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+}
+
+.detail__grid > section {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 12px 14px;
 }
 
 .detail__section {

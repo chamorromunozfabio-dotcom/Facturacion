@@ -5,4 +5,10 @@ export default [
     component: () => import('../views/EmpresasView.vue'),
     meta: { permission: 'empresas:view' },
   },
+  {
+    path: 'mi-empresa',
+    name: 'mi-empresa',
+    redirect: { name: 'bodegas' },
+    meta: { roles: ['empresa'] },
+  },
 ]

@@ -1,6 +1,6 @@
 <script setup>
-import { computed } from 'vue'
-import { X } from '@lucide/vue'
+import { computed, reactive } from 'vue'
+import { ChevronDown, X } from '@lucide/vue'
 import { useModalA11y } from '../../../shared/composables/useModalA11y'
 
 /** Menú lateral: en escritorio queda fijo y en celular se abre como drawer. */
@@ -11,6 +11,23 @@ const props = defineProps({
   empresa: { type: String, default: '' },
 })
 const emit = defineEmits(['cerrar'])
+
+const gruposAbiertos = reactive({})
+
+function rutaActualContiene(item) {
+  if (typeof window === 'undefined' || !Array.isArray(item.children)) return false
+  const path = window.location.pathname
+  return item.children.some((sub) => sub.to && path.startsWith(sub.to))
+}
+
+function grupoAbierto(item) {
+  if (item.label in gruposAbiertos) return gruposAbiertos[item.label]
+  return rutaActualContiene(item)
+}
+
+function toggleGrupo(label) {
+  gruposAbiertos[label] = !gruposAbiertos[label]
+}
 
 const { panelRef } = useModalA11y(
   computed(() => props.abierto),
@@ -54,16 +71,48 @@ const { panelRef } = useModalA11y(
     </div>
 
     <nav id="menu-principal" class="menu" aria-label="Opciones del menú">
-      <RouterLink
-        v-for="item in menu"
-        :key="item.to"
-        :to="item.to"
-        class="menu__item"
-        @click="emit('cerrar')"
-      >
-        <component :is="item.icon" :size="18" aria-hidden="true" />
-        <span>{{ item.label }}</span>
-      </RouterLink>
+      <template v-for="item in menu" :key="item.to || item.label">
+        <div v-if="item.children?.length" class="menu__group">
+          <button
+            type="button"
+            class="menu__item menu__group-btn"
+            :aria-expanded="String(grupoAbierto(item))"
+            @click="toggleGrupo(item.label)"
+          >
+            <component :is="item.icon" :size="18" aria-hidden="true" />
+            <span>{{ item.label }}</span>
+            <ChevronDown
+              :size="16"
+              class="menu__chevron"
+              :class="{ 'menu__chevron--abierto': grupoAbierto(item) }"
+              aria-hidden="true"
+            />
+          </button>
+
+          <div v-show="grupoAbierto(item)" class="menu__submenu">
+            <RouterLink
+              v-for="sub in item.children"
+              :key="sub.to"
+              :to="sub.to"
+              class="menu__item menu__subitem"
+              @click="emit('cerrar')"
+            >
+              <component :is="sub.icon" :size="16" aria-hidden="true" />
+              <span>{{ sub.label }}</span>
+            </RouterLink>
+          </div>
+        </div>
+
+        <RouterLink
+          v-else
+          :to="item.to"
+          class="menu__item"
+          @click="emit('cerrar')"
+        >
+          <component :is="item.icon" :size="18" aria-hidden="true" />
+          <span>{{ item.label }}</span>
+        </RouterLink>
+      </template>
     </nav>
   </aside>
 </template>
@@ -139,6 +188,39 @@ const { panelRef } = useModalA11y(
 
 .menu__item svg {
   flex-shrink: 0;
+}
+
+.menu__group-btn {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.menu__chevron {
+  margin-left: auto;
+  transition: transform 0.18s ease;
+}
+
+.menu__chevron--abierto {
+  transform: rotate(180deg);
+}
+
+.menu__submenu {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-left: 18px;
+  padding-left: 10px;
+  border-left: 1px solid #374151;
+  margin-top: 4px;
+}
+
+.menu__subitem {
+  font-size: 0.88rem;
+  padding: 8px 12px;
 }
 
 .sidebar__close {

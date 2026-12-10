@@ -112,8 +112,8 @@ describe('UserAvatarMenu y PerfilView (incluye datos de empresa en Mi perfil)', 
     })
   })
 
-  it('PerfilView muestra y permite editar los datos de empresa para rol "empresa" sin ruta /mi-empresa', async () => {
-    expect(router.getRoutes().some((r) => r.path === '/mi-empresa' || r.name === 'mi-empresa')).toBe(false)
+  it('PerfilView muestra y permite editar los datos de empresa para rol "empresa"', async () => {
+    expect(router.getRoutes().some((r) => r.path === '/mi-empresa' || r.name === 'mi-empresa')).toBe(true)
 
     const empresaData = {
       id: 1,

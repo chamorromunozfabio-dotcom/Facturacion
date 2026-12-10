@@ -26,7 +26,7 @@ describe('Test 43 — El acceso a rutas sigue al permiso, no al rol fijo', () =>
 
   it('el menú y la ruta coinciden para un cliente con permiso de otro módulo', async () => {
     const permisos = [{ id: 23, nombre: 'tipos_view' }]
-    expect(visibleMenuFor('cliente', permisos).map((item) => item.label)).toContain('Tipos')
+    expect(visibleMenuFor('cliente', permisos).map((item) => item.label)).toContain('Productos')
 
     useAuthStore().saveSession('token-123', { nombre: 'Cliente', rol: 'cliente', permisos })
     await router.push('/tipos')

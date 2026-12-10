@@ -1,61 +1,34 @@
 /** Helpers puros del módulo de facturas. No usan Vue ni llaman a la API. */
 
-export const ESTADOS = ['emitida', 'pendiente', 'firmada', 'rechazada', 'recibida']
+export const ESTADOS = ['pendiente', 'completada', 'rechazada']
 
 export function esPendienteFactura(estado) {
-  return estado === 'pendiente' || estado === 'entregada'
+  const norm = String(estado ?? '').trim().toLowerCase()
+  return norm === 'pendiente' || norm === 'entregada' || norm === 'emitida'
 }
 
 export const COLUMNAS = [
   { key: 'numero', label: 'Número' },
-  { key: 'cliente_nombre', label: 'Cliente' },
+  { key: 'tipo_factura', label: 'Tipo' },
+  { key: 'cliente_nombre', label: 'Cliente / Destino' },
   { key: 'estado', label: 'Estado' },
   { key: 'fecha_emision', label: 'Emisión' },
   { key: 'total', label: 'Total' },
 ]
 
-export function etiquetaEstado(estado, esCliente = false) {
-  const norm = String(estado ?? '').trim().toLowerCase() === 'entregada'
-    ? 'pendiente'
-    : String(estado ?? '').trim().toLowerCase()
-  if (norm === 'emitida') return 'Emitida'
-  if (norm === 'pendiente') return 'Pendiente'
-  if (norm === 'firmada') return esCliente ? 'Completada' : 'Firmada'
+export function etiquetaEstado(estado) {
+  const norm = String(estado ?? '').trim().toLowerCase()
+  if (norm === 'emitida' || norm === 'entregada' || norm === 'pendiente') return 'Pendiente'
+  if (norm === 'firmada' || norm === 'recibida' || norm === 'completada') return 'Completada'
   if (norm === 'rechazada') return 'Rechazada'
-  if (norm === 'recibida') return 'Completada'
   return estado ?? ''
 }
 
-export function estadosPara(esCliente, acciones = null) {
-  if (esCliente) {
-    return [
-      { value: 'pendiente', label: 'Pendiente' },
-      { value: 'rechazada', label: 'Rechazada' },
-      { value: 'completada', label: 'Completada' },
-    ]
-  }
-  const todos = ESTADOS.map((estado) => ({
+export function estadosPara() {
+  return ESTADOS.map((estado) => ({
     value: estado,
-    label: etiquetaEstado(estado, false),
+    label: etiquetaEstado(estado),
   }))
-  if (!acciones || acciones.esAdmin || acciones.esEmpresa) return todos
-
-  const puedeEmitida = Boolean(
-    acciones.canCreate || acciones.canEdit || acciones.canDelete || acciones.canEntregar,
-  )
-  const puedeFirmada = Boolean(acciones.canRecibir)
-  const puedePendiente = Boolean(
-    acciones.canEntregar || acciones.canAceptar || acciones.canRechazar || acciones.canRecibir,
-  )
-  const tieneAlgunPermisoCambio = puedeEmitida || puedeFirmada || puedePendiente
-  if (!tieneAlgunPermisoCambio) return todos
-
-  return todos.filter(({ value }) => {
-    if (value === 'emitida') return puedeEmitida
-    if (value === 'pendiente') return puedePendiente
-    if (value === 'firmada') return puedeFirmada
-    return true
-  })
 }
 
 /** El backend filtra por token; esto solo evita mostrar filas ajenas si vienen en la respuesta. */
@@ -71,9 +44,15 @@ export function normalizarFormaPago(valor) {
 
 /** Traduce la respuesta del backend al modelo que espera FacturaForm. */
 export function aFormModel(factura) {
+  const esTraslado = factura.tipo_factura === 'traslado' || Boolean(factura.bodega_destino_id)
   return {
-    cliente_id: factura.cliente_id,
-    bodega_id: factura.bodega?.id ?? '',
+    tipo_factura: esTraslado ? 'traslado' : 'venta',
+    cliente_nombre: factura.cliente_nombre ?? factura.adquiriente?.nombre ?? '',
+    cliente_documento: factura.cliente_documento ?? factura.adquiriente?.numero_documento ?? '',
+    cliente_telefono: factura.cliente_telefono ?? factura.adquiriente?.telefono ?? '',
+    cliente_correo: factura.cliente_correo ?? factura.adquiriente?.correo ?? '',
+    bodega_id: factura.bodega?.id ?? factura.bodega_id ?? '',
+    bodega_destino_id: factura.bodega_destino?.id ?? factura.bodega_destino_id ?? '',
     forma_pago: normalizarFormaPago(factura.forma_pago),
     medio_pago: factura.medio_pago ?? '',
     fecha_vencimiento: factura.fecha_vencimiento?.slice(0, 10) ?? '',

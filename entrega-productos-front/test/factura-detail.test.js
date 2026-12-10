@@ -36,7 +36,7 @@ describe('Test 22 — FacturaDetalleContenido (detalle completo)', () => {
     const wrapper = mount(FacturaDetalleContenido, { props: { factura: base } })
 
     expect(wrapper.find('[data-test="detail-numero"]').text()).toBe('FE-0001')
-    expect(wrapper.find('[data-test="detail-estado"]').text()).toBe('Firmada')
+    expect(wrapper.find('[data-test="detail-estado"]').text()).toBe('Completada')
     expect(wrapper.find('[data-test="detail-cliente"]').text()).toBe('Juan Pérez')
     expect(wrapper.text()).toContain('Bodega Central')
     expect(wrapper.findAll('[data-test="detail-linea"]')).toHaveLength(1)
@@ -51,12 +51,10 @@ describe('Test 22 — FacturaDetalleContenido (detalle completo)', () => {
     expect(wrapper.text()).toContain('IVA:')
   })
 
-  it('muestra la firma guardada en trazabilidad', () => {
+  it('no muestra firma digital en trazabilidad', () => {
     const wrapper = mount(FacturaDetalleContenido, { props: { factura: base } })
 
-    expect(wrapper.find('[data-test="detail-firma"]').attributes('src')).toBe(
-      'data:image/png;base64,YWJj',
-    )
+    expect(wrapper.find('[data-test="detail-firma"]').exists()).toBe(false)
   })
 
   it('muestra el motivo cuando la factura fue rechazada', () => {

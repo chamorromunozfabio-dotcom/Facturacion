@@ -94,14 +94,15 @@ describe('Test 68 — Rol empresa: permisos, navegación y usuarios', () => {
     expect(plantilla).not.toContain('roles:view')
   })
 
-  it('el menú de empresa no muestra Usuarios, Empresas, Permisos ni Roles', () => {
+  it('el menú de empresa muestra Gestión de bodegas, Facturas y Estadísticas (sin Usuarios, Empresas, Permisos ni Roles)', () => {
     const labels = visibleMenuFor('empresa', []).map((item) => item.label)
 
-    expect(labels).toEqual(['Inicio', 'Tipos', 'Bodegas', 'Facturas', 'Estadísticas'])
-    expect(visibleMenuFor('admin', []).map((item) => item.label)).toContain('Empresas')
+    expect(labels).toEqual(['Inicio', 'Gestión de bodegas', 'Facturas', 'Estadísticas'])
+    expect(visibleMenuFor('admin', []).map((item) => item.label)).toContain('Gestión de empresas')
+    expect(visibleMenuFor('admin', []).map((item) => item.label)).toContain('Gestión de usuarios')
     expect(
       visibleMenuFor('admin', []).map((item) => item.label),
-    ).not.toContain('Mi empresa')
+    ).not.toContain('Mi Empresa')
     expect(
       visibleMenuFor('empresa', [{ nombre: 'empresas_view' }, { nombre: 'usuarios_view' }]).map(
         (item) => item.label,

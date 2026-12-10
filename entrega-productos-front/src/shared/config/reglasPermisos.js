@@ -18,7 +18,8 @@ const RULES = {
     permisos: ['view', 'create', 'edit', 'delete'],
     // Módulo exclusivo del admin. No entra al catálogo de permisos asignables.
     empresas: ['view'],
-    facturas: ['view', 'create', 'edit', 'delete', 'entregar', 'recibir', 'pdf'],
+    // El admin solo consulta facturas y descarga PDF; no crea ni opera entregas.
+    facturas: ['view', 'pdf'],
     estadisticas: ['view'],
   },
   empresa: {
@@ -37,12 +38,12 @@ const RULES = {
     tipos: ['view', 'create', 'edit', 'delete'],
     // El bodeguero no accede al módulo Bodegas ni Usuarios; la empresa gestiona las bodegas.
     bodegas: [],
-    facturas: ['view', 'create', 'edit', 'delete', 'entregar', 'recibir', 'pdf'],
+    facturas: ['view', 'create', 'edit', 'delete', 'entregar', 'recibir', 'aceptar', 'rechazar', 'pdf'],
     estadisticas: ['view'],
   },
   cliente: {
-    facturas: ['view', 'aceptar', 'rechazar', 'pdf'],
-    estadisticas: ['view'],
+    facturas: [],
+    estadisticas: [],
   },
 }
 
@@ -59,7 +60,7 @@ export const MODULOS_PERMISO = [
   { clave: 'facturas', etiqueta: 'Facturación' },
   { clave: 'bodegas', etiqueta: 'Bodegas' },
   { clave: 'usuarios', etiqueta: 'Usuarios' },
-  { clave: 'tipos', etiqueta: 'Tipos (productos)' },
+  { clave: 'tipos', etiqueta: 'Productos' },
   { clave: 'roles', etiqueta: 'Roles' },
   { clave: 'permisos', etiqueta: 'Permisos' },
   { clave: 'estadisticas', etiqueta: 'Estadísticas' },
@@ -195,8 +196,8 @@ export function tienePermiso(permisos, role, modulo, accion) {
   }
 
   if (role === 'admin') {
-    // El backend da 403 al admin que intente aceptar/rechazar facturas ajenas.
-    if (modulo === 'facturas' && (accion === 'aceptar' || accion === 'rechazar')) return false
+    // El admin solo consulta y descarga PDF en facturas; nunca crea ni opera entregas.
+    if (modulo === 'facturas' && !['view', 'pdf'].includes(accion)) return false
     return true
   }
 

@@ -90,10 +90,10 @@ describe('Test 35 — Contrato v2: bodegas propias y sin Usuarios', () => {
     }
     expect(hasPermission('bodeguero', 'usuarios', 'view')).toBe(false)
     expect(hasPermission('admin', 'usuarios', 'delete')).toBe(true)
-    expect(hasPermission('cliente', 'facturas', 'aceptar')).toBe(true)
+    expect(hasPermission('cliente', 'facturas', 'aceptar')).toBe(false)
 
     const menu = visibleMenuFor('bodeguero').map((item) => item.label)
-    expect(menu).toContain('Tipos')
+    expect(menu).toContain('Productos')
     expect(menu).toContain('Facturas')
     expect(menu).not.toContain('Bodegas')
     expect(menu).not.toContain('Usuarios')
@@ -156,19 +156,15 @@ describe('Test 35 — Contrato v2: bodegas propias y sin Usuarios', () => {
     )
   })
 
-  it('el selector de clientes de facturas usa /clientes/buscar', async () => {
+  it('el formulario de venta usa cliente ocasional directo sin buscar usuarios cliente', async () => {
     useAuthStore().saveSession('token-123', { nombre: 'Luis', rol: 'bodeguero' })
 
     const wrapper = mount(FacturasView)
     await flushPromises()
-    await wrapper.find('[data-test="create"]').trigger('click')
+    await wrapper.find('[data-test="create-venta"]').trigger('click')
     await flushPromises()
 
-    await wrapper.find('[data-test="field-cliente_id"]').setValue('Prueba')
-    await new Promise((resolve) => setTimeout(resolve, 350))
-    await flushPromises()
-
-    expect(facturas.buscarClientes).toHaveBeenCalledWith('Prueba')
+    expect(wrapper.find('[data-test="field-cliente_nombre"]').exists()).toBe(true)
     expect(usuarios.list).not.toHaveBeenCalledWith(expect.objectContaining({ rol: 'cliente' }))
   })
 })

@@ -103,9 +103,10 @@ describe('Test 59 — Estadísticas personalizadas por rol', () => {
 
     expect(CATALOGO_PERMISOS.some((permiso) => permiso.nombre === 'estadisticas_view')).toBe(true)
     expect(claveDelNombreBackend('estadisticas_view')).toBe('estadisticas:view')
-    expect(tienePermiso([], 'cliente', 'estadisticas', 'view')).toBe(true)
+    expect(tienePermiso([], 'bodeguero', 'estadisticas', 'view')).toBe(true)
+    expect(tienePermiso([], 'cliente', 'estadisticas', 'view')).toBe(false)
     expect(menuItems.some((item) => item.module === 'estadisticas')).toBe(true)
-    expect(visibleMenuFor('cliente', []).some((item) => item.module === 'estadisticas')).toBe(true)
+    expect(visibleMenuFor('bodeguero', []).some((item) => item.module === 'estadisticas')).toBe(true)
   })
 
   it('el composable carga la ruta y maneja errores sin romper la vista', async () => {
@@ -312,7 +313,7 @@ describe('Test 59 — Estadísticas personalizadas por rol', () => {
       await flushPromises()
 
       expect(wrapper.find('[data-test="serie-actividad"]').exists()).toBe(true)
-      expect(wrapper.find('.chartjs-stub--bar').exists()).toBe(true)
+      expect(wrapper.find('[data-test="serie-actividad"] .chartjs-stub--doughnut').exists()).toBe(true)
       if (caso.rol === 'empresa') {
         expect(wrapper.find('[data-test="torta-productos"] .chartjs-stub--bar').exists()).toBe(true)
         expect(wrapper.find('[data-test="filtro-bodeguero-wrap"]').exists()).toBe(false)
@@ -332,7 +333,7 @@ describe('Test 59 — Estadísticas personalizadas por rol', () => {
     }
   })
 
-  it('GraficoActividadMensual renderiza la gráfica de barras con Chart.js', () => {
+  it('GraficoActividadMensual renderiza la gráfica de dona mensual con Chart.js', () => {
     const wrapper = mount(GraficoActividadMensual, {
       props: {
         titulo: 'Ritmo de entregas',
@@ -345,9 +346,10 @@ describe('Test 59 — Estadísticas personalizadas por rol', () => {
 
     expect(wrapper.find('[data-test="serie-actividad"]').exists()).toBe(true)
     expect(wrapper.text()).toContain('Ritmo de entregas')
-    const canvas = wrapper.find('.chartjs-stub--bar')
+    expect(wrapper.text()).toContain('Nov 2026')
+    const canvas = wrapper.find('.chartjs-stub--doughnut')
     expect(canvas.exists()).toBe(true)
-    expect(canvas.attributes('data-labels')).toBe('["01/11","02/11"]')
+    expect(canvas.attributes('data-labels')).toBe('["Completadas","Rechazadas"]')
   })
 
   it('GraficoActividadMensual no se dibuja sin datos y TarjetasIndicadores formatea valores', () => {
@@ -390,7 +392,7 @@ describe('Test 59 — Estadísticas personalizadas por rol', () => {
     expect(spy).toHaveBeenLastCalledWith(expect.objectContaining({ bodega_id: 1 }))
     expect(wrapperEmpresa.findAll('.sucursal-card')).toHaveLength(1)
     expect(wrapperEmpresa.find('[data-test="torta-productos"] .chartjs-stub--bar').exists()).toBe(true)
-    expect(wrapperEmpresa.find('[data-test="serie-actividad"] .chartjs-stub--bar').exists()).toBe(true)
+    expect(wrapperEmpresa.find('[data-test="serie-actividad"] .chartjs-stub--doughnut').exists()).toBe(true)
     const totalAntes = wrapperEmpresa.find('.emp-card:last-child .num').text()
     await wrapperEmpresa.find('[data-test="filtro-bodega"]').setValue('2')
     await flushPromises()

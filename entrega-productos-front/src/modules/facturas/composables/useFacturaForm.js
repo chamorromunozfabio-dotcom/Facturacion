@@ -136,15 +136,24 @@ export function useFacturaForm(props, emit) {
   function handleSubmit() {
     if (!validar()) return
 
+    const esTraslado = form.tipo_factura === 'traslado'
     const payload = {
-      cliente_id: Number(form.cliente_id),
+      tipo_factura: esTraslado ? 'traslado' : 'venta',
       bodega_id: Number(form.bodega_id),
-      forma_pago: form.forma_pago,
-      medio_pago: form.medio_pago,
-      fecha_vencimiento: esCredito.value ? form.fecha_vencimiento : null,
+      ...(esTraslado
+        ? { bodega_destino_id: Number(form.bodega_destino_id) }
+        : {
+            cliente_nombre: String(form.cliente_nombre ?? '').trim(),
+            cliente_documento: String(form.cliente_documento ?? '').trim() || null,
+            cliente_telefono: String(form.cliente_telefono ?? '').trim() || null,
+            cliente_correo: String(form.cliente_correo ?? '').trim() || null,
+          }),
+      forma_pago: esTraslado ? null : form.forma_pago,
+      medio_pago: esTraslado ? null : form.medio_pago,
+      fecha_vencimiento: !esTraslado && esCredito.value ? form.fecha_vencimiento : null,
       observaciones: String(form.observaciones ?? '').trim() || null,
       detalle: form.detalle.map((linea) => ({
-        tipo_id: Number(linea.tipo_id),
+        tipo_id: linea.tipo_id ? Number(linea.tipo_id) : null,
         descripcion: String(linea.descripcion).trim(),
         unidad_medida: String(linea.unidad_medida).trim(),
         cantidad: Number(linea.cantidad),

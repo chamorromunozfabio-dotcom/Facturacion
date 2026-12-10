@@ -50,8 +50,8 @@ describe('Test 71 — Facturas: inmutabilidad por estado y rechazo con motivo', 
     api.rechazar.mockResolvedValue({ id: 2, estado: 'rechazada' })
   })
 
-  it('solo permite editar y eliminar cuando la factura está en estado emitida', async () => {
-    useAuthStore().saveSession('token-123', { nombre: 'Ana', rol: 'admin' })
+  it('solo permite editar y eliminar cuando la factura está pendiente', async () => {
+    useAuthStore().saveSession('token-123', { nombre: 'Empresa Demo', rol: 'empresa' })
     const wrapper = mount(FacturasView)
     await flushPromises()
 
@@ -62,7 +62,7 @@ describe('Test 71 — Facturas: inmutabilidad por estado y rechazo con motivo', 
     expect(rows[0].find('[data-test="edit"]').exists()).toBe(false)
     expect(rows[0].find('[data-test="delete"]').exists()).toBe(false)
 
-    // emitida: editar y eliminar dentro del detalle.
+    // pendiente / emitida / entregada: editar y eliminar dentro del detalle.
     await rows[0].find('[data-test="ver"]').trigger('click')
     await flushPromises()
     expect(wrapper.find('[data-test="detail-editar"]').exists()).toBe(true)
@@ -70,8 +70,8 @@ describe('Test 71 — Facturas: inmutabilidad por estado y rechazo con motivo', 
     await wrapper.find('[data-test="detail-close"]').trigger('click')
     await flushPromises()
 
-    // entregada, firmada, rechazada y recibida: sin editar ni eliminar.
-    for (const index of [1, 2, 3, 4]) {
+    // firmada/completada, rechazada y recibida/completada: sin editar ni eliminar.
+    for (const index of [2, 3, 4]) {
       await rows[index].find('[data-test="ver"]').trigger('click')
       await flushPromises()
       expect(wrapper.find('[data-test="detail-editar"]').exists()).toBe(false)
@@ -82,7 +82,7 @@ describe('Test 71 — Facturas: inmutabilidad por estado y rechazo con motivo', 
   })
 
   it('el rechazo exige motivo de al menos 10 caracteres y lo envía recortado', async () => {
-    useAuthStore().saveSession('token-123', { nombre: 'Juan', rol: 'cliente' })
+    useAuthStore().saveSession('token-123', { nombre: 'Luis', rol: 'bodeguero' })
     const wrapper = mount(FacturasView)
     await flushPromises()
 

@@ -78,9 +78,10 @@ describe('Test 27 — Badge de estado con color', () => {
   })
 
   it('el listado de facturas usa el badge en cada fila', async () => {
+    const estadosFacturas = ['pendiente', 'completada', 'rechazada']
     api.list.mockResolvedValue({
-      data: ESTADOS.map((estado, index) => ({ id: index + 1, estado, numero: `FE-${index + 1}` })),
-      total: ESTADOS.length,
+      data: estadosFacturas.map((estado, index) => ({ id: index + 1, estado, numero: `FE-${index + 1}` })),
+      total: estadosFacturas.length,
       page: 1,
       limit: 10,
     })
@@ -90,13 +91,11 @@ describe('Test 27 — Badge de estado con color', () => {
     await flushPromises()
 
     const etiquetas = {
-      emitida: 'Emitida',
       pendiente: 'Pendiente',
-      firmada: 'Firmada',
+      completada: 'Completada',
       rechazada: 'Rechazada',
-      recibida: 'Completada',
     }
-    for (const estado of ESTADOS) {
+    for (const estado of estadosFacturas) {
       const badge = wrapper.find(`tbody .status-badge--${estado}`)
       expect(badge.exists()).toBe(true)
       expect(badge.text()).toBe(etiquetas[estado])

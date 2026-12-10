@@ -98,7 +98,7 @@ describe('Test 31 — Mensajes claros para el usuario', () => {
     const wrapper = mount(TiposView)
     await flushPromises()
 
-    expect(wrapper.find('h1').text()).toBe('Tipos de producto')
+    expect(wrapper.find('h1').text()).toBe('Productos')
     expect(wrapper.find('.badge').exists()).toBe(false)
     expect(wrapper.find('[data-test="create"]').text()).toBe('Nuevo producto')
 

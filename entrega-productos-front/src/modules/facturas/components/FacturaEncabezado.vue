@@ -1,11 +1,11 @@
 <script setup>
-import BuscadorCliente from './BuscadorCliente.vue'
+import { computed } from 'vue'
 import { fechaHoyFactura, formaPagoOptions, medioPagoOptions } from '../utils/facturaCampos'
 
 const fechaHoy = fechaHoyFactura()
 
-/** Datos generales de la factura: cliente, bodega, pagos, fecha y notas. */
-defineProps({
+/** Datos generales de la factura: cliente ocasional o traslado, bodega, pagos y notas. */
+const props = defineProps({
   form: { type: Object, required: true },
   errores: { type: Object, default: () => ({}) },
   clientes: { type: Array, default: () => [] },
@@ -17,21 +17,69 @@ defineProps({
 })
 
 defineEmits(['marcar', 'buscar-cliente', 'update:empresaId'])
+
+const esTraslado = computed(() => props.form.tipo_factura === 'traslado')
+const bodegasDestino = computed(() => {
+  const origen = props.bodegas.find((b) => String(b.id) === String(props.form.bodega_id))
+  return props.bodegas.filter((b) => {
+    if (String(b.id) === String(props.form.bodega_id)) return false
+    if (origen?.empresa_id != null && b.empresa_id != null) {
+      return String(b.empresa_id) === String(origen.empresa_id)
+    }
+    return true
+  })
+})
 </script>
 
 <template>
   <div class="grid">
-    <label>
-      Cliente *
-      <BuscadorCliente
-        v-model="form.cliente_id"
-        :clientes="clientes"
-        :query="clienteQuery"
-        @update:model-value="$emit('marcar', 'cliente_id')"
-        @buscar="$emit('buscar-cliente', $event)"
-      />
-      <small v-if="errores.cliente_id" data-test="error-cliente_id" class="campo-error">{{ errores.cliente_id }}</small>
-    </label>
+    <template v-if="!esTraslado">
+      <label>
+        Nombre del cliente *
+        <input
+          v-model="form.cliente_nombre"
+          data-test="field-cliente_nombre"
+          type="text"
+          maxlength="120"
+          placeholder="Nombre o razón social"
+          @input="$emit('marcar', 'cliente_nombre')"
+        />
+        <small v-if="errores.cliente_nombre" data-test="error-cliente_nombre" class="campo-error">{{ errores.cliente_nombre }}</small>
+      </label>
+
+      <label>
+        Documento / NIT (opcional)
+        <input
+          v-model="form.cliente_documento"
+          data-test="field-cliente_documento"
+          type="text"
+          maxlength="40"
+          placeholder="Cédula o NIT"
+        />
+      </label>
+
+      <label>
+        Teléfono cliente (opcional)
+        <input
+          v-model="form.cliente_telefono"
+          data-test="field-cliente_telefono"
+          type="text"
+          maxlength="30"
+          placeholder="Ej. 3001234567"
+        />
+      </label>
+
+      <label>
+        Correo cliente (opcional)
+        <input
+          v-model="form.cliente_correo"
+          data-test="field-cliente_correo"
+          type="email"
+          maxlength="120"
+          placeholder="cliente@correo.com"
+        />
+      </label>
+    </template>
 
     <label v-if="empresas.length">
       Empresa *
@@ -48,7 +96,7 @@ defineEmits(['marcar', 'buscar-cliente', 'update:empresaId'])
     </label>
 
     <label>
-      Bodega *
+      {{ esTraslado ? 'Bodega origen *' : 'Bodega *' }}
       <select v-model="form.bodega_id" data-test="field-bodega_id" @change="$emit('marcar', 'bodega_id')">
         <option value="">Selecciona la bodega…</option>
         <option v-for="bodega in bodegas" :key="bodega.id" :value="bodega.id">
@@ -58,40 +106,59 @@ defineEmits(['marcar', 'buscar-cliente', 'update:empresaId'])
       <small v-if="errores.bodega_id" data-test="error-bodega_id" class="campo-error">{{ errores.bodega_id }}</small>
     </label>
 
-    <label>
-      Forma de pago *
-      <select v-model="form.forma_pago" data-test="field-forma_pago" @change="$emit('marcar', 'forma_pago')">
-        <option value="">Selecciona la forma de pago…</option>
-        <option v-for="opcion in formaPagoOptions" :key="opcion.value" :value="opcion.value">
-          {{ opcion.label }}
+    <label v-if="esTraslado">
+      Bodega destino *
+      <select
+        v-model="form.bodega_destino_id"
+        data-test="field-bodega_destino_id"
+        @change="$emit('marcar', 'bodega_destino_id')"
+      >
+        <option value="">Selecciona la bodega destino…</option>
+        <option v-for="bodega in bodegasDestino" :key="bodega.id" :value="bodega.id">
+          {{ bodega.nombre }}
         </option>
       </select>
-      <small v-if="errores.forma_pago" data-test="error-forma_pago" class="campo-error">{{ errores.forma_pago }}</small>
+      <small v-if="errores.bodega_destino_id" data-test="error-bodega_destino_id" class="campo-error">
+        {{ errores.bodega_destino_id }}
+      </small>
     </label>
 
-    <label>
-      Medio de pago *
-      <select v-model="form.medio_pago" data-test="field-medio_pago" @change="$emit('marcar', 'medio_pago')">
-        <option value="">Selecciona el medio de pago…</option>
-        <option v-for="opcion in medioPagoOptions" :key="opcion.value" :value="opcion.value">
-          {{ opcion.label }}
-        </option>
-      </select>
-      <small v-if="errores.medio_pago" data-test="error-medio_pago" class="campo-error">{{ errores.medio_pago }}</small>
-    </label>
+    <template v-if="!esTraslado">
+      <label>
+        Forma de pago *
+        <select v-model="form.forma_pago" data-test="field-forma_pago" @change="$emit('marcar', 'forma_pago')">
+          <option value="">Selecciona la forma de pago…</option>
+          <option v-for="opcion in formaPagoOptions" :key="opcion.value" :value="opcion.value">
+            {{ opcion.label }}
+          </option>
+        </select>
+        <small v-if="errores.forma_pago" data-test="error-forma_pago" class="campo-error">{{ errores.forma_pago }}</small>
+      </label>
 
-    <label v-if="esCredito">
-      Fecha de vencimiento *
-      <input
-        v-model="form.fecha_vencimiento"
-        data-test="field-fecha_vencimiento"
-        type="date"
-        :min="fechaHoy"
-        @change="$emit('marcar', 'fecha_vencimiento')"
-        @input="$emit('marcar', 'fecha_vencimiento')"
-      />
-      <small v-if="errores.fecha_vencimiento" data-test="error-fecha_vencimiento" class="campo-error">{{ errores.fecha_vencimiento }}</small>
-    </label>
+      <label>
+        Medio de pago *
+        <select v-model="form.medio_pago" data-test="field-medio_pago" @change="$emit('marcar', 'medio_pago')">
+          <option value="">Selecciona el medio de pago…</option>
+          <option v-for="opcion in medioPagoOptions" :key="opcion.value" :value="opcion.value">
+            {{ opcion.label }}
+          </option>
+        </select>
+        <small v-if="errores.medio_pago" data-test="error-medio_pago" class="campo-error">{{ errores.medio_pago }}</small>
+      </label>
+
+      <label v-if="esCredito">
+        Fecha de vencimiento *
+        <input
+          v-model="form.fecha_vencimiento"
+          data-test="field-fecha_vencimiento"
+          type="date"
+          :min="fechaHoy"
+          @change="$emit('marcar', 'fecha_vencimiento')"
+          @input="$emit('marcar', 'fecha_vencimiento')"
+        />
+        <small v-if="errores.fecha_vencimiento" data-test="error-fecha_vencimiento" class="campo-error">{{ errores.fecha_vencimiento }}</small>
+      </label>
+    </template>
 
     <label class="full">
       Observaciones (opcional)

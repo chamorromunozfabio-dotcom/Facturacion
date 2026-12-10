@@ -5,10 +5,13 @@ import { menuItems, visibleMenuFor } from '../src/shared/config/menuNavegacion'
 const labels = (role) => visibleMenuFor(role).map((item) => item.label)
 
 describe('Test 16 — Permisos y menú definitivos del líder', () => {
-  it('admin puede todo', () => {
+  it('admin gestiona catálogos/usuarios y solo consulta facturas', () => {
     expect(hasPermission('admin', 'tipos', 'delete')).toBe(true)
     expect(hasPermission('admin', 'usuarios', 'edit')).toBe(true)
-    expect(hasPermission('admin', 'facturas', 'entregar')).toBe(true)
+    expect(hasPermission('admin', 'facturas', 'view')).toBe(true)
+    expect(hasPermission('admin', 'facturas', 'pdf')).toBe(true)
+    expect(hasPermission('admin', 'facturas', 'create')).toBe(false)
+    expect(hasPermission('admin', 'facturas', 'entregar')).toBe(false)
   })
 
   it('bodeguero gestiona Tipos y Facturas, sin Bodegas ni Usuarios', () => {
@@ -24,18 +27,18 @@ describe('Test 16 — Permisos y menú definitivos del líder', () => {
     expect(hasPermission('bodeguero', 'roles', 'view')).toBe(false)
   })
 
-  it('bodeguero puede gestionar facturas pero no aceptar ni rechazar', () => {
+  it('bodeguero puede gestionar facturas y aceptar o rechazar traslados', () => {
     expect(hasPermission('bodeguero', 'facturas', 'create')).toBe(true)
     expect(hasPermission('bodeguero', 'facturas', 'entregar')).toBe(true)
     expect(hasPermission('bodeguero', 'facturas', 'recibir')).toBe(true)
-    expect(hasPermission('bodeguero', 'facturas', 'aceptar')).toBe(false)
+    expect(hasPermission('bodeguero', 'facturas', 'aceptar')).toBe(true)
+    expect(hasPermission('bodeguero', 'facturas', 'rechazar')).toBe(true)
   })
 
-  it('cliente ve Facturas y Estadísticas, y puede aceptar o rechazar', () => {
-    expect(labels('cliente')).toEqual(['Inicio', 'Facturas', 'Estadísticas'])
-    expect(hasPermission('cliente', 'facturas', 'view')).toBe(true)
-    expect(hasPermission('cliente', 'facturas', 'aceptar')).toBe(true)
-    expect(hasPermission('cliente', 'facturas', 'rechazar')).toBe(true)
+  it('cliente ya no tiene permisos operativos en facturas ni estadísticas', () => {
+    expect(labels('cliente')).toEqual(['Inicio'])
+    expect(hasPermission('cliente', 'facturas', 'view')).toBe(false)
+    expect(hasPermission('cliente', 'facturas', 'aceptar')).toBe(false)
     expect(hasPermission('cliente', 'facturas', 'create')).toBe(false)
     expect(hasPermission('cliente', 'tipos', 'view')).toBe(false)
   })
