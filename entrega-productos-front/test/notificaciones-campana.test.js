@@ -54,4 +54,18 @@ describe('NotificacionesCampana en TopBar', () => {
     expect(pushMock).toHaveBeenCalledWith('/facturas')
     expect(wrapper.find('[data-test="notif-dropdown"]').exists()).toBe(false)
   })
+
+  it('persiste las notificaciones leídas tras recargar o remontar', async () => {
+    useAuthStore().saveSession('tok', { id: 1, nombre: 'Ana', rol: 'admin' })
+    const primero = mount(NotificacionesCampana)
+    expect(primero.find('[data-test="notif-badge"]').text()).toBe('2')
+
+    await primero.find('[data-test="notif-trigger"]').trigger('click')
+    await primero.find('[data-test="notif-marcar-todas"]').trigger('click')
+    expect(primero.find('[data-test="notif-badge"]').exists()).toBe(false)
+    primero.unmount()
+
+    const recargado = mount(NotificacionesCampana)
+    expect(recargado.find('[data-test="notif-badge"]').exists()).toBe(false)
+  })
 })

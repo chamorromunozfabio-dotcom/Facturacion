@@ -1,5 +1,5 @@
 import { computed, onMounted, ref, watch } from 'vue'
-import facturasApi from '../api/facturasApi'
+import facturasApi, { validateFirma } from '../api/facturasApi'
 import bodegasApi from '../../catalogos/api/bodegasApi'
 import tiposApi from '../../catalogos/api/tiposApi'
 import { getErrorMessage, getFieldErrors } from '../../../shared/api/clienteHttp'
@@ -27,10 +27,13 @@ export function useFacturas() {
   const canCreate = computed(() => tienePermiso(auth.permisos, auth.role, 'facturas', 'create'))
   const canEdit = computed(() => tienePermiso(auth.permisos, auth.role, 'facturas', 'edit'))
   const canDelete = computed(() => tienePermiso(auth.permisos, auth.role, 'facturas', 'delete'))
-  const canEntregar = computed(() => tienePermiso(auth.permisos, auth.role, 'facturas', 'entregar'))
-  const canRecibir = computed(() => tienePermiso(auth.permisos, auth.role, 'facturas', 'recibir'))
-  const canAceptar = computed(() => tienePermiso(auth.permisos, auth.role, 'facturas', 'aceptar'))
   const canRechazar = computed(() => tienePermiso(auth.permisos, auth.role, 'facturas', 'rechazar'))
+  const canAceptar = computed(() => tienePermiso(auth.permisos, auth.role, 'facturas', 'aceptar'))
+  const canRecibir = computed(
+    () =>
+      tienePermiso(auth.permisos, auth.role, 'facturas', 'rechazar') ||
+      tienePermiso(auth.permisos, auth.role, 'facturas', 'recibir'),
+  )
   const canPdf = computed(() => tienePermiso(auth.permisos, auth.role, 'facturas', 'pdf'))
   const esCliente = computed(() => auth.role === 'cliente')
   const esBodeguero = computed(() => auth.role === 'bodeguero')
@@ -53,7 +56,6 @@ export function useFacturas() {
       canCreate: canCreate.value,
       canEdit: canEdit.value,
       canDelete: canDelete.value,
-      canEntregar: canEntregar.value,
       canAceptar: canAceptar.value,
       canRechazar: canRechazar.value,
       canRecibir: canRecibir.value,
@@ -85,13 +87,16 @@ export function useFacturas() {
   const detailOpen = ref(false)
   const detalle = ref(null)
   const detailLoading = ref(false)
+  const esCreadorDetalle = computed(() =>
+    Boolean(detalle.value && idUsuario.value && creadorDe(detalle.value) === idUsuario.value),
+  )
 
   const formOpen = ref(false)
   const editingId = ref(null)
   const formModel = ref({})
   const formErrors = ref({})
   const saving = ref(false)
-  const catalogos = ref({ clientes: [], bodegas: [], tipos: [] })
+  const catalogos = ref({ clientes: [], bodegas: [], bodegasDestino: null, tipos: [] })
 
   // Búsqueda de clientes con GET /clientes/buscar?q= (mínimo 5 caracteres).
   const clienteQuery = ref('')
@@ -196,16 +201,18 @@ export function useFacturas() {
     }
   }
 
-  function entregar(row) {
-    return simpleAction(
-      facturasApi.entregar,
-      row.id,
-      { estado: 'pendiente' },
-      'Factura marcada como pendiente de entrega.',
-    )
+  function esTrasladoFactura(row) {
+    return row?.tipo_factura === 'traslado' || Boolean(row?.bodega_destino_id || row?.bodega_destino?.nombre)
   }
 
   function recibir(row) {
+    if (esTrasladoFactura(row)) {
+      firmaFactura.value = row
+      firma.value = ''
+      firmaError.value = ''
+      firmaOpen.value = true
+      return
+    }
     return simpleAction(
       facturasApi.recibir,
       row.id,
@@ -233,6 +240,13 @@ export function useFacturas() {
   }
 
   async function openAceptar(row) {
+    if (esTrasladoFactura(row)) {
+      firmaFactura.value = row
+      firma.value = ''
+      firmaError.value = ''
+      firmaOpen.value = true
+      return
+    }
     firmaSaving.value = true
     try {
       await facturasApi.aceptar(row.id)
@@ -250,7 +264,34 @@ export function useFacturas() {
     firmaOpen.value = false
   }
 
-  function confirmarAceptar() {}
+  async function confirmarAceptar() {
+    if (!firmaFactura.value) return
+    firmaError.value = validateFirma(firma.value)
+    if (firmaError.value) return
+
+    firmaSaving.value = true
+    try {
+      await facturasApi.recibir(firmaFactura.value.id, firma.value)
+      patchRow(firmaFactura.value.id, {
+        estado: 'completada',
+        ...(detalle.value?.id === firmaFactura.value.id
+          ? {
+              trazabilidad: {
+                ...(detalle.value?.trazabilidad ?? {}),
+                firma: firma.value,
+              },
+            }
+          : {}),
+      })
+      notificarCambioPlataforma()
+      closeFirma()
+      success('Traslado firmado y completado correctamente.')
+    } catch (error) {
+      firmaError.value = getErrorMessage(error) || 'No se pudo completar el traslado.'
+    } finally {
+      firmaSaving.value = false
+    }
+  }
 
   function closeRechazo() {
     rechazoOpen.value = false
@@ -278,8 +319,19 @@ export function useFacturas() {
 
     rechazoSaving.value = true
     try {
-      await facturasApi.rechazar(rechazoFactura.value.id, motivo.value.trim())
-      patchRow(rechazoFactura.value.id, { estado: 'rechazada' })
+      const motivoLimpio = motivo.value.trim()
+      await facturasApi.rechazar(rechazoFactura.value.id, motivoLimpio)
+      patchRow(rechazoFactura.value.id, {
+        estado: 'rechazada',
+        ...(detalle.value?.id === rechazoFactura.value.id
+          ? {
+              trazabilidad: {
+                ...(detalle.value?.trazabilidad ?? {}),
+                motivo_rechazo: motivoLimpio,
+              },
+            }
+          : {}),
+      })
       notificarCambioPlataforma()
       closeRechazo()
       success('Factura rechazada. El motivo quedó registrado.')
@@ -334,16 +386,60 @@ export function useFacturas() {
     }
   }
 
+  function extraerListaBodegas(res) {
+    if (Array.isArray(res)) return res
+    if (!res || typeof res !== 'object') return null
+    const directa = res.data ?? res.bodegas ?? res.bodegas_destino ?? res.items ?? res.results
+    if (Array.isArray(directa)) return directa
+    const primerArray = Object.values(res).find((v) => Array.isArray(v))
+    return primerArray ?? null
+  }
+
+  async function cargarBodegasDestino(bodegaId) {
+    if (!bodegaId || typeof facturasApi.listBodegasDestino !== 'function') {
+      catalogos.value.bodegasDestino = null
+      return
+    }
+    try {
+      const res = await facturasApi.listBodegasDestino(bodegaId)
+      const lista = extraerListaBodegas(res)
+      catalogos.value.bodegasDestino = Array.isArray(lista) && lista.length > 0 ? lista : null
+    } catch {
+      catalogos.value.bodegasDestino = null
+    }
+  }
+
   async function loadCatalogos() {
     // Los clientes ya no se cargan completos: se buscan con /clientes/buscar.
-    const [bodegas, tipos] = await Promise.all([
+    const [bodegasRes, tiposRes] = await Promise.allSettled([
       bodegasApi.list({ page: 1, limit: 100, estado: true }),
       tiposApi.list({ page: 1, limit: 100, estado: true }),
     ])
+    if (bodegasRes.status === 'rejected' && tiposRes.status === 'rejected') {
+      throw bodegasRes.reason
+    }
+    let bodegasList = bodegasRes.status === 'fulfilled' ? bodegasRes.value?.data ?? [] : []
+    if (!bodegasList.length && esBodeguero.value) {
+      if (auth.user?.bodega?.id) {
+        bodegasList = [auth.user.bodega]
+      } else if (auth.user?.bodega_id) {
+        bodegasList = [
+          {
+            id: auth.user.bodega_id,
+            nombre: auth.user.bodega_nombre || `Bodega #${auth.user.bodega_id}`,
+          },
+        ]
+      }
+    }
+    const tiposList = tiposRes.status === 'fulfilled' ? tiposRes.value?.data ?? [] : []
     catalogos.value = {
       ...catalogos.value,
-      bodegas: bodegas.data ?? [],
-      tipos: tipos.data ?? [],
+      bodegas: bodegasList,
+      tipos: tiposList,
+    }
+    const origenActual = formModel.value.bodega_id || (bodegasList.length === 1 ? bodegasList[0].id : '')
+    if (formModel.value.tipo_factura === 'traslado' && origenActual) {
+      await cargarBodegasDestino(origenActual)
     }
   }
 
@@ -353,10 +449,14 @@ export function useFacturas() {
 
   function openCreate(tipo = 'venta') {
     editingId.value = null
-    formModel.value = { tipo_factura: tipo === 'traslado' ? 'traslado' : 'venta' }
+    formModel.value = {
+      tipo_factura: tipo === 'traslado' ? 'traslado' : 'venta',
+      ...(esBodeguero.value && auth.user?.bodega_id ? { bodega_id: auth.user.bodega_id } : {}),
+    }
     formErrors.value = {}
     clienteQuery.value = ''
     catalogos.value.clientes = []
+    catalogos.value.bodegasDestino = null
     formOpen.value = true
     loadCatalogos().catch((error) => failure(error, 'No se pudieron cargar los catálogos.'))
   }
@@ -468,7 +568,6 @@ export function useFacturas() {
     canCreate,
     canEdit,
     canDelete,
-    canEntregar,
     canRecibir,
     canAceptar,
     canRechazar,
@@ -489,11 +588,11 @@ export function useFacturas() {
     estadoFilter,
     loading,
     alert,
-    entregar,
     recibir,
     detailOpen,
     detalle,
     detailLoading,
+    esCreadorDetalle,
     openDetail,
     closeDetail,
     firmaFactura,
@@ -521,6 +620,7 @@ export function useFacturas() {
     abrirPdf,
     cerrarPdf,
     catalogos,
+    cargarBodegasDestino,
     clienteQuery,
     buscandoClientes,
     formOpen,

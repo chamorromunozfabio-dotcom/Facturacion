@@ -164,7 +164,7 @@ describe('Test 40 — Permisos por usuario con buscador y tarjetas de funciones'
     expect(
       wrapper.findAll('[data-test="matriz-permisos"] input[type="checkbox"]'),
     ).toHaveLength(CATALOGO_PERMISOS.length)
-    expect(wrapper.findAll('[data-test="modulo-facturas"] input[type="checkbox"]')).toHaveLength(9)
+    expect(wrapper.findAll('[data-test="modulo-facturas"] input[type="checkbox"]')).toHaveLength(8)
     expect(wrapper.findAll('[data-test="modulo-usuarios"] input[type="checkbox"]')).toHaveLength(4)
     expect(wrapper.find('[data-test="check-facturas:pdf"]').attributes('aria-label')).toContain(
       'Descargar PDF',

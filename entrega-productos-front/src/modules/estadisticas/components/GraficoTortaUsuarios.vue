@@ -19,15 +19,26 @@ const ORDEN_ROLES = [
   { key: 'admin', label: 'Admin', color: '#6366f1' },
   { key: 'empresa', label: 'Empresa', color: '#2563eb' },
   { key: 'bodeguero', label: 'Bodeguero', color: '#f59e0b' },
-  { key: 'cliente', label: 'Cliente', color: '#10b981' },
 ]
+
+const COLORES_EXTRA = ['#10b981', '#ec4899', '#14b8a6', '#8b5cf6']
 
 const items = computed(() => {
   const fuente = props.roles ?? {}
-  return ORDEN_ROLES.map((item) => {
+  const base = ORDEN_ROLES.map((item) => {
     const val = Number(fuente[item.key] ?? 0)
     return { ...item, valor: Math.max(0, Number.isFinite(val) ? val : 0) }
   })
+  const clavesBase = new Set([...ORDEN_ROLES.map((r) => r.key), 'cliente'])
+  const extras = Object.entries(fuente)
+    .filter(([key, val]) => !clavesBase.has(key) && Number(val ?? 0) > 0)
+    .map(([key, val], idx) => ({
+      key,
+      label: key.charAt(0).toUpperCase() + key.slice(1),
+      color: COLORES_EXTRA[idx % COLORES_EXTRA.length],
+      valor: Math.max(0, Number(val) || 0),
+    }))
+  return [...base, ...extras]
 })
 
 const total = computed(() => items.value.reduce((acc, item) => acc + item.valor, 0))

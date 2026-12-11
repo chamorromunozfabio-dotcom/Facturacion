@@ -1,16 +1,50 @@
 <script setup>
-import { computed } from 'vue'
-import { Eye, Power } from '@lucide/vue'
+import { computed, ref, watch } from 'vue'
+import { Building2, Power } from '@lucide/vue'
 import AlertMessage from '../../../shared/ui/AlertMessage.vue'
 import ConfirmDelete from '../../../shared/ui/ConfirmDelete.vue'
 import DataTable from '../../../shared/ui/DataTable.vue'
-import FormModal from '../../../shared/ui/FormModal.vue'
 import LimpiarFiltrosBtn from '../../../shared/ui/LimpiarFiltrosBtn.vue'
 import StatusBadge from '../../../shared/ui/StatusBadge.vue'
 import EmpresaCreateModal from '../components/EmpresaCreateModal.vue'
-import EmpresaDetalleModal from '../components/EmpresaDetalleModal.vue'
+import EmpresaEditModal from '../components/EmpresaEditModal.vue'
+import EmpresaGestionPanel from '../components/EmpresaGestionPanel.vue'
 import EmpresaRechazoModal from '../components/EmpresaRechazoModal.vue'
+import empresasApi from '../api/empresasApi'
 import { useEmpresas } from '../composables/useEmpresas'
+
+const empresaGestionada = ref(null)
+const restaurandoDesdeUrl = ref(false)
+
+function leerEmpresaIdDeUrl() {
+  if (typeof window === 'undefined') return null
+  return new URLSearchParams(window.location.search).get('empresa')
+}
+
+function actualizarUrlGestion(empresaId) {
+  if (typeof window === 'undefined' || !window.history?.replaceState) return
+  const url = new URL(window.location.href)
+  if (empresaId) {
+    url.searchParams.set('empresa', String(empresaId))
+    if (!url.searchParams.get('seccion')) {
+      url.searchParams.set('seccion', 'bodegas')
+    }
+  } else {
+    url.searchParams.delete('empresa')
+    url.searchParams.delete('seccion')
+  }
+  window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`)
+}
+
+function abrirGestion(row) {
+  empresaGestionada.value = row
+  actualizarUrlGestion(row.id)
+}
+
+function volverAEmpresas() {
+  empresaGestionada.value = null
+  actualizarUrlGestion(null)
+}
 
 const {
   rows,
@@ -27,14 +61,9 @@ const {
   motivoRechazo,
   rechazoError,
   rechazoSaving,
-  detalleOpen,
-  detalleEmpresa,
   editOpen,
-  editForm,
+  editEmpresa,
   editSaving,
-  passwordOpen,
-  passwordEmpresa,
-  passwordForm,
   passwordSaving,
   crearOpen,
   crearSaving,
@@ -46,13 +75,9 @@ const {
   aprobar,
   suspender,
   reactivar,
-  abrirDetalle,
-  closeDetalle,
   abrirEditar,
   closeEditar,
   guardarEdicion,
-  abrirContrasena,
-  closeContrasena,
   guardarContrasena,
   abrirCrear,
   closeCrear,
@@ -64,40 +89,6 @@ const {
   closeRechazo,
   confirmarRechazo,
 } = useEmpresas()
-
-/** El admin edita los datos de contacto; el NIT y el estado quedan en el backend. */
-const PASSWORD_FIELDS = [
-  {
-    key: 'contrasena_nueva',
-    label: 'Nueva contraseña',
-    type: 'password',
-    required: true,
-    minLength: 8,
-    hint: 'Mínimo 8 caracteres.',
-  },
-  {
-    key: 'confirmar',
-    label: 'Confirmar contraseña',
-    type: 'password',
-    required: true,
-    minLength: 8,
-  },
-]
-const EMPRESA_FIELDS = [
-  { key: 'razon_social', label: 'Razón social', required: true, maxLength: 100 },
-  { key: 'representante', label: 'Representante legal', required: true, maxLength: 100 },
-  { key: 'correo', label: 'Correo', type: 'email', required: true, noSpaces: true, maxLength: 100 },
-  {
-    key: 'telefono',
-    label: 'Teléfono',
-    required: true,
-    digitsOnly: true,
-    minLength: 7,
-    maxLength: 15,
-    hint: 'Solo números, entre 7 y 15.',
-  },
-  { key: 'direccion', label: 'Dirección', required: true, maxLength: 200 },
-]
 
 const mensajeEliminar = computed(() => {
   if (!deleting.value) return ''
@@ -111,11 +102,56 @@ const columns = [
   { key: 'nit', label: 'NIT' },
   { key: 'correo', label: 'Correo' },
   { key: 'estado', label: 'Estado' },
-  { key: 'total_bodegueros', label: 'Bodegueros' },
-  { key: 'total_bodegas', label: 'Bodegas' },
-  { key: 'total_facturas', label: 'Facturas' },
   { key: 'fecha_registro', label: 'Registro' },
 ]
+
+watch(
+  rows,
+  async (lista) => {
+    if (empresaGestionada.value) {
+      const actualizada = lista.find((e) => e.id === empresaGestionada.value.id)
+      if (actualizada) empresaGestionada.value = actualizada
+      return
+    }
+
+    const empresaIdUrl = leerEmpresaIdDeUrl()
+    if (!empresaIdUrl || restaurandoDesdeUrl.value) return
+
+    const encontrada = lista.find((e) => String(e.id) === String(empresaIdUrl))
+    if (encontrada) {
+      empresaGestionada.value = encontrada
+      return
+    }
+
+    if (typeof empresasApi.get !== 'function' || lista.length === 0) return
+    restaurandoDesdeUrl.value = true
+    try {
+      const detalle = await empresasApi.get(empresaIdUrl)
+      if (detalle?.id) {
+        empresaGestionada.value = detalle
+      } else {
+        actualizarUrlGestion(null)
+      }
+    } catch {
+      actualizarUrlGestion(null)
+    } finally {
+      restaurandoDesdeUrl.value = false
+    }
+  },
+  { immediate: true },
+)
+
+async function handleConfirmDelete() {
+  const idEliminada = deleting.value?.id
+  await confirmDelete()
+  if (
+    idEliminada &&
+    empresaGestionada.value?.id === idEliminada &&
+    !rows.value.some((e) => e.id === idEliminada)
+  ) {
+    volverAEmpresas()
+  }
+}
 
 function fecha(value) {
   if (!value) return '—'
@@ -127,89 +163,108 @@ function fecha(value) {
 
 <template>
   <section class="empresas-page">
-    <header class="empresas-page__header">
-      <div>
-        <h1>Empresas</h1>
-        <p>Aprueba, rechaza o suspende las empresas que se registran en la plataforma.</p>
+    <template v-if="empresaGestionada">
+      <AlertMessage
+        v-if="alert"
+        :type="alert.type"
+        :message="alert.message"
+        @close="alert = null"
+      />
+
+      <EmpresaGestionPanel
+        :empresa="empresaGestionada"
+        @volver="volverAEmpresas"
+        @editar="abrirEditar"
+      />
+    </template>
+
+    <template v-else>
+      <header class="empresas-page__header">
+        <div>
+          <h1>Empresas</h1>
+          <p>
+            Aprueba, rechaza o suspende las empresas que se registran en la plataforma.
+          </p>
+        </div>
+      </header>
+
+      <AlertMessage
+        v-if="alert"
+        :type="alert.type"
+        :message="alert.message"
+        @close="alert = null"
+      />
+
+      <div class="empresas-filtros">
+        <label class="estado-filter">
+          Estado
+          <select v-model="estado" data-test="estado-filter">
+            <option
+              v-for="opcion in estadoOptions"
+              :key="opcion.value"
+              :value="opcion.value"
+              :data-test="`estado-${opcion.value || 'todas'}`"
+            >
+              {{ opcion.label }}
+            </option>
+          </select>
+        </label>
+        <LimpiarFiltrosBtn :visible="Boolean(estado || q)" @click="estado = ''; q = ''" />
       </div>
-    </header>
 
-    <AlertMessage
-      v-if="alert"
-      :type="alert.type"
-      :message="alert.message"
-      @close="alert = null"
-    />
+      <DataTable
+        :columns="columns"
+        :rows="rows"
+        :total="total"
+        :page="page"
+        :limit="limit"
+        :q="q"
+        :loading="loading"
+        create-label="Nueva empresa"
+        :can-create="true"
+        :can-edit="false"
+        :can-delete="false"
+        @update:q="q = $event"
+        @update:page="page = $event"
+        @create="abrirCrear"
+      >
+        <template #cell-estado="{ value }">
+          <StatusBadge :estado="value" />
+        </template>
+        <template #cell-fecha_registro="{ value }">
+          {{ fecha(value) }}
+        </template>
 
-    <div class="empresas-filtros">
-      <label class="estado-filter">
-        Estado
-        <select v-model="estado" data-test="estado-filter">
-          <option
-            v-for="opcion in estadoOptions"
-            :key="opcion.value"
-            :value="opcion.value"
-            :data-test="`estado-${opcion.value || 'todas'}`"
+        <template #actions="{ row }">
+          <button
+            type="button"
+            class="btn btn--small btn--primary"
+            data-test="gestionar-empresa"
+            @click="abrirGestion(row)"
           >
-            {{ opcion.label }}
-          </option>
-        </select>
-      </label>
-      <LimpiarFiltrosBtn :visible="Boolean(estado || q)" @click="estado = ''; q = ''" />
-    </div>
-
-    <DataTable
-      :columns="columns"
-      :rows="rows"
-      :total="total"
-      :page="page"
-      :limit="limit"
-      :q="q"
-      :loading="loading"
-      create-label="Nueva empresa"
-      :can-create="true"
-      :can-edit="false"
-      :can-delete="false"
-      @update:q="q = $event"
-      @update:page="page = $event"
-      @create="abrirCrear"
-    >
-      <template #cell-estado="{ value }">
-        <StatusBadge :estado="value" />
-      </template>
-      <template #cell-fecha_registro="{ value }">
-        {{ fecha(value) }}
-      </template>
-
-      <template #actions="{ row }">
-        <button
-          type="button"
-          class="btn btn--small"
-          data-test="ver-detalle"
-          @click="abrirDetalle(row)"
-        >
-          <Eye :size="14" aria-hidden="true" /><span>Ver</span>
-        </button>
-        <button
-          v-if="row.estado === 'activa'"
-          type="button"
-          class="btn btn--small"
-          data-test="toggle-estado-empresa"
-          @click="suspender(row)"
-        >
-          <Power :size="14" aria-hidden="true" /><span>Desactivar</span>
-        </button>
-        <button
-          v-else-if="row.estado === 'suspendida' || row.estado === 'rechazada'"
-          type="button"
-          class="btn btn--small"
-          data-test="toggle-estado-empresa"
-          @click="reactivar(row)"
-        >
-          <Power :size="14" aria-hidden="true" /><span>Activar</span>
-        </button>
-      </template>
-    </DataTable>
+            <Building2 :size="14" aria-hidden="true" /><span>Gestionar</span>
+          </button>
+          <button
+            v-if="row.estado === 'activa'"
+            type="button"
+            class="btn btn--small"
+            data-test="toggle-estado-empresa"
+            @click="suspender(row)"
+          >
+            <Power :size="14" aria-hidden="true" /><span>Desactivar</span>
+          </button>
+          <button
+            v-else-if="row.estado === 'suspendida' || row.estado === 'rechazada'"
+            type="button"
+            class="btn btn--small"
+            data-test="toggle-estado-empresa"
+            @click="reactivar(row)"
+          >
+            <Power :size="14" aria-hidden="true" /><span>Activar</span>
+          </button>
+        </template>
+      </DataTable>
+    </template>
 
     <EmpresaCreateModal
       :open="crearOpen"
@@ -220,42 +275,19 @@ function fecha(value) {
       @submit="crearEmpresa"
     />
 
-    <EmpresaDetalleModal
-      :open="detalleOpen"
-      :empresa="detalleEmpresa"
-      @close="closeDetalle"
-      @editar="abrirEditar"
-      @contrasena="abrirContrasena"
+    <EmpresaEditModal
+      :open="editOpen"
+      :empresa="editEmpresa"
+      :saving="editSaving"
+      :password-saving="passwordSaving"
+      @close="closeEditar"
+      @submit="guardarEdicion"
+      @password-submit="guardarContrasena"
       @aprobar="aprobar"
       @rechazar="abrirRechazo"
       @suspender="suspender"
       @reactivar="reactivar"
       @eliminar="askDelete"
-    />
-
-    <FormModal
-      :open="editOpen"
-      title="Editar empresa"
-      :fields="EMPRESA_FIELDS"
-      :model-value="editForm"
-      :editing="editEmpresa"
-      submit-label="Guardar cambios"
-      :loading="editSaving"
-      @update:model-value="editForm = $event"
-      @submit="guardarEdicion"
-      @close="closeEditar"
-    />
-
-    <FormModal
-      :open="passwordOpen"
-      :title="`Cambiar contraseña — ${passwordEmpresa?.razon_social || ''}`"
-      :fields="PASSWORD_FIELDS"
-      :model-value="passwordForm"
-      submit-label="Actualizar contraseña"
-      :loading="passwordSaving"
-      @update:model-value="passwordForm = $event"
-      @submit="guardarContrasena"
-      @close="closeContrasena"
     />
 
     <ConfirmDelete
@@ -264,7 +296,7 @@ function fecha(value) {
       :message="mensajeEliminar"
       :item-label="deleting?.razon_social || ''"
       :loading="removing"
-      @confirm="confirmDelete"
+      @confirm="handleConfirmDelete"
       @cancel="cancelDelete"
     />
 

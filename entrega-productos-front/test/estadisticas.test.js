@@ -277,7 +277,6 @@ describe('Test 59 — Estadísticas personalizadas por rol', () => {
       { rol: 'admin', selector: '[data-test="dashboard-admin"]', texto: 'Ranking de empresas' },
       { rol: 'empresa', selector: '[data-test="dashboard-empresa"]', texto: 'Rendimiento por bodega' },
       { rol: 'bodeguero', selector: '[data-test="dashboard-bodeguero"]', texto: 'Bandeja de Incidencias' },
-      { rol: 'cliente', selector: '[data-test="dashboard-cliente"]', texto: 'Directorio de Empresas Proveedoras' },
     ]
 
     for (const caso of casos) {
@@ -313,7 +312,7 @@ describe('Test 59 — Estadísticas personalizadas por rol', () => {
       await flushPromises()
 
       expect(wrapper.find('[data-test="serie-actividad"]').exists()).toBe(true)
-      expect(wrapper.find('[data-test="serie-actividad"] .chartjs-stub--doughnut').exists()).toBe(true)
+      expect(wrapper.find('[data-test="serie-actividad"] .chartjs-stub--bar').exists()).toBe(true)
       if (caso.rol === 'empresa') {
         expect(wrapper.find('[data-test="torta-productos"] .chartjs-stub--bar').exists()).toBe(true)
         expect(wrapper.find('[data-test="filtro-bodeguero-wrap"]').exists()).toBe(false)
@@ -325,6 +324,8 @@ describe('Test 59 — Estadísticas personalizadas por rol', () => {
         expect(statsTexto).not.toContain('Rechazadas:')
         expect(wrapper.find('[data-test="empresa-bodegas-activas"]').text()).toContain('Activas:')
         expect(wrapper.find('[data-test="empresa-bodegueros-activos"]').text()).toContain('Activos:')
+      } else if (caso.rol === 'bodeguero') {
+        expect(wrapper.find('[data-test="torta-productos"] .chartjs-stub--bar').exists()).toBe(true)
       } else {
         expect(wrapper.find('.chartjs-stub--doughnut').exists()).toBe(true)
       }
@@ -333,23 +334,24 @@ describe('Test 59 — Estadísticas personalizadas por rol', () => {
     }
   })
 
-  it('GraficoActividadMensual renderiza la gráfica de dona mensual con Chart.js', () => {
+  it('GraficoActividadMensual renderiza la gráfica de barras mensual con los estados actuales', () => {
     const wrapper = mount(GraficoActividadMensual, {
       props: {
-        titulo: 'Ritmo de entregas',
+        titulo: 'Facturas por mes y estado',
         serie: [
-          { fecha: '2026-11-01', completadas: 4, rechazadas: 1 },
-          { fecha: '2026-11-02', completadas: 2, rechazadas: 0 },
+          { fecha: '2026-11-01', pendiente: 3, completadas: 4, rechazadas: 1 },
+          { fecha: '2026-11-02', pendiente: 1, completadas: 2, rechazadas: 0 },
+          { fecha: '2026-12-03', pendiente: 5, completadas: 6, rechazadas: 1 },
         ],
       },
     })
 
     expect(wrapper.find('[data-test="serie-actividad"]').exists()).toBe(true)
-    expect(wrapper.text()).toContain('Ritmo de entregas')
-    expect(wrapper.text()).toContain('Nov 2026')
-    const canvas = wrapper.find('.chartjs-stub--doughnut')
+    expect(wrapper.text()).toContain('Facturas por mes y estado')
+    expect(wrapper.text()).toContain('Total: 23')
+    const canvas = wrapper.find('.chartjs-stub--bar')
     expect(canvas.exists()).toBe(true)
-    expect(canvas.attributes('data-labels')).toBe('["Completadas","Rechazadas"]')
+    expect(canvas.attributes('data-labels')).toBe('["Nov 2026","Dic 2026"]')
   })
 
   it('GraficoActividadMensual no se dibuja sin datos y TarjetasIndicadores formatea valores', () => {
@@ -392,7 +394,7 @@ describe('Test 59 — Estadísticas personalizadas por rol', () => {
     expect(spy).toHaveBeenLastCalledWith(expect.objectContaining({ bodega_id: 1 }))
     expect(wrapperEmpresa.findAll('.sucursal-card')).toHaveLength(1)
     expect(wrapperEmpresa.find('[data-test="torta-productos"] .chartjs-stub--bar').exists()).toBe(true)
-    expect(wrapperEmpresa.find('[data-test="serie-actividad"] .chartjs-stub--doughnut').exists()).toBe(true)
+    expect(wrapperEmpresa.find('[data-test="serie-actividad"] .chartjs-stub--bar').exists()).toBe(true)
     const totalAntes = wrapperEmpresa.find('.emp-card:last-child .num').text()
     await wrapperEmpresa.find('[data-test="filtro-bodega"]').setValue('2')
     await flushPromises()
@@ -545,30 +547,6 @@ describe('Test 59 — Estadísticas personalizadas por rol', () => {
     vi.useRealTimers()
   })
 
-  it('el panel de cliente en Estadísticas usa solo sus estados (Pendiente, Completada, Rechazada)', async () => {
-    localStorage.setItem('user', JSON.stringify({ rol: 'cliente' }))
-    const wrapper = mount(EstadisticasView)
-    await flushPromises()
-
-    const torta = wrapper.find('[data-test="torta-estados"] .chartjs-stub--doughnut')
-    expect(torta.exists()).toBe(true)
-    const chartProps = wrapper.findComponent({ name: 'Doughnut' }).props('data')
-    expect(chartProps.labels).toEqual(['Pendiente', 'Completada', 'Rechazada'])
-    expect(wrapper.text()).not.toContain('firmada')
-    expect(wrapper.text()).not.toContain('emitida')
-    expect(wrapper.text()).toContain('90.0% conforme')
-    expect(wrapper.text()).toContain('100.0% conforme')
-    expect(wrapper.find('[data-test="prov-stats"]').text()).toContain('Completados:')
-    expect(wrapper.find('[data-test="prov-stats"]').text()).toContain('Rechazados:')
-    expect(wrapper.text()).not.toContain('Total pedidos:')
-
-    await wrapper.find('[data-test="filtro-empresa"]').setValue('2')
-    await flushPromises()
-    expect(wrapper.findAll('.prov-card')).toHaveLength(1)
-    expect(wrapper.find('.prov-card').text()).toContain('Comercializadora del Caribe S.A.S.')
-    wrapper.unmount()
-  })
-
   it('conserva todos los componentes modulares documentados', () => {
     for (const archivo of [
       '../src/modules/estadisticas/api/estadisticasApi.js',
@@ -578,7 +556,6 @@ describe('Test 59 — Estadísticas personalizadas por rol', () => {
       '../src/modules/estadisticas/components/DashboardAdmin.vue',
       '../src/modules/estadisticas/components/DashboardEmpresa.vue',
       '../src/modules/estadisticas/components/DashboardBodeguero.vue',
-      '../src/modules/estadisticas/components/DashboardCliente.vue',
       '../src/modules/estadisticas/views/EstadisticasView.vue',
     ]) {
       expect(leer(archivo).length).toBeGreaterThan(0)

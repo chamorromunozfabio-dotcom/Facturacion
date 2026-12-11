@@ -1,13 +1,13 @@
 <script setup>
 import { computed } from 'vue'
-import { Check, FileDown, PackageCheck, Pencil, Trash2, Truck, X } from '@lucide/vue'
+import { Check, FileDown, PackageCheck, X } from '@lucide/vue'
 import FacturaDetalleContenido from './FacturaDetalleContenido.vue'
 import ModalBase from '../../../shared/ui/ModalBase.vue'
 import { useModalA11y } from '../../../shared/composables/useModalA11y'
 
 /**
  * Diálogo con el detalle de una factura. Concentra todas las acciones de la
- * fila según el estado y el permiso: entregar, aceptar, rechazar, recibir,
+ * fila según el estado y el permiso: aceptar, rechazar, recibir,
  * editar y eliminar. La fila de la tabla solo trae "Ver" y "PDF".
  */
 const props = defineProps({
@@ -18,18 +18,15 @@ const props = defineProps({
   esCliente: { type: Boolean, default: false },
   canAceptar: { type: Boolean, default: false },
   canRechazar: { type: Boolean, default: false },
-  canEntregar: { type: Boolean, default: false },
   canRecibir: { type: Boolean, default: false },
-  canEdit: { type: Boolean, default: false },
-  canDelete: { type: Boolean, default: false },
   canPdf: { type: Boolean, default: false },
+  esCreador: { type: Boolean, default: false },
 })
 
 const emit = defineEmits([
   'close',
   'aceptar',
   'rechazar',
-  'entregar',
   'recibir',
   'editar',
   'eliminar',
@@ -44,15 +41,12 @@ const esPendiente = (estado) =>
 const hayAcciones = computed(() => {
   const factura = props.factura
   if (!factura || props.loading) return false
-  const pendiente = esPendiente(factura.estado)
+  const pendiente = esPendiente(factura.estado) && !props.esCreador
   return (
     props.canPdf ||
-    (props.canEntregar && pendiente) ||
     (props.canAceptar && pendiente) ||
     (props.canRechazar && pendiente) ||
-    (props.canRecibir && pendiente) ||
-    (props.canEdit && pendiente) ||
-    (props.canDelete && pendiente)
+    (props.canRecibir && pendiente)
   )
 })
 </script>
@@ -83,7 +77,7 @@ const hayAcciones = computed(() => {
           class="nota-pendiente"
           data-test="nota-pendiente"
         >
-          Factura pendiente de confirmación / entrega.
+          Factura pendiente de confirmación.
         </p>
         <FacturaDetalleContenido :factura="factura" :mostrar-empresa="mostrarEmpresa" :es-cliente="esCliente" />
       </template>
@@ -99,16 +93,7 @@ const hayAcciones = computed(() => {
         <FileDown :size="14" aria-hidden="true" /><span>PDF</span>
       </button>
       <button
-        v-if="canEntregar && esPendiente(factura.estado)"
-        type="button"
-        class="btn"
-        data-test="detail-entregar"
-        @click="emit('entregar', factura)"
-      >
-        <Truck :size="14" aria-hidden="true" /><span>Entregar</span>
-      </button>
-      <button
-        v-if="canAceptar && esPendiente(factura.estado)"
+        v-if="canAceptar && esPendiente(factura.estado) && !esCreador"
         type="button"
         class="btn btn--primary"
         data-test="detail-aceptar"
@@ -117,7 +102,7 @@ const hayAcciones = computed(() => {
         <Check :size="14" aria-hidden="true" /><span>Aceptar</span>
       </button>
       <button
-        v-if="canRechazar && esPendiente(factura.estado)"
+        v-if="canRechazar && esPendiente(factura.estado) && !esCreador"
         type="button"
         class="btn btn--danger"
         data-test="detail-rechazar"
@@ -126,31 +111,13 @@ const hayAcciones = computed(() => {
         <X :size="14" aria-hidden="true" /><span>Rechazar</span>
       </button>
       <button
-        v-if="canRecibir && esPendiente(factura.estado)"
+        v-if="canRecibir && esPendiente(factura.estado) && !esCreador"
         type="button"
         class="btn"
         data-test="detail-recibir"
         @click="emit('recibir', factura)"
       >
         <PackageCheck :size="14" aria-hidden="true" /><span>Completar</span>
-      </button>
-      <button
-        v-if="canEdit && esPendiente(factura.estado)"
-        type="button"
-        class="btn"
-        data-test="detail-editar"
-        @click="emit('editar', factura)"
-      >
-        <Pencil :size="14" aria-hidden="true" /><span>Editar</span>
-      </button>
-      <button
-        v-if="canDelete && esPendiente(factura.estado)"
-        type="button"
-        class="btn btn--danger"
-        data-test="detail-eliminar"
-        @click="emit('eliminar', factura)"
-      >
-        <Trash2 :size="14" aria-hidden="true" /><span>Eliminar</span>
       </button>
     </footer>
   </ModalBase>

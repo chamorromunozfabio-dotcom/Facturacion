@@ -108,9 +108,9 @@ describe('RolesView — permisos al crear/editar y protección de roles base', (
           permisos: [{ id: 1, nombre: 'facturas_view' }],
         },
         {
-          id: 3,
-          nombre: 'cliente',
-          descripcion: 'Cliente',
+          id: 2,
+          nombre: 'bodeguero',
+          descripcion: 'Bodeguero',
           estado: true,
           permisos: [{ id: 1, nombre: 'facturas_view' }],
         },
@@ -120,8 +120,8 @@ describe('RolesView — permisos al crear/editar y protección de roles base', (
       limit: 10,
     })
     rolesApi.setPermisos.mockResolvedValue({
-      id: 3,
-      nombre: 'cliente',
+      id: 2,
+      nombre: 'bodeguero',
       permisos: [
         { id: 1, nombre: 'facturas_view' },
         { id: 2, nombre: 'estadisticas_view' },
@@ -131,7 +131,7 @@ describe('RolesView — permisos al crear/editar y protección de roles base', (
     const wrapper = mount(RolesView)
     await flushPromises()
 
-    // El admin no se puede editar; 'cliente' (rol base) es el segundo botón.
+    // El admin no se puede editar; 'bodeguero' (rol base) es el segundo botón.
     await wrapper.findAll('[data-test="edit"]')[1].trigger('click')
     await flushPromises()
 
@@ -141,7 +141,7 @@ describe('RolesView — permisos al crear/editar y protección de roles base', (
     await flushPromises()
 
     expect(rolesApi.update).not.toHaveBeenCalled()
-    expect(rolesApi.setPermisos).toHaveBeenCalledWith(3, [1, 2])
+    expect(rolesApi.setPermisos).toHaveBeenCalledWith(2, [1, 2])
   })
 
   it('desactivar se hace desde la tabla y solo para roles personalizados', async () => {

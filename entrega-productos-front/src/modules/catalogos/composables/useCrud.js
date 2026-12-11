@@ -36,6 +36,7 @@ export function useCrud(config) {
     paramsExtra = () => ({}),
     filtros = [],
     transformarFila = (fila) => fila,
+    filtrarFila,
     alMontar,
     antesDeAbrir,
     despuesDeGuardar,
@@ -82,16 +83,54 @@ export function useCrud(config) {
   async function load() {
     loading.value = true
     try {
+      const extra = resolver(paramsExtra)
       const result = await api.list(
         paramsLista({
           q: q.value,
           page: page.value,
           limit: limit.value,
-          extra: resolver(paramsExtra),
+          extra,
         }),
       )
-      rows.value = (result.data ?? []).map(transformarFila)
-      total.value = result.total ?? 0
+      const recibidos = result.data ?? []
+      const totalServidor = Number(result.total ?? recibidos.length)
+
+      if (typeof filtrarFila === 'function') {
+        const filtradosPagina = recibidos.filter(filtrarFila)
+        const huboDescartados = filtradosPagina.length < recibidos.length
+        if (totalServidor > recibidos.length && (huboDescartados || page.value > 1)) {
+          const primera = await api.list(
+            paramsLista({ q: q.value, page: 1, limit: 100, extra }),
+          )
+          const todos = [...(primera?.data ?? [])]
+          const totalReal = Number(primera?.total ?? todos.length)
+          const paginas = Math.min(20, Math.ceil(totalReal / 100))
+          if (paginas > 1) {
+            const resto = await Promise.all(
+              Array.from({ length: paginas - 1 }, (_, i) =>
+                api
+                  .list(paramsLista({ q: q.value, page: i + 2, limit: 100, extra }))
+                  .then((r) => r?.data ?? [])
+                  .catch(() => []),
+              ),
+            )
+            for (const lote of resto) todos.push(...lote)
+          }
+          const todosFiltrados = todos.filter(filtrarFila)
+          const inicio = (page.value - 1) * limit.value
+          rows.value = todosFiltrados
+            .slice(inicio, inicio + limit.value)
+            .map(transformarFila)
+          total.value = todosFiltrados.length
+          return
+        }
+        rows.value = filtradosPagina.map(transformarFila)
+        total.value = huboDescartados ? filtradosPagina.length : totalServidor
+        return
+      }
+
+      rows.value = recibidos.map(transformarFila)
+      total.value = totalServidor
     } catch (error) {
       alert.value = { type: 'error', message: getErrorMessage(error) }
     } finally {

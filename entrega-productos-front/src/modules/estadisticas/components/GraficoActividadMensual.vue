@@ -3,21 +3,30 @@ import { computed } from 'vue'
 import { Activity } from '@lucide/vue'
 import {
   Chart as ChartJS,
-  ArcElement,
+  BarElement,
+  CategoryScale,
+  LinearScale,
   Title,
   Tooltip,
   Legend,
 } from 'chart.js'
-import { Doughnut } from 'vue-chartjs'
+import { Bar } from 'vue-chartjs'
+import { pluginValoresBarras } from '../utils/chartPlugins'
 
-ChartJS.register(ArcElement, Title, Tooltip, Legend)
+ChartJS.register(BarElement, CategoryScale, LinearScale, Title, Tooltip, Legend, pluginValoresBarras)
 
 const props = defineProps({
   serie: { type: Array, default: () => [] },
-  titulo: { type: String, default: 'Actividad mensual' },
+  titulo: { type: String, default: 'Facturas por mes y estado' },
 })
 
 const MESES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic']
+
+const ESTADOS = [
+  { clave: 'pendiente', etiqueta: 'Pendiente', color: '#f59e0b' },
+  { clave: 'completadas', etiqueta: 'Completada', color: '#10b981' },
+  { clave: 'rechazadas', etiqueta: 'Rechazada', color: '#ef4444' },
+]
 
 function claveMes(fecha) {
   const partes = String(fecha ?? '').split('-')
@@ -40,50 +49,67 @@ const meses = computed(() => {
     const actual = mapa.get(clave) ?? {
       clave,
       etiqueta: etiquetaMes(clave),
+      pendiente: 0,
       completadas: 0,
       rechazadas: 0,
     }
-    actual.completadas += Math.max(0, Number(punto?.completadas ?? 0) || 0)
+    actual.pendiente +=
+      Math.max(0, Number(punto?.pendiente ?? punto?.entregada ?? 0) || 0) +
+      Math.max(0, Number(punto?.emitida ?? 0) || 0)
+    actual.completadas +=
+      Math.max(0, Number(punto?.completadas ?? punto?.recibida ?? 0) || 0) +
+      Math.max(0, Number(punto?.firmada ?? 0) || 0)
     actual.rechazadas += Math.max(0, Number(punto?.rechazadas ?? 0) || 0)
     mapa.set(clave, actual)
   }
   return [...mapa.values()].sort((a, b) => a.clave.localeCompare(b.clave))
 })
 
-const totales = computed(() =>
-  meses.value.reduce(
-    (acc, m) => ({
-      completadas: acc.completadas + m.completadas,
-      rechazadas: acc.rechazadas + m.rechazadas,
-    }),
-    { completadas: 0, rechazadas: 0 },
-  ),
+const totalGeneral = computed(() =>
+  meses.value.reduce((acc, m) => acc + m.pendiente + m.completadas + m.rechazadas, 0),
 )
 
-const totalGeneral = computed(() => totales.value.completadas + totales.value.rechazadas)
-
-const chartKey = computed(
-  () => `${totales.value.completadas}:${totales.value.rechazadas}:${meses.value.length}`,
+const chartKey = computed(() =>
+  meses.value.map((m) => `${m.clave}:${m.pendiente}-${m.completadas}-${m.rechazadas}`).join('|'),
 )
 
 const chartData = computed(() => ({
-  labels: ['Completadas', 'Rechazadas'],
-  datasets: [
-    {
-      data: [totales.value.completadas, totales.value.rechazadas],
-      backgroundColor: ['#10b981', '#ef4444'],
-      borderWidth: 0,
-      hoverOffset: 4,
-    },
-  ],
+  labels: meses.value.map((m) => m.etiqueta),
+  datasets: ESTADOS.map((estado) => ({
+    label: estado.etiqueta,
+    data: meses.value.map((m) => m[estado.clave]),
+    backgroundColor: estado.color,
+    borderRadius: 6,
+    barPercentage: 0.72,
+    categoryPercentage: 0.45,
+    maxBarThickness: 36,
+  })),
 }))
 
 const chartOptions = {
   responsive: true,
   maintainAspectRatio: false,
-  cutout: '70%',
+  layout: { padding: { top: 20 } },
+  interaction: {
+    mode: 'index',
+    intersect: false,
+  },
   plugins: {
-    legend: { position: 'bottom' },
+    legend: {
+      display: true,
+      position: 'bottom',
+      labels: { boxWidth: 12, padding: 14 },
+    },
+    valoresBarras: { moneda: false },
+  },
+  scales: {
+    y: {
+      beginAtZero: true,
+      ticks: { precision: 0 },
+    },
+    x: {
+      grid: { display: false },
+    },
   },
 }
 </script>
@@ -92,27 +118,11 @@ const chartOptions = {
   <section v-if="meses.length" class="serie" data-test="serie-actividad">
     <header class="serie__head">
       <h2><Activity :size="18" aria-hidden="true" /> {{ titulo }}</h2>
+      <span class="serie__total">Total: <strong>{{ totalGeneral }}</strong></span>
     </header>
 
-    <div class="serie__grid">
-      <div class="serie__canvas" role="img" :aria-label="titulo">
-        <Doughnut :key="chartKey" :data="chartData" :options="chartOptions" />
-        <div class="serie__centro">
-          <strong>{{ totalGeneral }}</strong>
-          <span>Total</span>
-        </div>
-      </div>
-
-      <ul class="serie__meses">
-        <li v-for="mes in meses" :key="mes.clave" class="serie__mes">
-          <span class="serie__mes-nombre">{{ mes.etiqueta }}</span>
-          <span class="serie__mes-valores">
-            <strong class="ok">{{ mes.completadas }}</strong> comp.
-            ·
-            <strong class="err">{{ mes.rechazadas }}</strong> rech.
-          </span>
-        </li>
-      </ul>
+    <div class="serie__canvas" role="img" :aria-label="titulo">
+      <Bar :key="chartKey" :data="chartData" :options="chartOptions" />
     </div>
   </section>
 </template>
@@ -138,58 +148,15 @@ h2 {
   align-items: center;
   gap: 8px;
 }
-.serie__grid {
-  display: grid;
-  grid-template-columns: minmax(200px, 260px) 1fr;
-  gap: 20px;
-  align-items: center;
+.serie__total {
+  font-size: 0.88rem;
+  color: #4b5563;
+}
+.serie__total strong {
+  color: #111827;
 }
 .serie__canvas {
   position: relative;
-  height: 230px;
-}
-.serie__centro {
-  position: absolute;
-  inset: 0 0 32px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  pointer-events: none;
-}
-.serie__centro strong {
-  font-size: 1.5rem;
-  line-height: 1.1;
-  color: #111827;
-}
-.serie__centro span {
-  font-size: 0.78rem;
-  color: #6b7280;
-}
-.serie__meses {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-  gap: 8px;
-}
-.serie__mes {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 12px;
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
-  background: #f9fafb;
-  font-size: 0.85rem;
-}
-.serie__mes-nombre { font-weight: 600; color: #374151; }
-.serie__mes-valores { color: #6b7280; }
-.ok { color: #059669; }
-.err { color: #dc2626; }
-@media (max-width: 640px) {
-  .serie__grid { grid-template-columns: 1fr; }
+  height: 290px;
 }
 </style>

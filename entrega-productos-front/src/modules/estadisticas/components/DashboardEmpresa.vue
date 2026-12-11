@@ -20,7 +20,10 @@ const bodeguerosActivos = computed(() =>
   Number(props.resumen.resumen_bodegueros?.activos ?? totalBodegueros.value),
 )
 const bodeguerosInactivos = computed(() => Math.max(0, bodeguerosTotales.value - bodeguerosActivos.value))
-const totalCompletadas = computed(() => Number(props.resumen.estados_facturas?.recibida ?? 0))
+const totalCompletadas = computed(() => {
+  const e = props.resumen.estados_facturas ?? {}
+  return Number(e.recibida ?? 0) + Number(e.firmada ?? 0) + Number(e.completada ?? 0)
+})
 const totalFacturas = computed(() => {
   const e = props.resumen.estados_facturas ?? {}
   return (
@@ -28,6 +31,7 @@ const totalFacturas = computed(() => {
     Number(e.pendiente ?? 0) +
     Number(e.firmada ?? 0) +
     Number(e.recibida ?? 0) +
+    Number(e.completada ?? 0) +
     Number(e.rechazada ?? 0)
   )
 })
@@ -138,7 +142,7 @@ const rankingBodeguerosOrdenado = computed(() =>
 
     <GraficoActividadMensual
       :serie="resumen.serie_temporal"
-      titulo="Entregas completadas vs rechazadas"
+      titulo="Facturas por mes y estado"
     />
   </div>
 </template>

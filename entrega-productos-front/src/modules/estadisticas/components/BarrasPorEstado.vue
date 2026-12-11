@@ -22,14 +22,17 @@ const chartKey = computed(() =>
   (props.datos ?? []).map((d) => `${d.etiqueta}:${d.valor}`).join('|'),
 )
 
+const PALETA = ['#10b981', '#f59e0b', '#ef4444', '#2563eb', '#6366f1']
+
 const chartData = computed(() => ({
   labels: props.datos.map((d) => d.etiqueta),
   datasets: [
     {
       label: props.titulo || 'Total',
       data: props.datos.map((d) => Math.max(0, Number(d.valor) || 0)),
-      backgroundColor: '#2563eb',
+      backgroundColor: props.datos.map((_, idx) => PALETA[idx % PALETA.length]),
       borderRadius: 6,
+      maxBarThickness: 36,
     },
   ],
 }))
@@ -40,6 +43,7 @@ const chartOptions = computed(() => ({
   indexAxis: 'y',
   responsive: true,
   maintainAspectRatio: false,
+  layout: { padding: { right: 64 } },
   plugins: {
     legend: { display: false },
     valoresBarras: { moneda: props.moneda },

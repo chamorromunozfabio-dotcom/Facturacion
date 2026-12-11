@@ -13,6 +13,7 @@ const props = defineProps({
   empresas: { type: Array, default: () => [] },
   empresaId: { type: [String, Number], default: '' },
   bodegas: { type: Array, default: () => [] },
+  bodegasDestino: { type: Array, default: null },
   esCredito: { type: Boolean, default: false },
 })
 
@@ -20,6 +21,10 @@ defineEmits(['marcar', 'buscar-cliente', 'update:empresaId'])
 
 const esTraslado = computed(() => props.form.tipo_factura === 'traslado')
 const bodegasDestino = computed(() => {
+  if (!props.form.bodega_id) return []
+  if (Array.isArray(props.bodegasDestino)) {
+    return props.bodegasDestino.filter((b) => String(b.id) !== String(props.form.bodega_id))
+  }
   const origen = props.bodegas.find((b) => String(b.id) === String(props.form.bodega_id))
   return props.bodegas.filter((b) => {
     if (String(b.id) === String(props.form.bodega_id)) return false
@@ -111,9 +116,12 @@ const bodegasDestino = computed(() => {
       <select
         v-model="form.bodega_destino_id"
         data-test="field-bodega_destino_id"
+        :disabled="!form.bodega_id"
         @change="$emit('marcar', 'bodega_destino_id')"
       >
-        <option value="">Selecciona la bodega destino…</option>
+        <option value="">
+          {{ form.bodega_id ? 'Selecciona la bodega destino…' : 'Primero selecciona la bodega origen…' }}
+        </option>
         <option v-for="bodega in bodegasDestino" :key="bodega.id" :value="bodega.id">
           {{ bodega.nombre }}
         </option>

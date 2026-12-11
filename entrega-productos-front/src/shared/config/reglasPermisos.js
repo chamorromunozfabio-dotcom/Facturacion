@@ -30,7 +30,7 @@ const RULES = {
     roles: [],
     permisos: [],
     empresas: [],
-    facturas: ['view', 'create', 'edit', 'delete', 'entregar', 'recibir', 'pdf'],
+    facturas: ['view', 'create', 'edit', 'delete', 'recibir', 'pdf'],
     estadisticas: ['view'],
   },
   bodeguero: {
@@ -38,12 +38,8 @@ const RULES = {
     tipos: ['view', 'create', 'edit', 'delete'],
     // El bodeguero no accede al módulo Bodegas ni Usuarios; la empresa gestiona las bodegas.
     bodegas: [],
-    facturas: ['view', 'create', 'edit', 'delete', 'entregar', 'recibir', 'aceptar', 'rechazar', 'pdf'],
+    facturas: ['view', 'create', 'edit', 'delete', 'recibir', 'aceptar', 'rechazar', 'pdf'],
     estadisticas: ['view'],
-  },
-  cliente: {
-    facturas: [],
-    estadisticas: [],
   },
 }
 

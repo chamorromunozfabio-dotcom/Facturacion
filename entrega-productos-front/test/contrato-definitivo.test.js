@@ -116,27 +116,27 @@ describe('Test 33 — Contrato definitivo del backend', () => {
     expect(bodegas.create).toHaveBeenCalledWith(expect.objectContaining(datos))
   })
 
-  it('Usuarios acepta PA y deja opcionales los datos del cliente', async () => {
+  it('Usuarios acepta PA y deja opcionales los datos adicionales del usuario', async () => {
     const wrapper = mount(UsuariosView)
     await flushPromises()
     await wrapper.find('[data-test="create"]').trigger('click')
-    await wrapper.find('[data-test="field-rol_id"]').setValue('3')
+    await wrapper.find('[data-test="field-rol_id"]').setValue('1')
 
     expect(wrapper.find('[data-test="field-ciudad"]').exists()).toBe(true)
     const tipos = wrapper.findAll('[data-test="field-tipo_documento"] option').map((o) => o.text())
     expect(tipos).toContain('PA')
 
     await wrapper.find('[data-test="field-nombre"]').setValue('Pedro')
-    await wrapper.find('[data-test="field-correo"]').setValue('pedro@cliente.com')
+    await wrapper.find('[data-test="field-correo"]').setValue('pedro@bodega.com')
     await wrapper.find('[data-test="field-contrasena"]').setValue('Clave123*')
     await wrapper.find('form').trigger('submit')
     await flushPromises()
 
     expect(usuarios.create).toHaveBeenCalledWith({
       nombre: 'Pedro',
-      correo: 'pedro@cliente.com',
+      correo: 'pedro@bodega.com',
       contrasena: 'Clave123*',
-      rol_id: 3,
+      rol_id: 1,
     })
   })
 })

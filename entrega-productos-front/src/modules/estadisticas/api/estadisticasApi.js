@@ -63,20 +63,38 @@ function fechaDe(registro, ...campos) {
 }
 
 function necesitaEnriquecer(data, params = {}) {
-  const sinRango = !params?.fecha_inicio && !params?.fecha_fin
-  const hayFiltro = Boolean(
-    params?.empresa_id ||
-      params?.bodega_id ||
-      params?.bodeguero_id ||
-      params?.estado ||
-      params?.fecha_inicio ||
-      params?.fecha_fin,
-  )
-  if (sinRango || hayFiltro) return true
   const rol = data?.generado_para
   if (rol === 'admin') return true
   const estados = data?.estados_facturas
-  return !estados || Object.values(estados).every((v) => Number(v ?? 0) === 0)
+  const estadosVacios =
+    !estados || Object.values(estados).every((v) => Number(v ?? 0) === 0)
+  const serieValida =
+    Array.isArray(data?.serie_temporal) &&
+    data.serie_temporal.some((p) => p && 'pendiente' in p)
+  const facturacionVacia =
+    !data?.facturacion ||
+    (Number(data.facturacion.facturado ?? 0) === 0 &&
+      Number(data.facturacion.por_facturar ?? 0) === 0 &&
+      Number(data.facturacion.rechazado ?? 0) === 0)
+  if (estadosVacios || !serieValida || facturacionVacia) return true
+  if (params?.bodega_id && (!Array.isArray(data?.por_tipo) || data.por_tipo.length === 0)) {
+    return true
+  }
+  return false
+}
+
+function esEstadoPendiente(estado) {
+  const norm = String(estado ?? '').trim().toLowerCase()
+  return norm === 'emitida' || norm === 'entregada' || norm === 'pendiente'
+}
+
+function esEstadoCompletada(estado) {
+  const norm = String(estado ?? '').trim().toLowerCase()
+  return norm === 'firmada' || norm === 'recibida' || norm === 'completada'
+}
+
+function esEstadoRechazada(estado) {
+  return String(estado ?? '').trim().toLowerCase() === 'rechazada'
 }
 
 function construirSerieTemporal(facturas) {
@@ -84,9 +102,19 @@ function construirSerieTemporal(facturas) {
   for (const f of facturas) {
     const fecha = String(fechaDe(f, 'fecha_emision', 'created_at', 'creado_en', 'fecha')).slice(0, 10)
     if (!fecha) continue
-    const actual = mapa.get(fecha) ?? { fecha, completadas: 0, rechazadas: 0 }
-    if (f.estado === 'recibida') actual.completadas += 1
-    else if (f.estado === 'rechazada') actual.rechazadas += 1
+    const actual = mapa.get(fecha) ?? {
+      fecha,
+      pendiente: 0,
+      completadas: 0,
+      rechazadas: 0,
+    }
+    if (esEstadoPendiente(f.estado)) {
+      actual.pendiente += 1
+    } else if (esEstadoCompletada(f.estado)) {
+      actual.completadas += 1
+    } else if (esEstadoRechazada(f.estado)) {
+      actual.rechazadas += 1
+    }
     mapa.set(fecha, actual)
   }
   return Array.from(mapa.values()).sort((a, b) => a.fecha.localeCompare(b.fecha))
@@ -163,16 +191,13 @@ async function enriquecerDesdeRecursos(data, params = {}) {
       return false
     }
     if (rol !== 'admin' && params.estado) {
-      const est = f.estado === 'entregada' ? 'pendiente' : f.estado
       if (params.estado === 'pendientes' || params.estado === 'pendiente') {
-        if (est !== 'pendiente' && est !== 'emitida') return false
-      } else if (params.estado === 'completadas' || params.estado === 'completada') {
-        if (rol === 'cliente' ? est !== 'firmada' && est !== 'recibida' : est !== 'recibida') return false
-      } else if (params.estado === 'aceptadas') {
-        if (est !== 'firmada' && est !== 'recibida') return false
+        if (!esEstadoPendiente(f.estado)) return false
+      } else if (params.estado === 'completadas' || params.estado === 'completada' || params.estado === 'aceptadas') {
+        if (!esEstadoCompletada(f.estado)) return false
       } else if (params.estado === 'rechazadas' || params.estado === 'rechazada') {
-        if (est !== 'rechazada') return false
-      } else if (est !== params.estado) {
+        if (!esEstadoRechazada(f.estado)) return false
+      } else if (String(f.estado ?? '').toLowerCase() !== String(params.estado).toLowerCase()) {
         return false
       }
     }
@@ -195,59 +220,72 @@ async function enriquecerDesdeRecursos(data, params = {}) {
   const sinRango = !params?.fecha_inicio && !params?.fecha_fin
   const estadosVacios =
     !data.estados_facturas || Object.values(data.estados_facturas).every((v) => Number(v ?? 0) === 0)
+  const facturacionVacia =
+    !data.facturacion ||
+    (Number(data.facturacion.facturado ?? 0) === 0 &&
+      Number(data.facturacion.por_facturar ?? 0) === 0 &&
+      Number(data.facturacion.rechazado ?? 0) === 0)
   const hayFiltroActivo = Boolean(
     params.empresa_id || params.bodega_id || params.bodeguero_id || params.estado || params.fecha_inicio || params.fecha_fin,
   )
 
-  if (facturasRes?.ok && (sinRango || estadosVacios || hayFiltroActivo)) {
-    const contar = (est) =>
-      facturasAll.filter((f) => (f.estado === 'entregada' ? 'pendiente' : f.estado) === est).length
-    resultado.estados_facturas = {
-      emitida: contar('emitida'),
-      pendiente: contar('pendiente'),
-      firmada: contar('firmada'),
-      recibida: contar('recibida'),
-      rechazada: contar('rechazada'),
+  if (facturasRes?.ok && (estadosVacios || !Array.isArray(data.serie_temporal) || data.serie_temporal.length === 0)) {
+    const pendientesCount = facturasAll.filter((f) => esEstadoPendiente(f.estado)).length
+    const completadasCount = facturasAll.filter((f) => esEstadoCompletada(f.estado)).length
+    const rechazadasCount = facturasAll.filter((f) => esEstadoRechazada(f.estado)).length
+    if (estadosVacios) {
+      resultado.estados_facturas = {
+        emitida: 0,
+        pendiente: pendientesCount,
+        firmada: 0,
+        recibida: completadasCount,
+        rechazada: rechazadasCount,
+      }
     }
     const serieReal = construirSerieTemporal(facturasAll)
+    const tienePendiente =
+      Array.isArray(data.serie_temporal) &&
+      data.serie_temporal.some((p) => p && 'pendiente' in p)
     if (
-      params.bodega_id ||
-      params.estado ||
       !Array.isArray(data.serie_temporal) ||
-      data.serie_temporal.length === 0
+      data.serie_temporal.length === 0 ||
+      (!tienePendiente && serieReal.length > 0)
     ) {
       resultado.serie_temporal = serieReal
     }
-    const sumarMonto = (estados) =>
+  }
+
+  if (facturasRes?.ok && facturacionVacia) {
+    const sumarMontoPor = (predicado) =>
       facturasAll
-        .filter((f) => estados.includes(f.estado === 'entregada' ? 'pendiente' : f.estado))
+        .filter((f) => predicado(f.estado))
         .reduce((acc, f) => acc + (Number(f.total ?? f.valor_total ?? f.monto ?? 0) || 0), 0)
     resultado.facturacion = {
       cantidad: facturasAll.length,
-      facturado: sumarMonto(['recibida']),
-      por_facturar: sumarMonto(['emitida', 'pendiente', 'firmada']),
-      rechazado: sumarMonto(['rechazada']),
+      facturado: sumarMontoPor(esEstadoCompletada),
+      por_facturar: sumarMontoPor(esEstadoPendiente),
+      rechazado: sumarMontoPor(esEstadoRechazada),
     }
+  }
+
+  if (facturasRes?.ok && (sinRango || estadosVacios || hayFiltroActivo)) {
+    const pendientesCount = facturasAll.filter((f) => esEstadoPendiente(f.estado)).length
+    const completadasCount = facturasAll.filter((f) => esEstadoCompletada(f.estado)).length
+    const rechazadasCount = facturasAll.filter((f) => esEstadoRechazada(f.estado)).length
     if (rol === 'bodeguero') {
-      const recibidasB = facturasAll.filter((f) => f.estado === 'recibida').length
-      const emitidasB = facturasAll.filter((f) => f.estado === 'emitida').length
-      const pendientesB = facturasAll.filter(
-        (f) => f.estado === 'pendiente' || f.estado === 'entregada',
-      ).length
-      const rechazadasB = facturasAll.filter((f) => f.estado === 'rechazada').length
       const totB = facturasAll.length
       resultado.meta_turno = {
-        completadas: recibidasB,
+        completadas: completadasCount,
         total_asignadas: totB,
-        porcentaje: totB ? Number(((recibidasB / totB) * 100).toFixed(1)) : 0,
+        porcentaje: totB ? Number(((completadasCount / totB) * 100).toFixed(1)) : 0,
       }
       resultado.cola_operativa = {
-        por_despachar: emitidasB,
-        esperando_firma: pendientesB,
-        rechazadas: rechazadasB,
+        por_despachar: pendientesCount,
+        esperando_firma: 0,
+        rechazadas: rechazadasCount,
       }
       resultado.incidencias_recientes = facturasAll
-        .filter((f) => f.estado === 'rechazada')
+        .filter((f) => esEstadoRechazada(f.estado))
         .slice(0, 5)
         .map((f) => ({
           factura_id: f.id,
@@ -311,9 +349,9 @@ async function enriquecerDesdeRecursos(data, params = {}) {
             const fBodNombre = String(f.bodega_nombre ?? f.bodega?.nombre ?? '').trim().toLowerCase()
             return Boolean(sucNombre) && fBodNombre === sucNombre
           })
-          const comp = fs.filter((f) => f.estado === 'recibida').length
-          const rech = fs.filter((f) => f.estado === 'rechazada').length
-          const pend = fs.filter((f) => f.estado !== 'recibida' && f.estado !== 'rechazada').length
+          const comp = fs.filter((f) => esEstadoCompletada(f.estado)).length
+          const rech = fs.filter((f) => esEstadoRechazada(f.estado)).length
+          const pend = fs.filter((f) => esEstadoPendiente(f.estado)).length
           return {
             ...suc,
             emitidas: fs.length,
@@ -348,7 +386,7 @@ async function enriquecerDesdeRecursos(data, params = {}) {
             if (b.bodega && bodNombre) return String(bodNombre) === String(b.bodega)
             return false
           })
-          const completadasList = fs.filter((f) => f.estado === 'recibida')
+          const completadasList = fs.filter((f) => esEstadoCompletada(f.estado))
           const comp = completadasList.length
           const totalFacturado = completadasList.reduce(
             (acc, f) => acc + (Number(f.total ?? f.valor_total ?? f.monto ?? 0) || 0),
@@ -404,7 +442,7 @@ async function enriquecerDesdeRecursos(data, params = {}) {
       (rol === 'bodeguero' || rol === 'empresa') &&
       (params.bodega_id || params.estado || !Array.isArray(data.por_tipo) || data.por_tipo.length === 0)
     ) {
-      const completadasParaProductos = facturasAll.filter((f) => f.estado === 'recibida')
+      const completadasParaProductos = facturasAll.filter((f) => esEstadoCompletada(f.estado))
       let facturasConDetalle = completadasParaProductos.filter(
         (f) => Array.isArray(f.detalle) && f.detalle.length > 0,
       )
@@ -547,7 +585,7 @@ async function enriquecerDesdeRecursos(data, params = {}) {
       empresas_activas: empresasActivas,
       empresas_pendientes: empresasPendientes,
       empresas_suspendidas_rechazadas: empresasSusp,
-      clientes_globales: usuariosPorRol.cliente ?? data.gobernanza?.clientes_globales ?? 0,
+      clientes_globales: data.gobernanza?.clientes_globales ?? 0,
       volumen_facturas: totalFacturas,
     }
 
@@ -568,8 +606,8 @@ async function enriquecerDesdeRecursos(data, params = {}) {
     if (empresasRes?.ok && facturasRes?.ok) {
       resultado.ranking_empresas = empresasFiltradas.map((emp) => {
         const facs = facturasAll.filter((f) => Number(f.empresa_id) === Number(emp.id))
-        const completadas = facs.filter((f) => f.estado === 'recibida')
-        const noRechazadas = facs.filter((f) => f.estado !== 'rechazada')
+        const completadas = facs.filter((f) => esEstadoCompletada(f.estado))
+        const noRechazadas = facs.filter((f) => !esEstadoRechazada(f.estado))
         const totalFacturado = completadas.reduce(
           (acc, f) => acc + (Number(f.total ?? f.valor_total ?? f.monto ?? 0) || 0),
           0,
@@ -601,7 +639,9 @@ async function enriquecerDesdeRecursos(data, params = {}) {
  */
 export async function getResumen(params = {}) {
   if (catalogsMocks) return mockResumenEstadisticas(params)
-  const response = await api.get('/estadisticas/resumen', { params })
+  const response = await api.get('/estadisticas/resumen', {
+    params: { agrupar_por: 'mes', ...params },
+  })
   return enriquecerDesdeRecursos(response.data, params)
 }
 

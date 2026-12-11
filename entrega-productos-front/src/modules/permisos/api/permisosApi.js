@@ -1,3 +1,10 @@
 import { createCrudResource } from '../../catalogos/api/crudApi'
 
-export default createCrudResource('permisos')
+const basePermisos = createCrudResource('permisos')
+
+export default {
+  ...basePermisos,
+  list(params = {}) {
+    return basePermisos.list({ estado: true, ...params })
+  },
+}

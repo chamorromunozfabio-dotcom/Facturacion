@@ -3,7 +3,6 @@
 export const ROLES_POR_DEFECTO = [
   { value: 1, label: 'admin' },
   { value: 2, label: 'bodeguero' },
-  { value: 3, label: 'cliente' },
 ]
 
 export const IDS_POR_DEFECTO = Object.fromEntries(

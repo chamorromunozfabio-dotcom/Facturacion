@@ -5,25 +5,39 @@ import StatusBadge from '../../../shared/ui/StatusBadge.vue'
 import { computed, ref, watch } from 'vue'
 import bodegasApi from '../api/bodegasApi'
 import usuariosApi from '../api/usuariosApi'
-import BodeguerosEmpresaCrud from '../components/BodeguerosEmpresaCrud.vue'
 import { useAuthStore } from '../../auth/store/authStore'
 import { useCrud } from '../composables/useCrud'
 import { BODEGA_FIELDS } from '../utils/camposBodegas'
+import MiEmpresaPanel from '../../empresas/components/MiEmpresaPanel.vue'
 import EmpresaSelect from '../../empresas/components/EmpresaSelect.vue'
 import { campoEmpresa, empresaParams, nombreEmpresaDe, useEmpresaFiltro } from '../../empresas/composables/useEmpresaFiltro'
+
+const props = defineProps({
+  hideHeader: { type: Boolean, default: false },
+  fixedEmpresaId: { type: [Number, String], default: null },
+})
 
 // El admin asigna empresa y dueño; la empresa asigna dueño entre sus bodegueros.
 const auth = useAuthStore()
 const { esAdmin, empresaId, empresaOpciones } = useEmpresaFiltro()
+const tieneEmpresaFija = computed(
+  () => props.fixedEmpresaId !== null && props.fixedEmpresaId !== '',
+)
+watch(
+  () => props.fixedEmpresaId,
+  (val) => {
+    if (val !== null && val !== '') empresaId.value = String(val)
+  },
+  { immediate: true },
+)
 const esEmpresa = computed(() => auth.role === 'empresa')
 const puedeElegirDueno = computed(() => esAdmin.value || esEmpresa.value)
 const bodeguerosLista = ref([])
 const bodegueroOptions = ref([])
-const tab = ref('bodegas')
 
 const columns = computed(() => [
   { key: 'nombre', label: 'Nombre' },
-  ...(esAdmin.value ? [{ key: 'empresa_nombre', label: 'Empresa' }] : []),
+  ...(esAdmin.value && !tieneEmpresaFija.value ? [{ key: 'empresa_nombre', label: 'Empresa' }] : []),
   ...(puedeElegirDueno.value
     ? [{ key: 'bodeguero_nombre', label: 'Responsable' }]
     : [{ key: 'recibe_nombre', label: 'Responsable' }]),
@@ -63,7 +77,7 @@ const formFields = computed(() => {
         },
       ]
     : []
-  return [...(esAdmin.value ? [campoEmpresa(empresaOpciones.value)] : []), ...generales, ...dueno]
+  return [...(esAdmin.value && !tieneEmpresaFija.value ? [campoEmpresa(empresaOpciones.value)] : []), ...generales, ...dueno]
 })
 
 const emptyForm = () => Object.fromEntries(formFields.value.map((field) => [field.key, '']))
@@ -109,7 +123,9 @@ function cleanPayload(payload) {
     Object.entries(payload).filter(([key]) => key !== 'bodeguero_id'),
   )
   if (typeof limpio.codigo === 'string') limpio.codigo = limpio.codigo.trim().toUpperCase()
-  if (esAdmin.value && limpio.empresa_id !== undefined) {
+  if (tieneEmpresaFija.value) {
+    limpio.empresa_id = Number(props.fixedEmpresaId)
+  } else if (esAdmin.value && limpio.empresa_id !== undefined) {
     limpio.empresa_id = Number(limpio.empresa_id)
   }
   if (puedeElegirDueno.value && payload.bodeguero_id) {
@@ -192,9 +208,13 @@ watch(
 </script>
 
 <template>
-  <CrudPage
-    titulo="Bodegas"
-    descripcion="Administra las bodegas y sus datos de contacto."
+  <section class="bodegas-page">
+    <MiEmpresaPanel v-if="esEmpresa && !props.hideHeader" />
+
+    <CrudPage
+      v-else
+      :titulo="props.hideHeader ? '' : 'Bodegas'"
+      :descripcion="props.hideHeader ? '' : 'Administra las bodegas y sus datos de contacto.'"
     :alert="alert"
     :columns="columns"
     :rows="rows"
@@ -248,14 +268,19 @@ watch(
       </span>
     </template>
     <template #filter>
-      <EmpresaSelect v-if="esAdmin" v-model="empresaId" :empresas="empresaOpciones" />
-      <LimpiarFiltrosBtn :visible="Boolean(empresaId || q)" @click="empresaId = ''; q = ''" />
+      <EmpresaSelect v-if="esAdmin && !tieneEmpresaFija" v-model="empresaId" :empresas="empresaOpciones" />
+      <LimpiarFiltrosBtn
+        :visible="Boolean((!tieneEmpresaFija && empresaId) || q)"
+        @click="if (!tieneEmpresaFija) empresaId = ''; q = ''"
+      />
     </template>
   </CrudPage>
+  </section>
 </template>
 
 <style scoped>
-.tabs { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
-.tabs__btn { border: 1px solid #d1d5db; background: #fff; color: #374151; border-radius: 999px; padding: 7px 14px; font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
-.tabs__btn.activo { background: #0f766e; border-color: #0f766e; color: #fff; }
+.bodegas-page { display: flex; flex-direction: column; gap: 16px; }
+.bodegas-page__header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.bodegas-page__header h1 { margin: 0; font-size: 1.5rem; }
+.bodegas-page__header p { margin: 4px 0 0; color: #6b7280; font-size: 0.9rem; }
 </style>

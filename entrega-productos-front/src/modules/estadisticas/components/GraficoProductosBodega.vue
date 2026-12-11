@@ -26,7 +26,7 @@ ChartJS.register(
 
 const props = defineProps({
   titulo: { type: String, default: 'Productos más facturados' },
-  tipo: { type: String, default: 'doughnut' },
+  tipo: { type: String, default: 'bar' },
   productos: {
     type: Array,
     default: () => [],
@@ -113,6 +113,7 @@ const barChartOptions = computed(() => ({
   responsive: true,
   maintainAspectRatio: false,
   indexAxis: 'y',
+  layout: { padding: { right: 80 } },
   plugins: {
     legend: { display: false },
     valoresBarras: { moneda: usaMonto.value },

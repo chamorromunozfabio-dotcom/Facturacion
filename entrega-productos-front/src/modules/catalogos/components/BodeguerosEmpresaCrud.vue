@@ -7,17 +7,24 @@ import usuariosApi from '../api/usuariosApi'
 import { useCrud } from '../composables/useCrud'
 import { quitarVacios } from '../utils/helpersCrud'
 
+const props = defineProps({
+  hideHeader: { type: Boolean, default: false },
+  fixedEmpresaId: { type: [Number, String], default: null },
+})
 const emit = defineEmits(['changed'])
 const auth = useAuthStore()
+const tieneEmpresaFija = computed(
+  () => props.fixedEmpresaId !== null && props.fixedEmpresaId !== '',
+)
 
-const columns = [
+const columns = computed(() => [
   { key: 'nombre', label: 'Nombre' },
   { key: 'correo', label: 'Correo' },
-  { key: 'empresa_nombre', label: 'Empresa' },
+  ...(!tieneEmpresaFija.value ? [{ key: 'empresa_nombre', label: 'Empresa' }] : []),
   { key: 'numero_documento', label: 'Documento' },
   { key: 'telefono', label: 'Teléfono' },
   { key: 'estado', label: 'Estado' },
-]
+])
 
 const baseFields = [
   { key: 'nombre', label: 'Nombre', required: true, maxLength: 100 },
@@ -107,11 +114,19 @@ const {
   }),
   cleanPayload: (payload) => {
     const clean = quitarVacios(payload)
-    delete clean.rol_id
-    delete clean.empresa_id
+    if (tieneEmpresaFija.value) {
+      clean.rol_id = 2
+      clean.empresa_id = Number(props.fixedEmpresaId)
+    } else {
+      delete clean.rol_id
+      delete clean.empresa_id
+    }
     return clean
   },
-  paramsExtra: () => ({ rol: 'bodeguero' }),
+  paramsExtra: () => ({
+    rol: 'bodeguero',
+    ...(tieneEmpresaFija.value ? { empresa_id: Number(props.fixedEmpresaId) } : {}),
+  }),
   duplicateMessage: 'Ya existe un usuario con ese correo. Probá con otro.',
   mensajes: {
     creado: (clean) => `Bodeguero "${clean.nombre}" creado. Ya puedes asignarle bodegas.`,
@@ -135,8 +150,12 @@ async function confirmarEliminar() {
 
 <template>
   <CrudPage
-    titulo="Mis bodegueros"
-    descripcion="Crea, edita o elimina los bodegueros de tu empresa para asignarlos a tus bodegas."
+    :titulo="props.hideHeader ? '' : 'Bodegueros'"
+    :descripcion="
+      props.hideHeader
+        ? ''
+        : 'Crea, edita o elimina los bodegueros de tu empresa para asignarlos a tus bodegas.'
+    "
     :alert="alert"
     :columns="columns"
     :rows="rows"

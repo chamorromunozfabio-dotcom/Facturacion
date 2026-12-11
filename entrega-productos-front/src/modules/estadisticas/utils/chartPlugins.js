@@ -78,8 +78,10 @@ export const pluginValoresBarras = {
           ctx.fillText(texto, cx, props.y)
         } else {
           const alto = Math.abs(props.base - props.y)
-          const cy = alto >= 22 ? (props.y + props.base) / 2 : props.y - 10
-          ctx.fillStyle = alto >= 22 ? '#ffffff' : '#111827'
+          const apilada = Boolean(chart.options?.scales?.y?.stacked)
+          if (apilada && alto < 16) return
+          const cy = apilada || alto >= 22 ? (props.y + props.base) / 2 : props.y - 10
+          ctx.fillStyle = apilada || alto >= 22 ? '#ffffff' : '#111827'
           ctx.fillText(texto, props.x, cy)
         }
       })

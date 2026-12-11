@@ -37,25 +37,24 @@ describe('Test 25 — Vistas por rol con iconos Lucide y transiciones', () => {
     push.mockClear()
   })
 
-  it('admin ve los módulos agrupados en submenús con iconos SVG en vez de emoji', () => {
+  it('admin ve los 5 módulos directos con iconos SVG en vez de emoji', () => {
     login('admin')
 
     const wrapper = mount(MainLayout, { global: globalOptions })
     const labels = wrapper.findAll('.menu__item').map((item) => item.text())
 
-    expect(labels).toContain('Gestión de empresas')
-    expect(labels).toContain('Empresas')
-    expect(labels).toContain('Bodegas')
-    expect(labels).toContain('Productos')
-    expect(labels).toContain('Gestión de usuarios')
-    expect(labels).toContain('Usuarios')
-    expect(labels).toContain('Roles y permisos')
-    expect(labels).toContain('Estadísticas')
-    expect(wrapper.findAll('.menu__item svg').length).toBeGreaterThanOrEqual(10)
+    expect(labels).toEqual([
+      'Inicio',
+      'Gestión de empresas',
+      'Gestión de usuarios',
+      'Facturas',
+      'Estadísticas',
+    ])
+    expect(wrapper.findAll('.menu__item svg')).toHaveLength(5)
     expect(wrapper.text()).not.toContain('🏠')
   })
 
-  it('empresa ve Inicio, Gestión de bodegas (con submenú), Productos, Facturas y Estadísticas (sin Usuarios)', () => {
+  it('empresa ve Inicio, Mi empresa, Facturas y Estadísticas (sin Usuarios)', () => {
     login('empresa')
 
     const wrapper = mount(MainLayout, { global: globalOptions })
@@ -63,10 +62,7 @@ describe('Test 25 — Vistas por rol con iconos Lucide y transiciones', () => {
 
     expect(labels).toEqual([
       'Inicio',
-      'Gestión de bodegas',
-      'Bodegas',
-      'Mis bodegueros',
-      'Productos',
+      'Mi empresa',
       'Facturas',
       'Estadísticas',
     ])
@@ -120,8 +116,6 @@ describe('Test 25 — Vistas por rol con iconos Lucide y transiciones', () => {
         'Administra tus bodegas, tu equipo y las facturas de tu empresa, y revisa sus estadísticas.',
       bodeguero:
         'Gestionas Productos, el ciclo de las facturas y consultas tus estadísticas.',
-      cliente:
-        'Consulta tus facturas, acéptalas o recházalas, descarga el PDF y revisa tus estadísticas.',
     }
 
     for (const [rol, mensaje] of Object.entries(mensajes)) {

@@ -149,13 +149,16 @@ const software = computed(() => props.factura.software ?? {})
 
     <section data-test="trazabilidad" class="detail__section">
       <h3>Trazabilidad</h3>
-      <p>Creada por: {{ trazabilidad.creada_por }}</p>
-      <p>Entrega: {{ trazabilidad.fecha_entrega || '—' }}</p>
-      <p>Respuesta: {{ trazabilidad.fecha_respuesta || '—' }}</p>
-      <p>Recepción: {{ trazabilidad.fecha_recepcion || '—' }}</p>
+      <p>Creada por: {{ trazabilidad.creada_por || '—' }}</p>
+      <p>Estado actual: {{ etiquetaEstado(factura.estado) }}</p>
+      <p v-if="trazabilidad.fecha_respuesta">Fecha de confirmación / cierre: {{ trazabilidad.fecha_respuesta }}</p>
       <p v-if="trazabilidad.motivo_rechazo" data-test="motivo-rechazo">
         Motivo de rechazo: {{ trazabilidad.motivo_rechazo }}
       </p>
+      <div v-if="esTraslado && trazabilidad.firma" data-test="detail-firma" class="detail__firma">
+        <p><strong>Firma de recepción:</strong></p>
+        <img :src="trazabilidad.firma" alt="Firma de recepción del traslado" />
+      </div>
     </section>
   </article>
 </template>

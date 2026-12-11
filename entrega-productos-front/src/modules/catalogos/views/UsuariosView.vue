@@ -1,10 +1,12 @@
 <script setup>
 import CrudPage from '../../../shared/ui/CrudPage.vue'
 import LimpiarFiltrosBtn from '../../../shared/ui/LimpiarFiltrosBtn.vue'
+import SegmentedTabs from '../../../shared/ui/SegmentedTabs.vue'
 import StatusBadge from '../../../shared/ui/StatusBadge.vue'
 import { computed, ref } from 'vue'
 import rolesApi from '../api/rolesApi'
 import usuariosApi from '../api/usuariosApi'
+import RolesView from './RolesView.vue'
 import { quitarVacios } from '../utils/helpersCrud'
 import {
   ROLES_POR_DEFECTO,
@@ -23,6 +25,16 @@ const isEmpresa = computed(() => auth.role === 'empresa')
 const { esAdmin, empresaId, empresaOpciones, cargarEmpresas } = useEmpresaFiltro()
 const roleFilter = ref('')
 const rolesDisponibles = ref([])
+const vistaActiva = ref('usuarios')
+const tabsUsuarios = [
+  { value: 'usuarios', label: 'Usuarios' },
+  { value: 'roles', label: 'Roles y permisos' },
+]
+
+function cambiarVista(vista) {
+  vistaActiva.value = vista
+  if (vista === 'usuarios') cargarRoles()
+}
 
 const roleOptions = computed(() => {
   const activos = rolesDisponibles.value
@@ -33,15 +45,15 @@ const roleOptions = computed(() => {
   return isEmpresa.value ? opciones.filter((rol) => rol.label === 'bodeguero') : opciones
 })
 
-// Las cuentas de rol `empresa` se gestionan únicamente desde el módulo Empresas.
+// Las cuentas de rol `empresa` se gestionan en Empresas y ya no existe rol `cliente`.
 const visibleRoleOptions = computed(() =>
-  roleOptions.value.filter((rol) => rol.label !== 'empresa'),
+  roleOptions.value.filter((rol) => rol.label !== 'empresa' && rol.label !== 'cliente'),
 )
 
 const rowsVisibles = computed(() =>
-  rows.value
-    .filter((usuario) => usuario.rol !== 'empresa')
-    .map((usuario) => normalizarUsuarioFila(usuario, roleOptions.value, empresaOpciones.value)),
+  rows.value.map((usuario) =>
+    normalizarUsuarioFila(usuario, roleOptions.value, empresaOpciones.value),
+  ),
 )
 
 function nombreRol(id) {
@@ -79,7 +91,6 @@ const baseFields = [
 ]
 
 const effectiveRole = computed(() => {
-  if (isBodeguero.value) return 'cliente'
   if (isEmpresa.value) return 'bodeguero'
   return roleFilter.value
 })
@@ -91,7 +102,7 @@ const fields = computed(() => {
       field.key === 'rol_id' ? { ...field, options: visibleRoleOptions.value } : { ...field },
     )
   // El admin ve siempre la ficha completa del usuario (documento, teléfono, dirección y ciudad).
-  if (esAdmin.value || nombreRol(form.value.rol_id) === 'cliente') {
+  if (esAdmin.value) {
     list.push(...camposCliente(form.value.tipo_documento))
   }
   // Multiempresa: el admin debe elegir la empresa al crear/editar un bodeguero.
@@ -111,7 +122,7 @@ async function cargarRoles() {
     const result = await rolesApi.list({ page: 1, limit: 100 })
     if (result.data?.length) rolesDisponibles.value = result.data
   } catch {
-    // Si falla, seguimos con los tres roles por defecto para no bloquear el formulario.
+    // Si falla, seguimos con los roles por defecto para no bloquear el formulario.
   }
 }
 
@@ -168,6 +179,7 @@ const {
         : String(valor)
       : valor,
   transformarFila: (usuario) => normalizarUsuarioFila(usuario, roleOptions.value, empresaOpciones.value),
+  filtrarFila: (usuario) => usuario.rol !== 'empresa' && usuario.rol !== 'cliente',
   cleanPayload,
   duplicateMessage: 'Ya existe un usuario con ese correo. Probá con otro.',
   mensajes: {
@@ -195,7 +207,19 @@ const {
 </script>
 
 <template>
+  <RolesView v-if="esAdmin && vistaActiva === 'roles'">
+    <template #header-actions>
+      <SegmentedTabs
+        :model-value="vistaActiva"
+        :options="tabsUsuarios"
+        label="Secciones de gestión de usuarios"
+        @update:model-value="cambiarVista"
+      />
+    </template>
+  </RolesView>
+
   <CrudPage
+    v-else
     titulo="Usuarios"
     descripcion="Crea usuarios y asigna su rol de acceso."
     :alert="alert"
@@ -240,6 +264,14 @@ const {
     @cancel="confirmOpen = false"
     @close-alert="alert = null"
   >
+    <template v-if="esAdmin" #header-actions>
+      <SegmentedTabs
+        :model-value="vistaActiva"
+        :options="tabsUsuarios"
+        label="Secciones de gestión de usuarios"
+        @update:model-value="cambiarVista"
+      />
+    </template>
     <template #cell-estado="{ value }">
       <StatusBadge :estado="value === false ? 'Inactivo' : 'Activo'" />
     </template>

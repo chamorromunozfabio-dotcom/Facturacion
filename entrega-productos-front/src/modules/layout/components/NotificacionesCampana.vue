@@ -10,14 +10,38 @@ const router = typeof vueRouter.useRouter === 'function' ? vueRouter.useRouter()
 
 const abierto = ref(false)
 const panelRef = ref(null)
-const leidas = ref(new Set())
+
+function claveStorage() {
+  const id = auth.user?.id ?? auth.user?.correo ?? auth.role ?? 'anon'
+  return `notif_leidas_${id}`
+}
+
+function cargarLeidas() {
+  try {
+    const raw = localStorage.getItem(claveStorage())
+    const parsed = raw ? JSON.parse(raw) : []
+    return new Set(Array.isArray(parsed) ? parsed : [])
+  } catch {
+    return new Set()
+  }
+}
+
+function guardarLeidas(set) {
+  try {
+    localStorage.setItem(claveStorage(), JSON.stringify([...set]))
+  } catch {
+    // Si localStorage no está disponible o lleno, continuamos sin romper la UI.
+  }
+}
+
+const leidas = ref(cargarLeidas())
 
 const notificaciones = computed(() => notificacionesPorRol(auth.role))
 
 watch(
-  () => auth.role,
+  () => [auth.user?.id, auth.role],
   () => {
-    leidas.value = new Set()
+    leidas.value = cargarLeidas()
     abierto.value = false
   },
 )
@@ -35,13 +59,16 @@ function cerrar() {
 }
 
 function marcarTodasLeidas() {
-  leidas.value = new Set(notificaciones.value.map((item) => item.id))
+  const next = new Set(notificaciones.value.map((item) => item.id))
+  leidas.value = next
+  guardarLeidas(next)
 }
 
 async function abrirNotificacion(item) {
   const next = new Set(leidas.value)
   next.add(item.id)
   leidas.value = next
+  guardarLeidas(next)
   cerrar()
   if (router && item.to) await router.push(item.to)
 }

@@ -5,6 +5,7 @@ import AlertMessage from "../../../shared/ui/AlertMessage.vue";
 import ConfirmDelete from "../../../shared/ui/ConfirmDelete.vue";
 import DataTable from "../../../shared/ui/DataTable.vue";
 import LimpiarFiltrosBtn from "../../../shared/ui/LimpiarFiltrosBtn.vue";
+import FacturaFirmaModal from "../components/FacturaFirmaModal.vue";
 import EmpresaSelect from "../../empresas/components/EmpresaSelect.vue";
 import FacturaForm from "../components/FacturaForm.vue";
 import FacturaDetailModal from "../components/FacturaDetailModal.vue";
@@ -21,7 +22,6 @@ const {
   canCreate,
   canEdit,
   canDelete,
-  canEntregar,
   canRecibir,
   canAceptar,
   canRechazar,
@@ -41,14 +41,21 @@ const {
   estadoFilter,
   loading,
   alert,
-  entregar,
   recibir,
   detailOpen,
   detalle,
   detailLoading,
+  esCreadorDetalle,
   openDetail,
   closeDetail,
+  firmaFactura,
+  firmaOpen,
+  firma,
+  firmaError,
+  firmaSaving,
   openAceptar,
+  confirmarAceptar,
+  closeFirma,
   rechazoFactura,
   rechazoOpen,
   motivo,
@@ -66,6 +73,7 @@ const {
   abrirPdf,
   cerrarPdf,
   catalogos,
+  cargarBodegasDestino,
   clienteQuery,
   formOpen,
   editingId,
@@ -217,6 +225,7 @@ const {
       :cliente-query="clienteQuery"
       :empresas="esAdmin ? empresaOpciones : []"
       :bodegas="catalogos.bodegas"
+      :bodegas-destino="catalogos.bodegasDestino"
       :tipos="catalogos.tipos"
       :submit-label="editingId ? 'Guardar cambios' : 'Crear factura'"
       :loading="saving"
@@ -224,6 +233,7 @@ const {
       @submit="save"
       @close="closeForm"
       @buscar-cliente="clienteQuery = $event"
+      @bodega-origen-change="cargarBodegasDestino"
     />
 
     <FacturaDetailModal
@@ -233,16 +243,15 @@ const {
       :mostrar-empresa="esAdmin || esCliente"
       :can-aceptar="canAceptar"
       :can-rechazar="canRechazar"
-      :can-entregar="canEntregar"
       :can-recibir="canRecibir"
       :can-edit="canEdit"
       :can-delete="canDelete"
       :can-pdf="canPdf"
       :es-cliente="esCliente"
+      :es-creador="esCreadorDetalle"
       @close="closeDetail"
       @aceptar="openAceptar"
       @rechazar="openRechazar"
-      @entregar="entregar"
       @recibir="recibir"
       @pdf="abrirPdf"
       @editar="(f) => { closeDetail(); openEdit(f) }"
@@ -265,7 +274,7 @@ const {
       :message="
         formModel.tipo_factura === 'traslado'
           ? '¿Estás seguro de crear este traslado? Al confirmarlo, se enviará inmediatamente a la bodega de destino y no podrás modificarlo.'
-          : '¿Estás seguro de crear la factura? Al confirmarla, quedará lista y emitida para entregar al cliente.'
+          : '¿Estás seguro de crear esta venta? Al confirmarla, quedará completada de forma definitiva y ya no podrás editarla, eliminarla ni rechazarla.'
       "
       confirm-label="Sí, crear"
       loading-label="Creando..."
@@ -283,6 +292,16 @@ const {
       :saving="rechazoSaving"
       @close="closeRechazo"
       @confirm="confirmarRechazo"
+    />
+
+    <FacturaFirmaModal
+      :open="firmaOpen"
+      :factura="firmaFactura"
+      v-model:firma="firma"
+      :error="firmaError"
+      :saving="firmaSaving"
+      @close="closeFirma"
+      @confirm="confirmarAceptar"
     />
 
     <ConfirmDelete

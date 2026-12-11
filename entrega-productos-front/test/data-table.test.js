@@ -70,4 +70,32 @@ describe('Test 9 — DataTable', () => {
 
     expect(wrapper.text()).toContain('No hay registros')
   })
+
+  it('pagina en cliente si llegan más filas que el límite y muestra el rango real', () => {
+    const filas = Array.from({ length: 12 }, (_, idx) => ({
+      id: idx + 1,
+      nombre: `Item ${idx + 1}`,
+      direccion: null,
+    }))
+    const wrapper = mountTable({ rows: filas, total: 12, page: 1, limit: 10 })
+
+    expect(wrapper.findAll('tbody tr')).toHaveLength(10)
+    expect(wrapper.text()).toContain('Mostrando 1-10 de 12')
+
+    const page2 = mountTable({ rows: filas, total: 12, page: 2, limit: 10 })
+    expect(page2.findAll('tbody tr')).toHaveLength(2)
+    expect(page2.text()).toContain('Mostrando 11-12 de 12')
+  })
+
+  it('muestra el rango real cuando el backend devuelve menos filas que limit', () => {
+    const filas = [
+      { id: 1, nombre: 'Uno', direccion: null },
+      { id: 2, nombre: 'Dos', direccion: null },
+      { id: 3, nombre: 'Tres', direccion: null },
+    ]
+    const wrapper = mountTable({ rows: filas, total: 15, page: 1, limit: 10 })
+
+    expect(wrapper.findAll('tbody tr')).toHaveLength(3)
+    expect(wrapper.text()).toContain('Mostrando 1-3 de 15')
+  })
 })

@@ -73,7 +73,10 @@ export function useFacturaForm(props, emit) {
 
   function onTipoChange(linea, tipo, index) {
     linea.tipo_id = tipo?.id ?? ''
-    if (tipo) linea.descripcion = tipo.nombre
+    if (tipo) {
+      linea.producto_nombre = ''
+      linea.descripcion = tipo.nombre
+    }
     marcaLinea(index, 'tipo')
     if (tipo) marcaLinea(index, 'descripcion')
   }
@@ -152,15 +155,21 @@ export function useFacturaForm(props, emit) {
       medio_pago: esTraslado ? null : form.medio_pago,
       fecha_vencimiento: !esTraslado && esCredito.value ? form.fecha_vencimiento : null,
       observaciones: String(form.observaciones ?? '').trim() || null,
-      detalle: form.detalle.map((linea) => ({
-        tipo_id: linea.tipo_id ? Number(linea.tipo_id) : null,
-        descripcion: String(linea.descripcion).trim(),
-        unidad_medida: String(linea.unidad_medida).trim(),
-        cantidad: Number(linea.cantidad),
-        precio_unitario: Number(linea.precio_unitario),
-        descuento_porcentaje: Number(linea.descuento_porcentaje),
-        iva_porcentaje: Number(linea.iva_porcentaje),
-      })),
+      detalle: form.detalle.map((linea) => {
+        const tipoId = linea.tipo_id ? Number(linea.tipo_id) : null
+        const descripcion = String(linea.descripcion).trim()
+        const productoNombre = String(linea.producto_nombre || descripcion).trim()
+        return {
+          tipo_id: tipoId,
+          ...(!tipoId && productoNombre ? { producto_nombre: productoNombre } : {}),
+          descripcion,
+          unidad_medida: String(linea.unidad_medida).trim(),
+          cantidad: Number(linea.cantidad),
+          precio_unitario: Number(linea.precio_unitario),
+          descuento_porcentaje: Number(linea.descuento_porcentaje),
+          iva_porcentaje: Number(linea.iva_porcentaje),
+        }
+      }),
     }
 
     emit('update:modelValue', payload)

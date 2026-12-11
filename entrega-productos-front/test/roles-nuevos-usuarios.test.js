@@ -153,6 +153,6 @@ describe('Test 42 — Roles nuevos del backend disponibles para asignar a usuari
     // nombre desde GET /roles (cuando el backend lo cree).
     expect(
       wrapper.findAll('[data-test="field-rol_id"] option').map((op) => op.text()),
-    ).toEqual(['admin', 'bodeguero', 'cliente'])
+    ).toEqual(['admin', 'bodeguero'])
   })
 })

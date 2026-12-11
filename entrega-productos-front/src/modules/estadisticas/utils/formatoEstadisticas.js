@@ -67,7 +67,7 @@ function normalizarEstadosFacturas(data) {
       emitida: Number(directo.emitida ?? 0),
       pendiente: Number(directo.pendiente ?? directo.entregada ?? 0),
       firmada: Number(directo.firmada ?? 0),
-      recibida: Number(directo.recibida ?? 0),
+      recibida: Number(directo.recibida ?? directo.completada ?? 0),
       rechazada: Number(directo.rechazada ?? 0),
     }
   }
@@ -80,7 +80,7 @@ function normalizarEstadosFacturas(data) {
     emitida: sumaEstado(['emitida']),
     pendiente: sumaEstado(['pendiente', 'entregada']),
     firmada: sumaEstado(['firmada']),
-    recibida: sumaEstado(['recibida']),
+    recibida: sumaEstado(['recibida', 'completada']),
     rechazada: sumaEstado(['rechazada']),
   }
 }
@@ -107,8 +107,8 @@ function adaptarAdmin(data) {
       }))
 
   const estadosFacturas = normalizarEstadosFacturas(data)
-  const completadas = estadosFacturas.recibida
-  const transito = estadosFacturas.emitida + estadosFacturas.pendiente + estadosFacturas.firmada
+  const completadas = estadosFacturas.recibida + estadosFacturas.firmada
+  const transito = estadosFacturas.emitida + estadosFacturas.pendiente
   const rechazadas = estadosFacturas.rechazada
   const totalEstados = completadas + transito + rechazadas
 

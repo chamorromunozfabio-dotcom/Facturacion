@@ -22,8 +22,8 @@ const clientRow = {
   id: 3,
   nombre: 'Juan Pérez',
   correo: 'juan@cliente.com',
-  rol: 'cliente',
-  rol_id: 3,
+  rol: 'auditor',
+  rol_id: 8,
   tipo_documento: 'CC',
   numero_documento: '1020304050',
   telefono: '3001234567',
@@ -40,7 +40,7 @@ describe('Test 19 — UsuariosView (roles y campos condicionales)', () => {
       data: [
         { id: 1, nombre: 'admin' },
         { id: 2, nombre: 'bodeguero' },
-        { id: 3, nombre: 'cliente' },
+        { id: 8, nombre: 'auditor' },
       ],
       total: 3,
       page: 1,
@@ -61,17 +61,16 @@ describe('Test 19 — UsuariosView (roles y campos condicionales)', () => {
     expect(wrapper.text()).toContain('Juan Pérez')
   })
 
-  it('el bodeguero solo pide clientes y no ve botones de cambio', async () => {
+  it('el bodeguero no ve filtro de rol ni botones de cambio', async () => {
     useAuthStore().saveSession('token-123', { nombre: 'Luis', rol: 'bodeguero' })
 
     const wrapper = mount(UsuariosView)
     await flushPromises()
 
-    expect(api.list).toHaveBeenCalledWith({ q: '', page: 1, limit: 10, rol: 'cliente' })
+    expect(api.list).toHaveBeenCalledWith({ q: '', page: 1, limit: 10 })
     expect(wrapper.find('[data-test="role-filter"]').exists()).toBe(false)
     expect(wrapper.find('[data-test="create"]').exists()).toBe(false)
     expect(wrapper.find('[data-test="edit"]').exists()).toBe(false)
-    // El filtro sigue por cliente, pero ya no mostramos el cartel explicativo.
     expect(wrapper.text()).not.toContain('solo usuarios con rol cliente')
   })
 
@@ -83,7 +82,7 @@ describe('Test 19 — UsuariosView (roles y campos condicionales)', () => {
     await wrapper.find('[data-test="create"]').trigger('click')
     expect(wrapper.find('[data-test="field-numero_documento"]').exists()).toBe(true)
 
-    await wrapper.find('[data-test="field-rol_id"]').setValue('3')
+    await wrapper.find('[data-test="field-rol_id"]').setValue('8')
 
     expect(wrapper.find('[data-test="field-tipo_documento"]').exists()).toBe(true)
     expect(wrapper.find('[data-test="field-numero_documento"]').exists()).toBe(true)
@@ -105,7 +104,7 @@ describe('Test 19 — UsuariosView (roles y campos condicionales)', () => {
     await wrapper.find('[data-test="field-nombre"]').setValue('Pedro')
     await wrapper.find('[data-test="field-correo"]').setValue('pedro@cliente.com')
     await wrapper.find('[data-test="field-contrasena"]').setValue('Clave123*')
-    await wrapper.find('[data-test="field-rol_id"]').setValue('3')
+    await wrapper.find('[data-test="field-rol_id"]').setValue('8')
     await wrapper.find('form').trigger('submit')
     await flushPromises()
 
@@ -113,7 +112,7 @@ describe('Test 19 — UsuariosView (roles y campos condicionales)', () => {
       nombre: 'Pedro',
       correo: 'pedro@cliente.com',
       contrasena: 'Clave123*',
-      rol_id: 3,
+      rol_id: 8,
     })
   })
 
@@ -144,9 +143,8 @@ describe('Test 19 — UsuariosView (roles y campos condicionales)', () => {
       data: [
         { id: 1, nombre: 'admin' },
         { id: 8, nombre: 'auditor' },
-        { id: 3, nombre: 'cliente' },
       ],
-      total: 3,
+      total: 2,
       page: 1,
       limit: 100,
     })
@@ -173,7 +171,7 @@ describe('Test 19 — UsuariosView (roles y campos condicionales)', () => {
     const wrapper = mount(UsuariosView)
     await flushPromises()
 
-    // El usuario admin no se puede editar: el único botón es el del cliente.
+    // El usuario admin no se puede editar: el único botón es el del bodeguero.
     await wrapper.find('[data-test="edit"]').trigger('click')
     await wrapper.find('[data-test="field-nombre"]').setValue('Juan Actualizado')
     await wrapper.find('form').trigger('submit')
@@ -191,7 +189,7 @@ describe('Test 19 — UsuariosView (roles y campos condicionales)', () => {
     await wrapper.find('[data-test="field-nombre"]').setValue('Pedro')
     await wrapper.find('[data-test="field-correo"]').setValue('pedro@cliente.com')
     await wrapper.find('[data-test="field-contrasena"]').setValue('Clave123*')
-    await wrapper.find('[data-test="field-rol_id"]').setValue('3')
+    await wrapper.find('[data-test="field-rol_id"]').setValue('8')
     await wrapper.find('[data-test="field-tipo_documento"]').setValue('CC')
     await wrapper.find('[data-test="field-numero_documento"]').setValue('1020-304050')
     await wrapper.find('[data-test="field-telefono"]').setValue('300-1234')
@@ -220,7 +218,7 @@ describe('Test 19 — UsuariosView (roles y campos condicionales)', () => {
     await wrapper.find('[data-test="field-nombre"]').setValue('Rita')
     await wrapper.find('[data-test="field-correo"]').setValue('rita@cliente.com')
     await wrapper.find('[data-test="field-contrasena"]').setValue('Clave123*')
-    await wrapper.find('[data-test="field-rol_id"]').setValue('3')
+    await wrapper.find('[data-test="field-rol_id"]').setValue('8')
     await wrapper.find('[data-test="field-tipo_documento"]').setValue('PA')
     await wrapper.find('[data-test="field-numero_documento"]').setValue('AB-123')
 
@@ -243,7 +241,7 @@ describe('Test 19 — UsuariosView (roles y campos condicionales)', () => {
     await wrapper.find('[data-test="field-nombre"]').setValue('Rita')
     await wrapper.find('[data-test="field-correo"]').setValue('rita@cliente.com')
     await wrapper.find('[data-test="field-contrasena"]').setValue('Clave123*')
-    await wrapper.find('[data-test="field-rol_id"]').setValue('3')
+    await wrapper.find('[data-test="field-rol_id"]').setValue('8')
 
     for (const tipo of ['NIT', 'CE', 'PA']) {
       await wrapper.find('[data-test="field-tipo_documento"]').setValue(tipo)
@@ -258,7 +256,7 @@ describe('Test 19 — UsuariosView (roles y campos condicionales)', () => {
     await flushPromises()
 
     await wrapper.find('[data-test="create"]').trigger('click')
-    await wrapper.find('[data-test="field-rol_id"]').setValue('3')
+    await wrapper.find('[data-test="field-rol_id"]').setValue('8')
     await wrapper.find('[data-test="field-tipo_documento"]').setValue('CC')
 
     expect(wrapper.find('[data-test="hint-correo"]').text()).toBe('Ej. nombre@empresa.com.')
@@ -278,7 +276,7 @@ describe('Test 19 — UsuariosView (roles y campos condicionales)', () => {
     await wrapper.find('[data-test="field-nombre"]').setValue('Pedro')
     await wrapper.find('[data-test="field-correo"]').setValue('pedro@cliente.com')
     await wrapper.find('[data-test="field-contrasena"]').setValue('Clave123*')
-    await wrapper.find('[data-test="field-rol_id"]').setValue('3')
+    await wrapper.find('[data-test="field-rol_id"]').setValue('8')
     await wrapper.find('[data-test="field-telefono"]').setValue('123456')
     await wrapper.find('form').trigger('submit')
 
@@ -295,7 +293,7 @@ describe('Test 19 — UsuariosView (roles y campos condicionales)', () => {
     await wrapper.find('[data-test="field-nombre"]').setValue('Pedro')
     await wrapper.find('[data-test="field-correo"]').setValue('pedro-sin-arroba')
     await wrapper.find('[data-test="field-contrasena"]').setValue('Clave123*')
-    await wrapper.find('[data-test="field-rol_id"]').setValue('3')
+    await wrapper.find('[data-test="field-rol_id"]').setValue('8')
     await wrapper.find('form').trigger('submit')
 
     expect(wrapper.find('[data-test="error-correo"]').text()).toBe(

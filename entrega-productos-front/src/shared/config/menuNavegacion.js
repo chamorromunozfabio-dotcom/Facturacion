@@ -7,7 +7,6 @@ import {
   ShieldCheck,
   Tags,
   Users,
-  Warehouse,
 } from '@lucide/vue'
 import { tienePermiso } from './reglasPermisos'
 
@@ -19,36 +18,10 @@ import { tienePermiso } from './reglasPermisos'
  */
 export const menuItems = [
   { label: 'Inicio', to: '/', icon: Home },
-  {
-    label: 'Gestión de empresas',
-    icon: Building2,
-    roles: ['admin'],
-    children: [
-      { label: 'Empresas', to: '/empresas', icon: Building2, module: 'empresas' },
-      { label: 'Bodegas', to: '/bodegas', icon: Warehouse, module: 'bodegas' },
-      { label: 'Productos', to: '/tipos', icon: Tags, module: 'tipos' },
-    ],
-  },
-  {
-    label: 'Gestión de bodegas',
-    icon: Warehouse,
-    roles: ['empresa'],
-    children: [
-      { label: 'Bodegas', to: '/bodegas', icon: Warehouse, module: 'bodegas' },
-      { label: 'Mis bodegueros', to: '/bodegueros', icon: Users },
-      { label: 'Productos', to: '/tipos', icon: Tags, module: 'tipos' },
-    ],
-  },
+  { label: 'Gestión de empresas', to: '/empresas', icon: Building2, module: 'empresas', roles: ['admin'] },
+  { label: 'Mi empresa', to: '/bodegas', icon: Building2, module: 'bodegas', roles: ['empresa'] },
   { label: 'Productos', to: '/tipos', icon: Tags, module: 'tipos', excludeRoles: ['admin', 'empresa'] },
-  {
-    label: 'Gestión de usuarios',
-    icon: Users,
-    roles: ['admin'],
-    children: [
-      { label: 'Usuarios', to: '/usuarios', icon: Users, module: 'usuarios' },
-      { label: 'Roles y permisos', to: '/roles', icon: ShieldCheck, module: 'roles' },
-    ],
-  },
+  { label: 'Gestión de usuarios', to: '/usuarios', icon: Users, module: 'usuarios', roles: ['admin'] },
   { label: 'Facturas', to: '/facturas', icon: ReceiptText, module: 'facturas' },
   { label: 'Estadísticas', to: '/estadisticas', icon: ChartColumn, module: 'estadisticas' },
 ]

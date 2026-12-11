@@ -10,14 +10,29 @@ import { useCrud } from '../composables/useCrud'
 import EmpresaSelect from '../../empresas/components/EmpresaSelect.vue'
 import { empresaParams, nombreEmpresaDe, useEmpresaFiltro } from '../../empresas/composables/useEmpresaFiltro'
 
+const props = defineProps({
+  hideHeader: { type: Boolean, default: false },
+  fixedEmpresaId: { type: [Number, String], default: null },
+})
+
 // Admin, empresa y roles personalizados pueden elegir bodega; el bodeguero
 // queda atado a la suya (el backend filtra por token y acá se auto-selecciona).
 // Los roles personalizados sin empresa ven todo, como el admin: por eso el
 // selector les ofrece "Todas las bodegas" y no se les auto-asigna ninguna.
 const auth = useAuthStore()
 const { esAdmin, empresaId, empresaOpciones } = useEmpresaFiltro()
+const tieneEmpresaFija = computed(
+  () => props.fixedEmpresaId !== null && props.fixedEmpresaId !== '',
+)
+watch(
+  () => props.fixedEmpresaId,
+  (val) => {
+    if (val !== null && val !== '') empresaId.value = String(val)
+  },
+  { immediate: true },
+)
 const rolPersonalizado = computed(() =>
-  Boolean(auth.role && !['admin', 'empresa', 'bodeguero', 'cliente'].includes(auth.role)),
+  Boolean(auth.role && !['admin', 'empresa', 'bodeguero'].includes(auth.role)),
 )
 const puedeElegirBodega = computed(
   () => esAdmin.value || auth.role === 'empresa' || rolPersonalizado.value,
@@ -39,14 +54,14 @@ const nombreBodega = (id) =>
 
 const columns = computed(() => [
   { key: 'nombre', label: 'Nombre' },
-  ...(esAdmin.value ? [{ key: 'empresa_nombre', label: 'Empresa' }] : []),
+  ...(esAdmin.value && !tieneEmpresaFija.value ? [{ key: 'empresa_nombre', label: 'Empresa' }] : []),
   ...(puedeElegirBodega.value || auth.role === 'bodeguero' ? [{ key: 'bodega_nombre', label: 'Bodega' }] : []),
   { key: 'estado', label: 'Estado' },
 ])
 
 const fields = computed(() => {
   const list = [{ key: 'nombre', label: 'Nombre', required: true, maxLength: 100 }]
-  if (esAdmin.value && empresaOpciones.value.length) {
+  if (esAdmin.value && !tieneEmpresaFija.value && empresaOpciones.value.length) {
     list.push({
       key: 'empresa_id',
       label: 'Empresa',
@@ -70,9 +85,9 @@ const fields = computed(() => {
     key: 'bodega_id',
     label: 'Bodega',
     type: 'select',
-    required: auth.role === 'empresa',
+    required: auth.role === 'empresa' || tieneEmpresaFija.value,
     options: [
-      { value: '', label: auth.role === 'empresa' ? 'Selecciona la bodega…' : 'Producto general (sin bodega)' },
+      { value: '', label: auth.role === 'empresa' || tieneEmpresaFija.value ? 'Selecciona la bodega…' : 'Producto general (sin bodega)' },
       ...bodegasOpciones.value,
     ],
   })
@@ -114,7 +129,7 @@ watch(empresaId, () => {
 
 function cleanPayload(payload) {
   const clean = { nombre: String(payload.nombre ?? '').trim() }
-  const usaEmpresaModal = esAdmin.value && empresaOpciones.value.length > 0
+  const usaEmpresaModal = esAdmin.value && !tieneEmpresaFija.value && empresaOpciones.value.length > 0
   const bodegaElegida = usaEmpresaModal
     ? payload.empresa_id
       ? payload.bodega_id
@@ -240,8 +255,8 @@ function empresaDeTipo(row) {
 
 <template>
   <CrudPage
-    titulo="Productos"
-    descripcion="Crea y edita los productos disponibles en cada bodega."
+    :titulo="props.hideHeader ? '' : 'Productos'"
+    :descripcion="props.hideHeader ? '' : 'Crea y edita los productos disponibles en cada bodega.'"
     :alert="alert" :columns="columns" :rows="rows" :total="total" :page="page" :limit="limit"
     :q="q" :loading="loading" :create-label="createLabel" :can-create="canCreate"
     :can-edit="canEdit" :can-delete="canDelete" :can-toggle-estado="true"
@@ -261,7 +276,7 @@ function empresaDeTipo(row) {
       <span>{{ empresaDeTipo(row) }}</span>
     </template>
     <template #filter>
-      <EmpresaSelect v-if="esAdmin" v-model="empresaId" :empresas="empresaOpciones" />
+      <EmpresaSelect v-if="esAdmin && !tieneEmpresaFija" v-model="empresaId" :empresas="empresaOpciones" />
       <label v-if="puedeElegirBodega || bodegas.length > 1" class="filter">
         Bodega
         <select v-model="bodegaId" data-test="bodega-filter">
@@ -271,7 +286,10 @@ function empresaDeTipo(row) {
           </option>
         </select>
       </label>
-      <LimpiarFiltrosBtn :visible="Boolean(empresaId || bodegaId || q)" @click="empresaId = ''; bodegaId = ''; q = ''" />
+      <LimpiarFiltrosBtn
+        :visible="Boolean((!tieneEmpresaFija && empresaId) || bodegaId || q)"
+        @click="if (!tieneEmpresaFija) empresaId = ''; bodegaId = ''; q = ''"
+      />
       <p
         v-if="auth.role === 'bodeguero' && !loading && bodegas.length === 0 && rows.length === 0"
         class="bodega-aviso"

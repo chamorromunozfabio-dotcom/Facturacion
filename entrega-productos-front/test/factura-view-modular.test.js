@@ -83,6 +83,7 @@ describe('Test 54 — FacturasView modular: lógica, modales y mapa', () => {
       'FacturaDetailModal',
       'FacturaPdfModal',
       'FacturaRechazoModal',
+      'FacturaFirmaModal',
       `import { IonButton, IonList } from '@ionic/vue'`,
       '<IonButton',
       '<IonList',
@@ -90,7 +91,6 @@ describe('Test 54 — FacturasView modular: lógica, modales y mapa', () => {
     ]) {
       expect(vista).toContain(pieza)
     }
-    expect(vista).not.toContain('FacturaFirmaModal')
     expect(vista).not.toContain('<IonCard')
     expect(vista).not.toContain('async function confirmarAceptar')
     expect(vista).not.toContain('aviso-alcance')

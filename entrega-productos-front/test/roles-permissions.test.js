@@ -29,7 +29,7 @@ describe('Test 16 — Permisos y menú definitivos del líder', () => {
 
   it('bodeguero puede gestionar facturas y aceptar o rechazar traslados', () => {
     expect(hasPermission('bodeguero', 'facturas', 'create')).toBe(true)
-    expect(hasPermission('bodeguero', 'facturas', 'entregar')).toBe(true)
+    expect(hasPermission('bodeguero', 'facturas', 'entregar')).toBe(false)
     expect(hasPermission('bodeguero', 'facturas', 'recibir')).toBe(true)
     expect(hasPermission('bodeguero', 'facturas', 'aceptar')).toBe(true)
     expect(hasPermission('bodeguero', 'facturas', 'rechazar')).toBe(true)

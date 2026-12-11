@@ -142,7 +142,7 @@ const rankingOrdenado = computed(() => {
 
     <GraficoActividadMensual
       :serie="resumen.serie_temporal"
-      titulo="Entregas completadas vs rechazadas"
+      titulo="Facturas por mes y estado"
     />
   </div>
 </template>

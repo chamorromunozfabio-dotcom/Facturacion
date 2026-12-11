@@ -13,8 +13,22 @@ const empresas = vi.hoisted(() => ({
   listActivas: vi.fn(),
 }))
 
+const tipos = vi.hoisted(() => ({
+  list: vi.fn(),
+  create: vi.fn(),
+  update: vi.fn(),
+  remove: vi.fn(),
+}))
+
+const perfil = vi.hoisted(() => ({
+  actualizarPerfil: vi.fn(),
+  cambiarContrasena: vi.fn(),
+}))
+
 vi.mock('../src/modules/catalogos/api/bodegasApi', () => ({ default: api }))
 vi.mock('../src/modules/empresas/api/empresasApi', () => ({ default: empresas }))
+vi.mock('../src/modules/catalogos/api/tiposApi', () => ({ default: tipos }))
+vi.mock('../src/modules/auth/api/perfilApi', () => perfil)
 
 import BodegasView from '../src/modules/catalogos/views/BodegasView.vue'
 import BodeguerosEmpresaView from '../src/modules/catalogos/views/BodeguerosEmpresaView.vue'
@@ -23,6 +37,7 @@ import { useAuthStore } from '../src/modules/auth/store/authStore'
 describe('Test 14 — BodegasView (CRUD con componentes)', () => {
   beforeEach(() => {
     localStorage.clear()
+    window.history.replaceState(null, '', '/')
     setActivePinia(createPinia())
     useAuthStore().saveSession('token-123', { nombre: 'Ana', rol: 'admin' })
     vi.clearAllMocks()
@@ -43,6 +58,7 @@ describe('Test 14 — BodegasView (CRUD con componentes)', () => {
     })
     api.create.mockResolvedValue({ id: 2, nombre: 'Bodega Norte', direccion: null })
     api.remove.mockResolvedValue({ detail: 'Eliminado' })
+    tipos.list.mockResolvedValue({ data: [], total: 0 })
     empresas.listActivas.mockResolvedValue({
       data: [{ id: 1, razon_social: 'Distribuidora Andina S.A.S.' }],
     })
@@ -170,16 +186,20 @@ describe('Test 14 — BodegasView (CRUD con componentes)', () => {
     const wrapper = mount(BodegasView)
     await flushPromises()
 
-    await wrapper.find('[data-test="create"]').trigger('click')
+    expect(wrapper.find('[data-test="empresa-gestion-panel"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="volver-empresas"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="editar-empresa-gestionada"]').exists()).toBe(true)
+
+    await wrapper.find('[data-test="gestion-create"]').trigger('click')
     await flushPromises()
 
     expect(wrapper.find('[data-test="field-empresa_id"]').exists()).toBe(false)
     expect(wrapper.find('[data-test="field-bodeguero_id"]').exists()).toBe(true)
-    expect(spyUsuarios).toHaveBeenCalledWith({ rol: 'bodeguero', page: 1, limit: 100 })
+    expect(spyUsuarios).toHaveBeenCalledWith({ page: 1, limit: 100, rol: 'bodeguero' })
     spyUsuarios.mockRestore()
   })
 
-  it('la empresa tiene el CRUD completo de sus bodegueros en la pestaña Mis bodegueros', async () => {
+  it('la empresa tiene el CRUD completo de sus bodegueros en la pestaña Bodegueros', async () => {
     useAuthStore().saveSession('token-emp', {
       nombre: 'Distribuidora Andina',
       rol: 'empresa',
@@ -204,13 +224,16 @@ describe('Test 14 — BodegasView (CRUD con componentes)', () => {
       .spyOn(usuarios.default, 'create')
       .mockResolvedValue({ id: 26, nombre: 'Laura Bodega', correo: 'laura@andina.com' })
 
-    const wrapper = mount(BodeguerosEmpresaView)
+    const wrapper = mount(BodegasView)
     await flushPromises()
 
-    expect(wrapper.text()).toContain('Mis bodegueros')
-    expect(wrapper.text()).toContain('Pedro Bodeguero')
+    await wrapper.find('[data-test="tab-bodegueros"]').trigger('click')
+    await flushPromises()
 
-    await wrapper.find('[data-test="create"]').trigger('click')
+    expect(wrapper.text()).toContain('Bodegueros')
+    expect(wrapper.find('[data-test="gestion-cards-grid"]').text()).toContain('Pedro Bodeguero')
+
+    await wrapper.find('[data-test="gestion-create"]').trigger('click')
     await wrapper.find('[data-test="field-nombre"]').setValue('Laura Bodega')
     await wrapper.find('[data-test="field-correo"]').setValue('laura@andina.com')
     await wrapper.find('[data-test="field-contrasena"]').setValue('Bodega123*')
@@ -251,7 +274,7 @@ describe('Test 14 — BodegasView (CRUD con componentes)', () => {
     const wrapper = mount(BodegasView)
     await flushPromises()
 
-    await wrapper.find('[data-test="create"]').trigger('click')
+    await wrapper.find('[data-test="gestion-create"]').trigger('click')
     await flushPromises()
 
     await wrapper.find('[data-test="field-bodeguero_id"]').setValue('10')
@@ -282,5 +305,65 @@ describe('Test 14 — BodegasView (CRUD con componentes)', () => {
       }),
     )
     spyList.mockRestore()
+  })
+
+  it('la empresa puede editar todos sus datos excepto el NIT y cambiar su contraseña desde Mi empresa', async () => {
+    perfil.actualizarPerfil.mockResolvedValueOnce({})
+    perfil.cambiarContrasena.mockResolvedValueOnce({})
+
+    useAuthStore().saveSession('token-emp', {
+      nombre: 'Distribuidora Andina',
+      rol: 'empresa',
+      empresa: {
+        id: 1,
+        razon_social: 'Distribuidora Andina S.A.S.',
+        nit: '900123456-1',
+        representante: 'Ana María',
+        correo: 'contacto@andina.com',
+        telefono: '3001234567',
+        direccion: 'Calle 10 # 20-30',
+        estado: 'activa',
+      },
+    })
+
+    const wrapper = mount(BodegasView)
+    await flushPromises()
+
+    await wrapper.find('[data-test="editar-empresa-gestionada"]').trigger('click')
+    const modal = wrapper.find('[data-test="empresa-editar-modal"]')
+    expect(modal.exists()).toBe(true)
+    expect(modal.text()).toContain('900123456-1')
+    expect(modal.find('[data-test="field-nit"]').exists()).toBe(false)
+    expect(modal.find('[data-test="editar-suspender"]').exists()).toBe(false)
+
+    await modal.find('[data-test="field-representante"]').setValue('Carlos Ruiz')
+    await modal.find('[data-test="field-telefono"]').setValue('3115556677')
+    await modal.find('form').trigger('submit')
+    await flushPromises()
+
+    expect(perfil.actualizarPerfil).toHaveBeenCalledWith(
+      expect.objectContaining({
+        razon_social: 'Distribuidora Andina S.A.S.',
+        representante: 'Carlos Ruiz',
+        telefono: '3115556677',
+      }),
+    )
+    expect(wrapper.text()).toContain('Datos de tu empresa actualizados correctamente.')
+
+    await wrapper.find('[data-test="editar-empresa-gestionada"]').trigger('click')
+    await wrapper.find('[data-test="tab-editar-contrasena"]').trigger('click')
+
+    const passModal = wrapper.find('[data-test="empresa-editar-modal"]')
+    await passModal.find('[data-test="field-contrasena_actual"]').setValue('Actual123*')
+    await passModal.find('[data-test="field-contrasena_nueva"]').setValue('NuevaClave123*')
+    await passModal.find('[data-test="field-confirmar"]').setValue('NuevaClave123*')
+    await passModal.find('form').trigger('submit')
+    await flushPromises()
+
+    expect(perfil.cambiarContrasena).toHaveBeenCalledWith({
+      contrasena_actual: 'Actual123*',
+      contrasena_nueva: 'NuevaClave123*',
+    })
+    expect(wrapper.text()).toContain('Contraseña actualizada correctamente.')
   })
 })

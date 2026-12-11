@@ -10,7 +10,7 @@ import { useCrud } from '../composables/useCrud'
 import { changedFields, errorMessage } from '../utils/helpersCrud'
 
 const auth = useAuthStore()
-const ROLES_BASE = new Set(['admin', 'bodeguero', 'empresa', 'cliente'])
+const ROLES_BASE = new Set(['admin', 'bodeguero', 'empresa'])
 const permisosBackend = ref([])
 const permisosIds = ref([])
 
@@ -202,6 +202,9 @@ async function guardarRol(payload) {
     @cancel="confirmOpen = false"
     @close-alert="alert = null"
   >
+    <template #header-actions>
+      <slot name="header-actions" />
+    </template>
     <template #cell-permisos="{ value }">
       <span>{{ Array.isArray(value) ? `${value.length} permisos` : '0 permisos' }}</span>
     </template>

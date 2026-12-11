@@ -43,11 +43,21 @@ const slots = useSlots()
 /** Mostramos la columna de acciones si hay permiso global o un slot personalizado. */
 const showActions = computed(() => props.canEdit || props.canDelete || props.canToggleEstado || Boolean(slots.actions))
 
-const totalPages = computed(() => Math.max(1, Math.ceil(props.total / props.limit)))
+const totalEfectivo = computed(() => Math.max(props.total, props.rows.length))
+const totalPages = computed(() => Math.max(1, Math.ceil(totalEfectivo.value / props.limit)))
 const canPrev = computed(() => props.page > 1)
 const canNext = computed(() => props.page < totalPages.value)
-const firstRow = computed(() => (props.total === 0 ? 0 : (props.page - 1) * props.limit + 1))
-const lastRow = computed(() => Math.min(props.page * props.limit, props.total))
+const rowsVisibles = computed(() => {
+  if (props.rows.length <= props.limit) return props.rows
+  const inicio = (props.page - 1) * props.limit
+  return props.rows.slice(inicio, inicio + props.limit)
+})
+const firstRow = computed(() => (totalEfectivo.value === 0 ? 0 : (props.page - 1) * props.limit + 1))
+const lastRow = computed(() => {
+  if (totalEfectivo.value === 0) return 0
+  if (rowsVisibles.value.length > 0) return firstRow.value + rowsVisibles.value.length - 1
+  return Math.min(props.page * props.limit, totalEfectivo.value)
+})
 
 function goTo(page) {
   if (page >= 1 && page <= totalPages.value) emit('update:page', page)
@@ -93,7 +103,7 @@ function goTo(page) {
           </tr>
         </thead>
         <tbody>
-          <tr v-for="row in rows" :key="row.id">
+          <tr v-for="row in rowsVisibles" :key="row.id">
             <td v-for="column in columns" :key="column.key">
               <slot :name="`cell-${column.key}`" :row="row" :value="row[column.key]">
                 {{ row[column.key] ?? '—' }}
@@ -130,7 +140,7 @@ function goTo(page) {
               </slot>
             </td>
           </tr>
-          <tr v-if="rows.length === 0 && !loading">
+          <tr v-if="rowsVisibles.length === 0 && !loading">
             <td :colspan="columns.length + (showActions ? 1 : 0)" class="data-table__empty">
               No hay registros.
             </td>
@@ -141,7 +151,7 @@ function goTo(page) {
 
     <footer class="data-table__footer">
       <span>
-        {{ total === 0 ? 'Sin resultados' : `Mostrando ${firstRow}-${lastRow} de ${total}` }}
+        {{ totalEfectivo === 0 ? 'Sin resultados' : `Mostrando ${firstRow}-${lastRow} de ${totalEfectivo}` }}
       </span>
       <div class="data-table__pager">
         <BotonBase

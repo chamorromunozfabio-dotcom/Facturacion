@@ -15,12 +15,13 @@ const props = defineProps({
   clienteQuery: { type: String, default: '' },
   empresas: { type: Array, default: () => [] },
   bodegas: { type: Array, default: () => [] },
+  bodegasDestino: { type: Array, default: null },
   tipos: { type: Array, default: () => [] },
   submitLabel: { type: String, default: 'Guardar' },
   loading: { type: Boolean, default: false },
   serverErrors: { type: Object, default: () => ({}) },
 })
-const emit = defineEmits(['update:modelValue', 'submit', 'close', 'buscar-cliente'])
+const emit = defineEmits(['update:modelValue', 'submit', 'close', 'buscar-cliente', 'bodega-origen-change'])
 useModalA11y(computed(() => props.open), () => emit('close'))
 
 const {
@@ -73,6 +74,29 @@ const bodegasFiltradas = computed(() => {
   if (!props.empresas.length || !empresaSeleccionada.value) return props.bodegas
   return props.bodegas.filter((b) => String(b.empresa_id) === String(empresaSeleccionada.value))
 })
+
+watch(
+  bodegasFiltradas,
+  (lista) => {
+    if (props.open && form.tipo_factura === 'traslado' && !form.bodega_id && lista.length === 1) {
+      form.bodega_id = lista[0].id
+    }
+  },
+  { immediate: true },
+)
+
+watch(
+  () => form.bodega_id,
+  (nueva) => {
+    if (form.tipo_factura === 'traslado') {
+      if (String(form.bodega_destino_id) === String(nueva)) {
+        form.bodega_destino_id = ''
+        marca('bodega_destino_id')
+      }
+      emit('bodega-origen-change', nueva)
+    }
+  },
+)
 
 const previewTotales = computed(() => {
   let subtotal = 0
@@ -134,6 +158,7 @@ const moneda = (n) =>
         :empresas="empresas"
         v-model:empresa-id="empresaSeleccionada"
         :bodegas="bodegasFiltradas"
+        :bodegas-destino="bodegasDestino"
         :es-credito="esCredito"
         @marcar="marca"
         @buscar-cliente="emit('buscar-cliente', $event)"

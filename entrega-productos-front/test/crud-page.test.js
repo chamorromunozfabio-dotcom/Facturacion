@@ -171,7 +171,7 @@ describe('Test 57 — CrudPage: plantilla y eventos compartidos', () => {
 
     expect(leer('../src/modules/catalogos/views/RolesView.vue')).toContain('#cell-estado')
     expect(leer('../src/modules/catalogos/views/BodegasView.vue')).toContain(
-      'descripcion="Administra las bodegas y sus datos de contacto."',
+      'Administra las bodegas y sus datos de contacto.',
     )
     expect(leer('../src/modules/catalogos/views/TiposView.vue')).toContain('data-test="bodega-filter"')
     expect(leer('../src/modules/catalogos/views/UsuariosView.vue')).toContain('data-test="role-filter"')

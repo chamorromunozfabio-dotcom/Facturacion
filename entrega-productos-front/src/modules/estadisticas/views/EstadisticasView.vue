@@ -6,7 +6,6 @@ import DesgloseFacturasPanel from '../components/DesgloseFacturasPanel.vue'
 import DashboardAdmin from '../components/DashboardAdmin.vue'
 import DashboardEmpresa from '../components/DashboardEmpresa.vue'
 import DashboardBodeguero from '../components/DashboardBodeguero.vue'
-import DashboardCliente from '../components/DashboardCliente.vue'
 import { useEstadisticas } from '../composables/useEstadisticas'
 import { rangoPorDefecto } from '../utils/formatoEstadisticas'
 
@@ -36,7 +35,6 @@ const DASHBOARDS = {
   admin: DashboardAdmin,
   empresa: DashboardEmpresa,
   bodeguero: DashboardBodeguero,
-  cliente: DashboardCliente,
 }
 
 const vistaActiva = computed(() => DASHBOARDS[generadoPara.value] || DashboardBodeguero)

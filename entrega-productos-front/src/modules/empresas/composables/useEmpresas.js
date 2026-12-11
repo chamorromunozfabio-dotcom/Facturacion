@@ -103,6 +103,9 @@ export function useEmpresas() {
       if (detalleEmpresa.value?.id === row.id) {
         detalleEmpresa.value = { ...detalleEmpresa.value, estado: nuevoEstado, ...extra, ...actualizada }
       }
+      if (editEmpresa.value?.id === row.id) {
+        editEmpresa.value = { ...editEmpresa.value, estado: nuevoEstado, ...extra, ...actualizada }
+      }
       notificarCambioPlataforma()
       alert.value = { type: 'success', message: mensaje }
       return true
@@ -195,20 +198,22 @@ export function useEmpresas() {
   }
 
   async function guardarContrasena(payload) {
-    if (!passwordEmpresa.value) return
+    const target = passwordEmpresa.value || editEmpresa.value
+    if (!target) return
     if (payload.contrasena_nueva !== payload.confirmar) {
       alert.value = { type: 'error', message: 'Las contraseñas no coinciden.' }
       return
     }
     passwordSaving.value = true
     try {
-      await empresasApi.cambiarContrasena(passwordEmpresa.value.id, {
+      await empresasApi.cambiarContrasena(target.id, {
         contrasena_nueva: payload.contrasena_nueva,
       })
       passwordOpen.value = false
+      editOpen.value = false
       alert.value = {
         type: 'success',
-        message: `Contraseña de "${passwordEmpresa.value.razon_social}" actualizada.`,
+        message: `Contraseña de "${target.razon_social}" actualizada.`,
       }
     } catch (error) {
       alert.value = { type: 'error', message: getErrorMessage(error) }
@@ -219,6 +224,7 @@ export function useEmpresas() {
 
   function askDelete(row) {
     detalleOpen.value = false
+    editOpen.value = false
     deleting.value = row
     confirmOpen.value = true
   }
@@ -273,6 +279,7 @@ export function useEmpresas() {
 
   function abrirRechazo(row) {
     detalleOpen.value = false
+    editOpen.value = false
     rechazoEmpresa.value = row
     motivoRechazo.value = ''
     rechazoError.value = ''

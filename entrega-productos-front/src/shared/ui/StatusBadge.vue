@@ -12,7 +12,7 @@ const textoEstado = computed(() =>
 
 const tooltip = computed(() =>
   String(textoEstado.value).toLowerCase() === 'pendiente'
-    ? 'Pendiente de confirmación o entrega'
+    ? 'Pendiente de confirmación'
     : undefined,
 )
 

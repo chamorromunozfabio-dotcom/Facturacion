@@ -28,6 +28,14 @@ export function listClientes(params = {}) {
  * `GET /clientes/buscar?q=&page=&limit=` con `q` obligatorio (mínimo 3
  * caracteres); busca por nombre, documento y correo.
  */
+/** Bodegas activas disponibles como destino de un traslado desde `bodegaId`. */
+export function listBodegasDestino(bodegaId) {
+  if (USE_MOCKS) return mockList('bodegas', { page: 1, limit: 100, estado: true })
+  return api
+    .get('/facturas/bodegas-destino', { params: { bodega_id: bodegaId } })
+    .then((response) => response.data)
+}
+
 export function buscarClientes(q, params = {}) {
   if (USE_MOCKS) return mockBuscarClientes(q)
   return api
@@ -172,6 +180,7 @@ export const facturasApi = {
   },
 
   listClientes,
+  listBodegasDestino,
   buscarClientes,
 
   entregar(id) {
@@ -179,7 +188,7 @@ export const facturasApi = {
   },
 
   aceptar(id, firma) {
-    return accion(id, 'aceptar', { firma })
+    return USE_MOCKS ? accion(id, 'aceptar', { firma }) : accion(id, 'completar')
   },
 
   // Contrato migrado: el rechazo viaja con `motivo_rechazo` (10 a 255).
@@ -187,8 +196,9 @@ export const facturasApi = {
     return accion(id, 'rechazar', { motivo_rechazo: motivo })
   },
 
-  recibir(id) {
-    return accion(id, 'recibir')
+  recibir(id, firma) {
+    const body = firma ? { firma } : undefined
+    return USE_MOCKS ? accion(id, 'recibir', body) : accion(id, 'completar', body)
   },
 
   async obtenerPdfUrl(id, numero = 'factura') {

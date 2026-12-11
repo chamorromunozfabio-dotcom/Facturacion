@@ -43,28 +43,30 @@ function abrirFactura(facturaId) {
     <div class="cola-grid">
       <article class="cola-card cola-card--despacho">
         <div class="cola-card__head">
-          <span>Facturas por entregar</span>
+          <span>Facturas pendientes</span>
           <PackageCheck :size="18" aria-hidden="true" />
         </div>
-        <strong class="cola-num num">{{ resumen.cola_operativa?.por_despachar ?? 0 }}</strong>
-        <small>Facturas emitidas que aún esperan salir a entrega.</small>
+        <strong class="cola-num num">{{
+          (resumen.cola_operativa?.por_despachar ?? 0) + (resumen.cola_operativa?.esperando_firma ?? 0)
+        }}</strong>
+        <small>Pendientes de confirmación o recepción en bodega.</small>
         <button
           type="button"
           class="cola-btn"
           data-test="btn-ir-entregar"
-          @click="irAFacturasEstado('emitida')"
+          @click="irAFacturasEstado('pendiente')"
         >
-          Ir a entregar →
+          Ver pendientes →
         </button>
       </article>
 
       <article class="cola-card cola-card--firma">
         <div class="cola-card__head">
-          <span>Pendientes de firma</span>
+          <span>Facturas completadas</span>
           <Clock :size="18" aria-hidden="true" />
         </div>
-        <strong class="cola-num num">{{ resumen.cola_operativa?.esperando_firma ?? 0 }}</strong>
-        <small>Pendientes de firma y confirmación de recepción por parte del cliente.</small>
+        <strong class="cola-num num">{{ resumen.meta_turno?.completadas ?? 0 }}</strong>
+        <small>Facturas finalizadas y confirmadas en tu bodega.</small>
       </article>
 
       <article class="cola-card cola-card--rechazo">
@@ -80,6 +82,7 @@ function abrirFactura(facturaId) {
     <GraficoProductosBodega
       :productos="resumen.por_tipo"
       titulo="Productos más facturados"
+      tipo="bar"
     />
 
     <section class="panel">
@@ -115,7 +118,7 @@ function abrirFactura(facturaId) {
 
     <GraficoActividadMensual
       :serie="resumen.serie_temporal"
-      titulo="Despachos del periodo — completados vs rechazados"
+      titulo="Despachos por mes y estado"
     />
   </div>
 </template>

@@ -54,7 +54,7 @@ function bloquearTeclaNumero(evento) {
           placeholder="Busca o escribe un producto…"
           @update:model-value="linea.tipo_id = $event"
           @select="$emit('select-tipo', { linea, tipo: $event, index })"
-          @texto="(t) => { if (!linea.tipo_id) { linea.descripcion = t; $emit('marcar', `linea_${index}_descripcion`) } }"
+          @texto="(t) => { if (!linea.tipo_id) { linea.producto_nombre = t; linea.descripcion = t; $emit('marcar', `linea_${index}_descripcion`) } }"
         />
         <small v-if="errores[`linea_${index}_tipo`]" :data-test="`error-linea-${index}-tipo`" class="campo-error">{{ errores[`linea_${index}_tipo`] }}</small>
       </label>

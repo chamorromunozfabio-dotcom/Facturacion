@@ -122,7 +122,7 @@ describe('Test 24 — FacturasView (listado, detalle y acciones)', () => {
     expect(wrapper.find('[data-test="detail-pdf"]').exists()).toBe(true)
   })
 
-  it('empresa elimina una factura pendiente solo después de confirmar', async () => {
+  it('no muestra editar ni eliminar después de confirmar la creación', async () => {
     const wrapper = await mountView('empresa')
     const filasDom = wrapper.findAll('tbody tr')
 
@@ -130,29 +130,18 @@ describe('Test 24 — FacturasView (listado, detalle y acciones)', () => {
 
     await filasDom[0].find('[data-test="ver"]').trigger('click')
     await flushPromises()
-    await wrapper.find('[data-test="detail-eliminar"]').trigger('click')
-    expect(wrapper.find('[data-test="confirm-delete"]').exists()).toBe(true)
-    expect(api.remove).not.toHaveBeenCalled()
-
-    await wrapper.find('[data-test="confirm"]').trigger('click')
-    await flushPromises()
-
-    expect(api.remove).toHaveBeenCalledWith(1)
-    expect(wrapper.text()).toContain('Factura eliminada.')
-    expect(wrapper.findAll('tbody tr')).toHaveLength(4)
+    expect(wrapper.find('[data-test="detail-editar"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="detail-eliminar"]').exists()).toBe(false)
   })
 
-  it('entregar cambia el estado en la fila y mantiene el modal abierto', async () => {
+  it('ya no muestra el botón entregar en el modal de detalle', async () => {
     const wrapper = await mountView('empresa')
 
     await wrapper.findAll('tbody tr')[0].find('[data-test="ver"]').trigger('click')
     await flushPromises()
-    await wrapper.find('[data-test="detail-entregar"]').trigger('click')
-    await flushPromises()
 
-    expect(api.entregar).toHaveBeenCalledWith(1)
     expect(wrapper.find('[data-test="detail-modal"]').exists()).toBe(true)
-    expect(wrapper.text()).toContain('Factura marcada como pendiente')
+    expect(wrapper.find('[data-test="detail-entregar"]').exists()).toBe(false)
   })
 
   it('aceptar completa la factura sin firma y mantiene el modal persistente', async () => {

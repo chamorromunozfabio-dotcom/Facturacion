@@ -11,22 +11,28 @@ const props = defineProps({
 })
 
 const DEFINICION_ESTADOS = [
-  { key: 'emitida', label: 'Emitida', nota: 'Registrada y lista para salir a entrega' },
-  { key: 'pendiente', label: 'Pendiente', nota: 'Pendiente de firma y confirmación de recepción por parte del cliente' },
-  { key: 'firmada', label: 'Firmada', nota: 'Aceptada y firmada por el cliente' },
-  { key: 'recibida', label: 'Completada', nota: 'Ciclo completado y confirmado en bodega' },
-  { key: 'rechazada', label: 'Rechazada', nota: 'Devuelta o rechazada por el cliente' },
+  { key: 'pendiente', label: 'Pendiente', nota: 'En proceso o pendiente de confirmación de recepción' },
+  { key: 'completada', label: 'Completada', nota: 'Ciclo completado y recibido' },
+  { key: 'rechazada', label: 'Rechazada', nota: 'Devuelta o rechazada' },
 ]
 
 const filasEstados = computed(() => {
   const fuente = props.resumen.estados_facturas ?? {}
-  const conteos = DEFINICION_ESTADOS.map((item) => ({
-    ...item,
-    cantidad:
-      item.key === 'pendiente'
-        ? Number(fuente.pendiente ?? fuente.entregada ?? 0)
-        : Number(fuente[item.key] ?? 0),
-  }))
+  const conteos = DEFINICION_ESTADOS.map((item) => {
+    let cantidad = 0
+    if (item.key === 'pendiente') {
+      cantidad =
+        (Number(fuente.emitida ?? 0) || 0) + (Number(fuente.pendiente ?? fuente.entregada ?? 0) || 0)
+    } else if (item.key === 'completada') {
+      cantidad =
+        (Number(fuente.firmada ?? 0) || 0) +
+        (Number(fuente.recibida ?? 0) || 0) +
+        (Number(fuente.completada ?? 0) || 0)
+    } else {
+      cantidad = Number(fuente[item.key] ?? 0) || 0
+    }
+    return { ...item, cantidad }
+  })
   const total = conteos.reduce((acc, item) => acc + item.cantidad, 0) || 1
   return conteos.map((item) => ({
     ...item,
@@ -73,7 +79,7 @@ const datosFacturacion = computed(() => [
             <strong class="num">{{ formatearValor(facturacion.facturado, '', 'moneda') }}</strong>
           </div>
           <div class="fac-kpi">
-            <span>Por facturar (emitidas, pendientes y firmadas)</span>
+            <span>Por facturar (pendientes)</span>
             <strong class="num">{{ formatearValor(facturacion.por_facturar, '', 'moneda') }}</strong>
           </div>
         </div>

@@ -11,7 +11,7 @@ import FormModal from './FormModal.vue'
  * los slots `notice`, `filter`, `cell-<columna>` o `actions` cuando los necesita.
  */
 defineProps({
-  titulo: { type: String, required: true },
+  titulo: { type: String, default: '' },
   descripcion: { type: String, default: '' },
   badge: { type: String, default: '' },
   alert: { type: Object, default: null },
@@ -76,11 +76,12 @@ const tableSlots = computed(() =>
 
 <template>
   <section class="crud-page">
-    <header class="crud-page__header">
-      <div>
+    <header v-if="titulo || slots['header-actions']" class="crud-page__header">
+      <div v-if="titulo">
         <h1>{{ titulo }}</h1>
         <p v-if="descripcion">{{ descripcion }}</p>
       </div>
+      <slot name="header-actions" />
       <span v-if="badge" class="badge">{{ badge }}</span>
     </header>
 
@@ -191,6 +192,7 @@ h1 {
 p {
   margin: 4px 0 0;
   color: #6b7280;
+  font-size: 0.9rem;
 }
 
 .badge {

@@ -16,7 +16,6 @@ const roleMessages = {
   empresa:
     'Administra tus bodegas, tu equipo y las facturas de tu empresa, y revisa sus estadísticas.',
   bodeguero: 'Gestionas Productos, el ciclo de las facturas y consultas tus estadísticas.',
-  cliente: 'Consulta tus facturas, acéptalas o recházalas, descarga el PDF y revisa tus estadísticas.',
 }
 const roleMessage = computed(() => roleMessages[auth.role] || 'Bienvenido al sistema.')
 </script>

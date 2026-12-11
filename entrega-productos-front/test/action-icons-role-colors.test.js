@@ -134,6 +134,6 @@ describe('Test 26 — Iconos en acciones y color por rol', () => {
 
     expect(bodeguero.find('[data-test="detail-aceptar"] svg').exists()).toBe(true)
     expect(bodeguero.find('[data-test="detail-rechazar"] svg').exists()).toBe(true)
-    expect(bodeguero.find('[data-test="detail-entregar"] svg').exists()).toBe(true)
+    expect(bodeguero.find('[data-test="detail-entregar"]').exists()).toBe(false)
   })
 })

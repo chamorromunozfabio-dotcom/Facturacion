@@ -59,7 +59,7 @@ describe('Test 68 — Rol empresa: permisos, navegación y usuarios', () => {
   it('la matriz del rol empresa gestiona su equipo pero no acepta facturas', () => {
     expect(hasPermission('empresa', 'usuarios', 'view')).toBe(false)
     expect(hasPermission('empresa', 'bodegas', 'delete')).toBe(true)
-    expect(hasPermission('empresa', 'facturas', 'entregar')).toBe(true)
+    expect(hasPermission('empresa', 'facturas', 'entregar')).toBe(false)
     expect(hasPermission('empresa', 'facturas', 'aceptar')).toBe(false)
     expect(hasPermission('empresa', 'facturas', 'rechazar')).toBe(false)
     expect(hasPermission('empresa', 'empresas', 'view')).toBe(false)
@@ -94,10 +94,10 @@ describe('Test 68 — Rol empresa: permisos, navegación y usuarios', () => {
     expect(plantilla).not.toContain('roles:view')
   })
 
-  it('el menú de empresa muestra Gestión de bodegas, Facturas y Estadísticas (sin Usuarios, Empresas, Permisos ni Roles)', () => {
+  it('el menú de empresa muestra Mi empresa, Facturas y Estadísticas (sin Usuarios, Empresas, Permisos ni Roles)', () => {
     const labels = visibleMenuFor('empresa', []).map((item) => item.label)
 
-    expect(labels).toEqual(['Inicio', 'Gestión de bodegas', 'Facturas', 'Estadísticas'])
+    expect(labels).toEqual(['Inicio', 'Mi empresa', 'Facturas', 'Estadísticas'])
     expect(visibleMenuFor('admin', []).map((item) => item.label)).toContain('Gestión de empresas')
     expect(visibleMenuFor('admin', []).map((item) => item.label)).toContain('Gestión de usuarios')
     expect(
@@ -122,7 +122,7 @@ describe('Test 68 — Rol empresa: permisos, navegación y usuarios', () => {
       .findAll('[data-test="field-rol_id"] option')
       .map((option) => option.text())
 
-    expect(opciones).toEqual(['admin', 'bodeguero', 'cliente'])
+    expect(opciones).toEqual(['admin', 'bodeguero'])
   })
 
   it('el admin puede crear un bodeguero asignando empresa y normaliza la respuesta objeto', async () => {

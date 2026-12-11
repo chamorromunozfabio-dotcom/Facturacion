@@ -62,16 +62,8 @@ describe('Test 71 — Facturas: inmutabilidad por estado y rechazo con motivo', 
     expect(rows[0].find('[data-test="edit"]').exists()).toBe(false)
     expect(rows[0].find('[data-test="delete"]').exists()).toBe(false)
 
-    // pendiente / emitida / entregada: editar y eliminar dentro del detalle.
-    await rows[0].find('[data-test="ver"]').trigger('click')
-    await flushPromises()
-    expect(wrapper.find('[data-test="detail-editar"]').exists()).toBe(true)
-    expect(wrapper.find('[data-test="detail-eliminar"]').exists()).toBe(true)
-    await wrapper.find('[data-test="detail-close"]').trigger('click')
-    await flushPromises()
-
-    // firmada/completada, rechazada y recibida/completada: sin editar ni eliminar.
-    for (const index of [2, 3, 4]) {
+    // Ningún estado permite editar ni eliminar después de confirmar la creación.
+    for (const index of [0, 2, 3, 4]) {
       await rows[index].find('[data-test="ver"]').trigger('click')
       await flushPromises()
       expect(wrapper.find('[data-test="detail-editar"]').exists()).toBe(false)
