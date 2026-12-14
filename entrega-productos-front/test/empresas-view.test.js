@@ -124,7 +124,7 @@ describe('Test 70 — Módulo Empresas (solo admin)', () => {
     tiposApi.list.mockResolvedValue({ data: [] })
   })
 
-  it('lista las empresas con su estado y botón de nueva empresa', async () => {
+  it('lista las empresas con su estado y sin botón de nueva empresa para admin', async () => {
     const wrapper = mount(EmpresasView)
     await flushPromises()
 
@@ -133,7 +133,7 @@ describe('Test 70 — Módulo Empresas (solo admin)', () => {
     expect(wrapper.text()).toContain('Distribuidora Andina S.A.S.')
     expect(wrapper.text()).toContain('Logística Nacional S.A.S.')
     expect(wrapper.findAll('.status-badge')).toHaveLength(3)
-    expect(wrapper.find('[data-test="create"]').text()).toContain('Nueva empresa')
+    expect(wrapper.find('[data-test="create"]').exists()).toBe(false)
   })
 
   it('filtra por estado desde el desplegable', async () => {
@@ -274,42 +274,25 @@ describe('Test 70 — Módulo Empresas (solo admin)', () => {
     expect(api.cambiarEstado).toHaveBeenCalledWith(2, { estado: 'activa' })
   })
 
-  it('el admin puede crear y activar una nueva empresa desde Empresas', async () => {
-    registerApi.registrar.mockResolvedValueOnce({
-      empresa: { id: 10, razon_social: 'Andina Nueva S.A.S.', estado: 'pendiente' },
-    })
-
+  it('el admin no puede crear empresas, bodegas ni productos al gestionar, pero sí bodegueros', async () => {
+    setActivePinia(createPinia())
     const wrapper = mount(EmpresasView)
     await flushPromises()
 
-    await wrapper.find('[data-test="create"]').trigger('click')
-    const modal = wrapper.find('[data-test="empresa-crear-modal"]')
-    expect(modal.exists()).toBe(true)
+    expect(wrapper.find('[data-test="create"]').exists()).toBe(false)
 
-    await modal.find('[data-test="empresa-field-razon_social"]').setValue('Andina Nueva S.A.S.')
-    await modal.find('[data-test="empresa-field-nit"]').setValue('900555666-1')
-    await modal.find('[data-test="empresa-field-telefono"]').setValue('3001112233')
-    await modal.find('[data-test="empresa-field-direccion"]').setValue('Calle 50 # 10-20')
-    await modal.find('[data-test="empresa-field-representante"]').setValue('Laura Ríos')
-    await modal.find('[data-test="empresa-field-correo"]').setValue('laura@andinanueva.com')
-    await modal.find('[data-test="empresa-field-contrasena"]').setValue('Empresa123*')
-    await modal.find('[data-test="empresa-field-confirmar"]').setValue('Empresa123*')
-
-    await modal.find('form').trigger('submit')
+    await wrapper.find('[data-test="gestionar-empresa"]').trigger('click')
     await flushPromises()
+    expect(wrapper.find('[data-test="gestion-create"]').exists()).toBe(false)
 
-    expect(registerApi.registrar).toHaveBeenCalledWith({
-      tipo: 'empresa',
-      razon_social: 'Andina Nueva S.A.S.',
-      nit: '900555666-1',
-      telefono: '3001112233',
-      direccion: 'Calle 50 # 10-20',
-      representante: 'Laura Ríos',
-      correo: 'laura@andinanueva.com',
-      contrasena: 'Empresa123*',
-    })
-    expect(api.cambiarEstado).toHaveBeenCalledWith(10, { estado: 'activa' })
-    expect(wrapper.text()).toContain('fue creada y activada')
+    await wrapper.find('[data-test="tab-bodegueros"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-test="gestion-create"]').exists()).toBe(true)
+
+    await wrapper.find('[data-test="tab-productos"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-test="gestion-create"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="empty-create"]').exists()).toBe(false)
   })
 
   it('permite eliminar una empresa sin facturas mostrando bodegueros y bodegas a borrar', async () => {

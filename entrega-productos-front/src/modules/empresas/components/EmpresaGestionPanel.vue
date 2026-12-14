@@ -27,8 +27,14 @@ const props = defineProps({
   empresa: { type: Object, required: true },
   showVolver: { type: Boolean, default: true },
   canEditEmpresa: { type: Boolean, default: true },
+  canCreate: { type: Boolean, default: true },
+  canCreateBodeguero: { type: Boolean, default: true },
   esMiEmpresa: { type: Boolean, default: false },
 })
+
+const puedeCrearEnTab = computed(() =>
+  tab.value === 'bodegueros' ? props.canCreateBodeguero : props.canCreate,
+)
 
 const emit = defineEmits(['volver', 'editar'])
 
@@ -235,6 +241,7 @@ const emptyStateInfo = computed(() => {
         </div>
 
         <button
+          v-if="puedeCrearEnTab"
           type="button"
           class="btn-crear"
           data-test="gestion-create"
@@ -364,7 +371,7 @@ const emptyStateInfo = computed(() => {
         <h2>{{ emptyStateInfo.titulo }}</h2>
         <p>{{ emptyStateInfo.descripcion }}</p>
         <button
-          v-if="emptyStateInfo.mostrarCrear"
+          v-if="emptyStateInfo.mostrarCrear && puedeCrearEnTab"
           type="button"
           class="btn-crear"
           data-test="empty-create"

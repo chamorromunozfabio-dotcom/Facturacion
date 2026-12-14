@@ -11,8 +11,8 @@
  */
 const RULES = {
   admin: {
-    tipos: ['view', 'create', 'edit', 'delete'],
-    bodegas: ['view', 'create', 'edit', 'delete'],
+    tipos: ['view', 'edit', 'delete'],
+    bodegas: ['view', 'edit', 'delete'],
     usuarios: ['view', 'create', 'edit', 'delete'],
     roles: ['view', 'create', 'edit', 'delete'],
     permisos: ['view', 'create', 'edit', 'delete'],

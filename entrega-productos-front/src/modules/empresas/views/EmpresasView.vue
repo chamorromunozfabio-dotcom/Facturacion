@@ -173,6 +173,7 @@ function fecha(value) {
 
       <EmpresaGestionPanel
         :empresa="empresaGestionada"
+        :can-create="false"
         @volver="volverAEmpresas"
         @editar="abrirEditar"
       />
@@ -221,7 +222,7 @@ function fecha(value) {
         :q="q"
         :loading="loading"
         create-label="Nueva empresa"
-        :can-create="true"
+        :can-create="false"
         :can-edit="false"
         :can-delete="false"
         @update:q="q = $event"
