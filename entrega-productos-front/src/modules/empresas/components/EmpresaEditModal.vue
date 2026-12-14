@@ -10,7 +10,7 @@ import {
   Trash2,
 } from '@lucide/vue'
 import ModalBase from '../../../shared/ui/ModalBase.vue'
-import StatusBadge from '../../../shared/ui/StatusBadge.vue'
+import EtiquetaEstado from '../../../shared/ui/EtiquetaEstado.vue'
 import { useModalA11y } from '../../../shared/composables/useModalA11y'
 
 const props = defineProps({
@@ -155,7 +155,7 @@ function handlePasswordSubmit() {
     <header class="modal__header">
       <div class="modal__title-group">
         <h2>{{ empresa?.razon_social || 'Editar empresa' }}</h2>
-        <StatusBadge v-if="empresa?.estado" :estado="empresa.estado" />
+        <EtiquetaEstado v-if="empresa?.estado" :estado="empresa.estado" />
       </div>
       <button type="button" class="modal__close" aria-label="Cerrar modal" @click="emit('close')">
         ×

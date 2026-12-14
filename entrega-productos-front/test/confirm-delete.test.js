@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
-import ConfirmDelete from '../src/shared/ui/ConfirmDelete.vue'
+import ConfirmarEliminacion from '../src/shared/ui/ConfirmarEliminacion.vue'
 
 function mountConfirm(props = {}) {
-  return mount(ConfirmDelete, {
+  return mount(ConfirmarEliminacion, {
     props: {
       open: true,
       title: 'Eliminar tipo',
@@ -14,7 +14,7 @@ function mountConfirm(props = {}) {
   })
 }
 
-describe('Test 11 — ConfirmDelete', () => {
+describe('Test 11 — ConfirmarEliminacion', () => {
   it('no muestra nada cuando open es false', () => {
     const wrapper = mountConfirm({ open: false })
 

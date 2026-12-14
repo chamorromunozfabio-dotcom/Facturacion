@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
-import DataTable from '../src/shared/ui/DataTable.vue'
+import TablaDatos from '../src/shared/ui/TablaDatos.vue'
 
 const columns = [
   { key: 'nombre', label: 'Nombre' },
@@ -8,7 +8,7 @@ const columns = [
 ]
 
 function mountTable(props = {}) {
-  return mount(DataTable, {
+  return mount(TablaDatos, {
     props: {
       columns,
       rows: [{ id: 1, nombre: 'Alimentos', direccion: null }],
@@ -18,7 +18,7 @@ function mountTable(props = {}) {
   })
 }
 
-describe('Test 9 — DataTable', () => {
+describe('Test 9 — TablaDatos', () => {
   it('muestra encabezados y filas', () => {
     const wrapper = mountTable()
 

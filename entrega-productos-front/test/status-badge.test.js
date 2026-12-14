@@ -29,8 +29,8 @@ vi.mock('../src/shared/api/clienteHttp', () => ({
   isDuplicateError: vi.fn(() => false),
 }))
 
-import StatusBadge from '../src/shared/ui/StatusBadge.vue'
-import DataTable from '../src/shared/ui/DataTable.vue'
+import EtiquetaEstado from '../src/shared/ui/EtiquetaEstado.vue'
+import TablaDatos from '../src/shared/ui/TablaDatos.vue'
 import FacturaDetalleContenido from '../src/modules/facturas/components/FacturaDetalleContenido.vue'
 import FacturasView from '../src/modules/facturas/views/FacturasView.vue'
 import { useAuthStore } from '../src/modules/auth/store/authStore'
@@ -44,9 +44,9 @@ describe('Test 27 — Badge de estado con color', () => {
     vi.clearAllMocks()
   })
 
-  it('StatusBadge pinta los cinco estados del contrato', () => {
+  it('EtiquetaEstado pinta los cinco estados del contrato', () => {
     for (const estado of ESTADOS) {
-      const wrapper = mount(StatusBadge, {
+      const wrapper = mount(EtiquetaEstado, {
         props: { estado },
         attrs: { 'data-test': `status-${estado}` },
       })
@@ -56,20 +56,20 @@ describe('Test 27 — Badge de estado con color', () => {
       expect(badge.classes()).toContain(`status-badge--${estado}`)
       expect(badge.text()).toBe(estado)
     }
-    const compat = mount(StatusBadge, { props: { estado: 'entregada' } })
+    const compat = mount(EtiquetaEstado, { props: { estado: 'entregada' } })
     expect(compat.classes()).toContain('status-badge--pendiente')
     expect(compat.text()).toBe('pendiente')
   })
 
-  it('DataTable permite personalizar una celda con el slot cell-estado', () => {
-    const wrapper = mount(DataTable, {
+  it('TablaDatos permite personalizar una celda con el slot cell-estado', () => {
+    const wrapper = mount(TablaDatos, {
       props: {
         columns: [{ key: 'estado', label: 'Estado' }],
         rows: [{ id: 1, estado: 'entregada' }],
         total: 1,
       },
       slots: {
-        'cell-estado': ({ value }) => h(StatusBadge, { estado: value, 'data-test': `status-${value}` }),
+        'cell-estado': ({ value }) => h(EtiquetaEstado, { estado: value, 'data-test': `status-${value}` }),
       },
     })
 

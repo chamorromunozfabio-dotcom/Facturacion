@@ -1,8 +1,8 @@
 <script setup>
-import CrudPage from '../../../shared/ui/CrudPage.vue'
+import PaginaCrud from '../../../shared/ui/PaginaCrud.vue'
 import LimpiarFiltrosBtn from '../../../shared/ui/LimpiarFiltrosBtn.vue'
-import SegmentedTabs from '../../../shared/ui/SegmentedTabs.vue'
-import StatusBadge from '../../../shared/ui/StatusBadge.vue'
+import SelectorPestanas from '../../../shared/ui/SelectorPestanas.vue'
+import EtiquetaEstado from '../../../shared/ui/EtiquetaEstado.vue'
 import { computed, ref } from 'vue'
 import rolesApi from '../api/rolesApi'
 import usuariosApi from '../api/usuariosApi'
@@ -209,7 +209,7 @@ const {
 <template>
   <RolesView v-if="esAdmin && vistaActiva === 'roles'">
     <template #header-actions>
-      <SegmentedTabs
+      <SelectorPestanas
         :model-value="vistaActiva"
         :options="tabsUsuarios"
         label="Secciones de gestión de usuarios"
@@ -218,7 +218,7 @@ const {
     </template>
   </RolesView>
 
-  <CrudPage
+  <PaginaCrud
     v-else
     titulo="Usuarios"
     descripcion="Crea usuarios y asigna su rol de acceso."
@@ -265,7 +265,7 @@ const {
     @close-alert="alert = null"
   >
     <template v-if="esAdmin" #header-actions>
-      <SegmentedTabs
+      <SelectorPestanas
         :model-value="vistaActiva"
         :options="tabsUsuarios"
         label="Secciones de gestión de usuarios"
@@ -273,7 +273,7 @@ const {
       />
     </template>
     <template #cell-estado="{ value }">
-      <StatusBadge :estado="value === false ? 'Inactivo' : 'Activo'" />
+      <EtiquetaEstado :estado="value === false ? 'Inactivo' : 'Activo'" />
     </template>
     <template #filter>
       <label v-if="!isBodeguero && !isEmpresa" class="filter">
@@ -296,7 +296,7 @@ const {
         @click="roleFilter = ''; empresaId = ''; q = ''"
       />
     </template>
-  </CrudPage>
+  </PaginaCrud>
 </template>
 
 <style scoped>

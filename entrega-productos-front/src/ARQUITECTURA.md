@@ -8,7 +8,7 @@ Esta guía responde una pregunta simple: **¿dónde pongo esto y dónde lo busco
 |---|---|---|
 | Una pantalla con ruta | `modules/<modulo>/views/` | `modules/facturas/views/FacturaView.vue` |
 | Una pieza de una sola pantalla | `modules/<modulo>/components/` | `modules/facturas/components/FacturaLineas.vue` |
-| Una pieza usada en varias pantallas | `shared/ui/` | `DataTable.vue`, `CrudPage.vue`, `AlertMessage.vue` |
+| Una pieza usada en varias pantallas | `shared/ui/` | `TablaDatos.vue`, `PaginaCrud.vue`, `AlertaMensaje.vue` |
 | Estado, efectos o carga de datos | `modules/<modulo>/composables/` | `useFacturas.js`, `useCrud.js`, `usePermisos.js` |
 | Cálculos o validaciones sin Vue | `modules/<modulo>/utils/` | `facturaCampos.js`, `facturas.js`, `crud.js` |
 | Llamadas al backend | `modules/<modulo>/api/` | `modules/facturas/api/facturas.js` |
@@ -68,8 +68,8 @@ src/
 │     ├─ layouts/MainLayout.vue, LayoutBase.vue
 │     └─ components/SidebarMenu.vue, TopBar.vue
 └─ shared/                      ← piezas transversales (sin dueño de módulo)
-   ├─ ui/                       ← DataTable, CrudPage, AlertMessage, FormModal, ModalBase, ConfirmDelete,
-   │                            ← SignaturePad, StatusBadge, BotonBase, CampoNative, PagePlaceholder
+   ├─ ui/                       ← TablaDatos, PaginaCrud, AlertaMensaje, ModalFormulario, ModalBase, ConfirmarEliminacion,
+   │                            ← SignaturePad, EtiquetaEstado, BotonBase, CampoNative, PagePlaceholder
    ├─ api/axios.js, mocks.js
    ├─ config/apiModes.js, permissions.js, navigation.js
    ├─ composables/useModalA11y.js
@@ -78,7 +78,7 @@ src/
 
 ## Cómo leer una pantalla
 
-1. Abrí `modules/<modulo>/views/<Nombre>View.vue`: ahí están la configuración del CRUD, el encabezado y los slots. La plantilla repetida vive en `shared/ui/CrudPage.vue`.
+1. Abrí `modules/<modulo>/views/<Nombre>View.vue`: ahí están la configuración del CRUD, el encabezado y los slots. La plantilla repetida vive en `shared/ui/PaginaCrud.vue`.
 2. Si la lógica no está ahí, buscá `use<Modulo>` en `modules/<modulo>/composables/`.
 3. Si es una regla sin efectos (validar, formatear, traducir), buscá `<modulo>.js` en `modules/<modulo>/utils/`.
 4. Si es una llamada al backend, buscá `modules/<modulo>/api/<modulo>.js`.
@@ -94,7 +94,7 @@ src/
 3. Si la comparación de cambios es especial, pasá `normalizarCambio` y/o `actualParaCambios`.
 4. Poné los textos en `mensajes` y `confirmacion`; el composable se encarga de paginación, búsqueda con debounce, alertas, modales y baja.
 5. Para cargas o efectos extra usá `alMontar`, `antesDeAbrir`, `paramsExtra`, `filtros`, `transformarFila` y `despuesDeGuardar`.
-6. En el `<template>`, usá `<CrudPage>` con esos datos. Solo agregá slots `#notice`, `#filter` o `#cell-<columna>` si esa pantalla necesita algo distinto; no vuelvas a repetir la tabla ni los modales.
+6. En el `<template>`, usá `<PaginaCrud>` con esos datos. Solo agregá slots `#notice`, `#filter` o `#cell-<columna>` si esa pantalla necesita algo distinto; no vuelvas a repetir la tabla ni los modales.
 
 ## El ingreso
 
@@ -118,8 +118,8 @@ Módulo propio (no va dentro de Facturas ni del Inicio): ruta `/estadisticas`, m
 - Utilidad pura: `<modulo>.js` o `<modulo>Campos.js` → `facturas.js`, `facturaCampos.js`.
 - `data-test`: se mantiene igual aunque el markup se mueva de archivo.
 - En Fase 2, `FacturaView.vue` usa `IonList`/`IonButton` solo en las acciones; el cascarón sigue siendo HTML normal para no alterar color, fuente ni espaciado del resto de los menús. Los `data-test` y `useFacturas` no cambiaron.
-- `shared/ui/ModalBase.vue` centraliza los seis diálogos (detalle, firma, rechazo, `FacturaForm`, `FormModal` y `ConfirmDelete`): `IonModal` en móvil, markup HTML en navegador. Todos conservan `useModalA11y`, el foco al abrir y sus `data-test`; `ConfirmDelete` mantiene `role="alertdialog"` y su evento `cancel`.
-- `shared/ui/BotonBase.vue` y `shared/ui/CampoNative.vue` son adaptadores de plataforma: `<button>`/`<input>` en navegador e `IonButton`/`IonInput` en Capacitor. Los usan `EstadisticasView`, `DataTable`, `FormModal`, `ConfirmDelete` y los componentes de Permisos, así que la web mantiene su markup y el WebView gana controles nativos sin `ionicons`.
+- `shared/ui/ModalBase.vue` centraliza los seis diálogos (detalle, firma, rechazo, `FacturaForm`, `ModalFormulario` y `ConfirmarEliminacion`): `IonModal` en móvil, markup HTML en navegador. Todos conservan `useModalA11y`, el foco al abrir y sus `data-test`; `ConfirmarEliminacion` mantiene `role="alertdialog"` y su evento `cancel`.
+- `shared/ui/BotonBase.vue` y `shared/ui/CampoNative.vue` son adaptadores de plataforma: `<button>`/`<input>` en navegador e `IonButton`/`IonInput` en Capacitor. Los usan `EstadisticasView`, `TablaDatos`, `ModalFormulario`, `ConfirmarEliminacion` y los componentes de Permisos, así que la web mantiene su markup y el WebView gana controles nativos sin `ionicons`.
 - `modules/layout/layouts/LayoutBase.vue` separa el cascarón: en navegador renderiza el grid original con los slots `sidebar`/`topbar`/contenido; en Capacitor arma `IonMenu` + `IonHeader`/`IonToolbar` + `IonContent` + `IonPage`. `MainLayout.vue` conserva la lógica de menú, logout y navegación y solo pasa esos slots.
 - `modules/auth/config/sessionTokens.js` es el único punto de persistencia de `token`, `refresh_token` y `user`: en navegador usa `localStorage` y en Capacitor usa `@capacitor/preferences`. Como Preferences es async, `hydrateSession()` corre en `main.js` antes de crear el store y llena una cache que mantiene la API síncrona que consumen axios y `modules/auth/store/auth.js`. Las escrituras devuelven Promesa (el login, `/refresh` y `/me` la esperan); la web y los tests no cambian su contrato.
 

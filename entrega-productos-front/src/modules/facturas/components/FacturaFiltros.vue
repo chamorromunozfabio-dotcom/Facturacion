@@ -1,13 +1,27 @@
 <script setup>
-/** Filtro por estado del listado de facturas. */
+/** Filtros por estado y tipo del listado de facturas. */
 defineProps({
   modelValue: { type: String, default: '' },
   options: { type: Array, default: () => [] },
+  tipo: { type: String, default: '' },
 })
-defineEmits(['update:modelValue'])
+defineEmits(['update:modelValue', 'update:tipo'])
 </script>
 
 <template>
+  <label class="estado-filter">
+    Tipo
+    <select
+      :value="tipo"
+      data-test="tipo-filter"
+      @change="$emit('update:tipo', $event.target.value)"
+    >
+      <option value="">Todos</option>
+      <option value="venta">Venta</option>
+      <option value="traslado">Traslado</option>
+    </select>
+  </label>
+
   <label class="estado-filter">
     Estado
     <select

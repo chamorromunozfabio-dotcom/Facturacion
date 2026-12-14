@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
-import FormModal from '../src/shared/ui/FormModal.vue'
+import ModalFormulario from '../src/shared/ui/ModalFormulario.vue'
 
 const fields = [
   { key: 'nombre', label: 'Nombre', required: true },
@@ -8,7 +8,7 @@ const fields = [
 ]
 
 function mountModal(props = {}) {
-  return mount(FormModal, {
+  return mount(ModalFormulario, {
     props: {
       open: true,
       title: 'Nuevo tipo',
@@ -19,7 +19,7 @@ function mountModal(props = {}) {
   })
 }
 
-describe('Test 10 — FormModal', () => {
+describe('Test 10 — ModalFormulario', () => {
   it('no muestra nada cuando open es false', () => {
     const wrapper = mountModal({ open: false })
 

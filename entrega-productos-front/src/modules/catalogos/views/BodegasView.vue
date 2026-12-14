@@ -1,7 +1,7 @@
 <script setup>
-import CrudPage from '../../../shared/ui/CrudPage.vue'
+import PaginaCrud from '../../../shared/ui/PaginaCrud.vue'
 import LimpiarFiltrosBtn from '../../../shared/ui/LimpiarFiltrosBtn.vue'
-import StatusBadge from '../../../shared/ui/StatusBadge.vue'
+import EtiquetaEstado from '../../../shared/ui/EtiquetaEstado.vue'
 import { computed, ref, watch } from 'vue'
 import bodegasApi from '../api/bodegasApi'
 import usuariosApi from '../api/usuariosApi'
@@ -211,7 +211,7 @@ watch(
   <section class="bodegas-page">
     <MiEmpresaPanel v-if="esEmpresa && !props.hideHeader" />
 
-    <CrudPage
+    <PaginaCrud
       v-else
       :titulo="props.hideHeader ? '' : 'Bodegas'"
       :descripcion="props.hideHeader ? '' : 'Administra las bodegas y sus datos de contacto.'"
@@ -255,7 +255,7 @@ watch(
     @close-alert="alert = null"
   >
     <template #cell-estado="{ value }">
-      <StatusBadge :estado="value === false ? 'Inactiva' : 'Activa'" />
+      <EtiquetaEstado :estado="value === false ? 'Inactiva' : 'Activa'" />
     </template>
     <template #cell-empresa_nombre="{ row }">
       <span>
@@ -274,7 +274,7 @@ watch(
         @click="if (!tieneEmpresaFija) empresaId = ''; q = ''"
       />
     </template>
-  </CrudPage>
+  </PaginaCrud>
   </section>
 </template>
 

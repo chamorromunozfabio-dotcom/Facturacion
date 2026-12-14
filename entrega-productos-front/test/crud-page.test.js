@@ -3,22 +3,22 @@ import { mount } from '@vue/test-utils'
 import { defineComponent } from 'vue'
 import { readFileSync } from 'node:fs'
 
-import AlertMessage from '../src/shared/ui/AlertMessage.vue'
-import ConfirmDelete from '../src/shared/ui/ConfirmDelete.vue'
-import CrudPage from '../src/shared/ui/CrudPage.vue'
-import DataTable from '../src/shared/ui/DataTable.vue'
-import FormModal from '../src/shared/ui/FormModal.vue'
+import AlertaMensaje from '../src/shared/ui/AlertaMensaje.vue'
+import ConfirmarEliminacion from '../src/shared/ui/ConfirmarEliminacion.vue'
+import PaginaCrud from '../src/shared/ui/PaginaCrud.vue'
+import TablaDatos from '../src/shared/ui/TablaDatos.vue'
+import ModalFormulario from '../src/shared/ui/ModalFormulario.vue'
 
 const leer = (ruta) => readFileSync(new URL(ruta, import.meta.url), 'utf8')
 
 function vistaConSlots() {
   return defineComponent({
-    components: { CrudPage },
+    components: { PaginaCrud },
     setup() {
       return { fila: { id: 1, nombre: 'Pan', estado: true } }
     },
     template: `
-      <CrudPage
+      <PaginaCrud
         titulo="Productos"
         descripcion="Listado compartido"
         badge="Catálogo"
@@ -48,7 +48,7 @@ function vistaConSlots() {
         <template #notice><p class="aviso">Aviso propio</p></template>
         <template #filter><input data-test="filtro-propio" /></template>
         <template #cell-estado="{ value }"><b data-test="celda-estado">{{ value ? 'Activo' : 'Inactivo' }}</b></template>
-      </CrudPage>
+      </PaginaCrud>
     `,
     methods: {
       sin(nombre, valor) {
@@ -60,9 +60,9 @@ function vistaConSlots() {
 
 const eventos = (wrapper, nombre) => (wrapper.emitted(nombre) ?? []).map((args) => args[0])
 
-describe('Test 57 — CrudPage: plantilla y eventos compartidos', () => {
+describe('Test 57 — PaginaCrud: plantilla y eventos compartidos', () => {
   it('renderiza cabecera, alerta, tabla, modal y confirmación desde props', () => {
-    const wrapper = mount(CrudPage, {
+    const wrapper = mount(PaginaCrud, {
       props: {
         titulo: 'Roles',
         descripcion: 'Crea roles.',
@@ -101,19 +101,19 @@ describe('Test 57 — CrudPage: plantilla y eventos compartidos', () => {
     const payload = { nombre: 'Leche' }
     const fila = { id: 2, nombre: 'Leche' }
 
-    await wrapper.findComponent(DataTable).vm.$emit('update:q', 'leche')
-    await wrapper.findComponent(DataTable).vm.$emit('update:page', 3)
-    await wrapper.findComponent(DataTable).vm.$emit('create')
-    await wrapper.findComponent(DataTable).vm.$emit('edit', fila)
-    await wrapper.findComponent(DataTable).vm.$emit('delete', fila)
-    await wrapper.findComponent(FormModal).vm.$emit('update:model-value', payload)
-    await wrapper.findComponent(FormModal).vm.$emit('submit', payload)
-    await wrapper.findComponent(FormModal).vm.$emit('close')
-    await wrapper.findComponent(FormModal).vm.$emit('toggle-estado', fila)
-    await wrapper.findComponent(FormModal).vm.$emit('delete', fila)
-    await wrapper.findComponent(ConfirmDelete).vm.$emit('confirm')
-    await wrapper.findComponent(ConfirmDelete).vm.$emit('cancel')
-    await wrapper.findComponent(AlertMessage).vm.$emit('close')
+    await wrapper.findComponent(TablaDatos).vm.$emit('update:q', 'leche')
+    await wrapper.findComponent(TablaDatos).vm.$emit('update:page', 3)
+    await wrapper.findComponent(TablaDatos).vm.$emit('create')
+    await wrapper.findComponent(TablaDatos).vm.$emit('edit', fila)
+    await wrapper.findComponent(TablaDatos).vm.$emit('delete', fila)
+    await wrapper.findComponent(ModalFormulario).vm.$emit('update:model-value', payload)
+    await wrapper.findComponent(ModalFormulario).vm.$emit('submit', payload)
+    await wrapper.findComponent(ModalFormulario).vm.$emit('close')
+    await wrapper.findComponent(ModalFormulario).vm.$emit('toggle-estado', fila)
+    await wrapper.findComponent(ModalFormulario).vm.$emit('delete', fila)
+    await wrapper.findComponent(ConfirmarEliminacion).vm.$emit('confirm')
+    await wrapper.findComponent(ConfirmarEliminacion).vm.$emit('cancel')
+    await wrapper.findComponent(AlertaMensaje).vm.$emit('close')
 
     expect(eventos(wrapper, 'q')).toEqual(['leche'])
     expect(eventos(wrapper, 'page')).toEqual([3])
@@ -143,12 +143,12 @@ describe('Test 57 — CrudPage: plantilla y eventos compartidos', () => {
     const vistas = ['RolesView', 'BodegasView', 'TiposView', 'UsuariosView']
     for (const nombre of vistas) {
       const codigo = leer(`../src/modules/catalogos/views/${nombre}.vue`)
-      expect(codigo).toContain('CrudPage')
+      expect(codigo).toContain('PaginaCrud')
       for (const viejo of [
-        'AlertMessage',
-        'ConfirmDelete',
-        'DataTable',
-        'FormModal',
+        'AlertaMensaje',
+        'ConfirmarEliminacion',
+        'TablaDatos',
+        'ModalFormulario',
         '<section class="crud-page">',
         '.crud-page {',
       ]) {
@@ -157,7 +157,7 @@ describe('Test 57 — CrudPage: plantilla y eventos compartidos', () => {
       expect(codigo.split('\n').length).toBeLessThan(310)
     }
 
-    const pagina = leer('../src/shared/ui/CrudPage.vue')
+    const pagina = leer('../src/shared/ui/PaginaCrud.vue')
     for (const fragmento of [
       '<slot name="notice" />',
       '<slot name="filter" />',
@@ -192,6 +192,6 @@ describe('Test 57 — CrudPage: plantilla y eventos compartidos', () => {
     }
 
     const mapa = leer('../src/ARQUITECTURA.md')
-    expect(mapa).toContain('CrudPage.vue')
+    expect(mapa).toContain('PaginaCrud.vue')
   })
 })

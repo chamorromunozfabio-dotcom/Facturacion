@@ -1,7 +1,7 @@
 <script setup>
-import CrudPage from '../../../shared/ui/CrudPage.vue'
+import PaginaCrud from '../../../shared/ui/PaginaCrud.vue'
 import LimpiarFiltrosBtn from '../../../shared/ui/LimpiarFiltrosBtn.vue'
-import StatusBadge from '../../../shared/ui/StatusBadge.vue'
+import EtiquetaEstado from '../../../shared/ui/EtiquetaEstado.vue'
 import { computed, ref, watch } from 'vue'
 import { useAuthStore } from '../../auth/store/authStore'
 import bodegasApi from '../api/bodegasApi'
@@ -254,7 +254,7 @@ function empresaDeTipo(row) {
 </script>
 
 <template>
-  <CrudPage
+  <PaginaCrud
     :titulo="props.hideHeader ? '' : 'Productos'"
     :descripcion="props.hideHeader ? '' : 'Crea y edita los productos disponibles en cada bodega.'"
     :alert="alert" :columns="columns" :rows="rows" :total="total" :page="page" :limit="limit"
@@ -270,7 +270,7 @@ function empresaDeTipo(row) {
     @cancel="confirmOpen = false" @close-alert="alert = null"
   >
     <template #cell-estado="{ value }">
-      <StatusBadge :estado="value === false ? 'Inactivo' : 'Activo'" />
+      <EtiquetaEstado :estado="value === false ? 'Inactivo' : 'Activo'" />
     </template>
     <template #cell-empresa_nombre="{ row }">
       <span>{{ empresaDeTipo(row) }}</span>
@@ -298,7 +298,7 @@ function empresaDeTipo(row) {
         Tu cuenta de bodeguero aún no tiene una bodega asignada. Solicita a tu empresa o administrador que te asigne una bodega para ver sus productos.
       </p>
     </template>
-  </CrudPage>
+  </PaginaCrud>
 </template>
 
 <style scoped>

@@ -73,6 +73,7 @@ export function useFacturas() {
   const limit = ref(10)
   const q = ref('')
   const estadoFilter = ref('')
+  const tipoFilter = ref('')
   const loading = ref(false)
   const alert = ref(null)
 
@@ -123,7 +124,7 @@ export function useFacturas() {
 
   let searchTimer
 
-  watch([q, estadoFilter, empresaId], () => {
+  watch([q, estadoFilter, tipoFilter, empresaId], () => {
     clearTimeout(searchTimer)
     searchTimer = setTimeout(() => {
       if (page.value !== 1) page.value = 1
@@ -160,6 +161,7 @@ export function useFacturas() {
     try {
       const params = { q: q.value, page: page.value, limit: limit.value }
       if (estadoFilter.value) params.estado = estadoFilter.value
+      if (tipoFilter.value) params.tipo_factura = tipoFilter.value
       // El backend filtra por el token; si /me trae la bodega, la enviamos también.
       if (auth.role === 'bodeguero' && auth.user?.bodega_id) {
         params.bodega_id = auth.user.bodega_id
@@ -586,6 +588,7 @@ export function useFacturas() {
     limit,
     q,
     estadoFilter,
+    tipoFilter,
     loading,
     alert,
     recibir,

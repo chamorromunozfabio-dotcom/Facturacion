@@ -1,9 +1,9 @@
 <script setup>
 import { computed, useSlots } from 'vue'
-import AlertMessage from './AlertMessage.vue'
-import ConfirmDelete from './ConfirmDelete.vue'
-import DataTable from './DataTable.vue'
-import FormModal from './FormModal.vue'
+import AlertaMensaje from './AlertaMensaje.vue'
+import ConfirmarEliminacion from './ConfirmarEliminacion.vue'
+import TablaDatos from './TablaDatos.vue'
+import ModalFormulario from './ModalFormulario.vue'
 
 /**
  * Estructura visual común de los listados con alta, edición y baja.
@@ -68,7 +68,7 @@ const emit = defineEmits([
 ])
 
 const slots = useSlots()
-// DataTable solo conoce los slots de celda y `actions`; los reenviamos sin envolverlos.
+// TablaDatos solo conoce los slots de celda y `actions`; los reenviamos sin envolverlos.
 const tableSlots = computed(() =>
   Object.keys(slots).filter((nombre) => nombre === 'actions' || nombre.startsWith('cell-')),
 )
@@ -91,7 +91,7 @@ const tableSlots = computed(() =>
     </div>
 
     <Transition name="alert">
-      <AlertMessage
+      <AlertaMensaje
         v-if="alert"
         :type="alert.type"
         :message="alert.message"
@@ -99,7 +99,7 @@ const tableSlots = computed(() =>
       />
     </Transition>
 
-    <DataTable
+    <TablaDatos
       :columns="columns"
       :rows="rows"
       :total="total"
@@ -124,9 +124,9 @@ const tableSlots = computed(() =>
       <template v-for="nombre in tableSlots" #[nombre]="propsSlot" :key="nombre">
         <slot :name="nombre" v-bind="propsSlot" />
       </template>
-    </DataTable>
+    </TablaDatos>
 
-    <FormModal
+    <ModalFormulario
       :open="modalOpen"
       :title="editing ? editarTitulo : crearTitulo"
       :fields="fields"
@@ -148,9 +148,9 @@ const tableSlots = computed(() =>
       <template v-if="slots['form-extra']" #extra="slotProps">
         <slot name="form-extra" v-bind="slotProps" />
       </template>
-    </FormModal>
+    </ModalFormulario>
 
-    <ConfirmDelete
+    <ConfirmarEliminacion
       :open="confirmOpen"
       :title="confirmTitulo"
       :message="confirmMensaje"

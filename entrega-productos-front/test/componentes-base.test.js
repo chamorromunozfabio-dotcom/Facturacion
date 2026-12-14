@@ -73,11 +73,11 @@ describe('BotonBase y InputNativo — adaptadores web/móvil', () => {
 
   it('Estadísticas y catálogos usan los adaptadores sin ionicons', () => {
     const contratos = [
-      ['../src/shared/ui/DataTable.vue', ['BotonBase', 'InputNativo']],
+      ['../src/shared/ui/TablaDatos.vue', ['BotonBase', 'InputNativo']],
       ['../src/modules/estadisticas/views/EstadisticasView.vue', ['EstadisticasFiltros', 'DashboardAdmin']],
       ['../src/modules/estadisticas/components/EstadisticasFiltros.vue', ['BotonBase', 'InputNativo']],
-      ['../src/shared/ui/FormModal.vue', ['BotonBase']],
-      ['../src/shared/ui/ConfirmDelete.vue', ['BotonBase']],
+      ['../src/shared/ui/ModalFormulario.vue', ['BotonBase']],
+      ['../src/shared/ui/ConfirmarEliminacion.vue', ['BotonBase']],
       ['../src/modules/permisos/components/PermisosBuscador.vue', ['BotonBase', 'InputNativo']],
       ['../src/modules/permisos/components/PermisosMatriz.vue', ['BotonBase']],
       ['../src/modules/permisos/components/PermisosCabecera.vue', ['BotonBase']],

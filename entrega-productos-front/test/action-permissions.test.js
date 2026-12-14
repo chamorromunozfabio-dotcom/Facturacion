@@ -11,7 +11,7 @@ const api = vi.hoisted(() => ({
 
 vi.mock('../src/modules/catalogos/api/tiposApi', () => ({ default: api }))
 
-import DataTable from '../src/shared/ui/DataTable.vue'
+import TablaDatos from '../src/shared/ui/TablaDatos.vue'
 import TiposView from '../src/modules/catalogos/views/TiposView.vue'
 import { useAuthStore } from '../src/modules/auth/store/authStore'
 
@@ -26,8 +26,8 @@ describe('Test 17 — Botones según permiso', () => {
     api.list.mockResolvedValue({ data: rows, total: 1, page: 1, limit: 10 })
   })
 
-  it('DataTable oculta Crear/Editar sin permiso y nunca muestra eliminar en la tabla', () => {
-    const wrapper = mount(DataTable, {
+  it('TablaDatos oculta Crear/Editar sin permiso y nunca muestra eliminar en la tabla', () => {
+    const wrapper = mount(TablaDatos, {
       props: { columns, rows, canCreate: false, canEdit: false, canDelete: true },
     })
 
@@ -37,8 +37,8 @@ describe('Test 17 — Botones según permiso', () => {
     expect(wrapper.text()).toContain('Alimentos')
   })
 
-  it('DataTable muestra los botones por defecto, sin eliminar fuera del modal', () => {
-    const wrapper = mount(DataTable, { props: { columns, rows } })
+  it('TablaDatos muestra los botones por defecto, sin eliminar fuera del modal', () => {
+    const wrapper = mount(TablaDatos, { props: { columns, rows } })
 
     expect(wrapper.find('[data-test="create"]').exists()).toBe(true)
     expect(wrapper.find('[data-test="edit"]').exists()).toBe(true)

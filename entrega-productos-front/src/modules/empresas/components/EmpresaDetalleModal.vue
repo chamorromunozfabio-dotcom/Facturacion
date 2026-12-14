@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { Check, KeyRound, Pause, Pencil, Play, ShieldX, Trash2 } from '@lucide/vue'
 import ModalBase from '../../../shared/ui/ModalBase.vue'
-import StatusBadge from '../../../shared/ui/StatusBadge.vue'
+import EtiquetaEstado from '../../../shared/ui/EtiquetaEstado.vue'
 import { useModalA11y } from '../../../shared/composables/useModalA11y'
 
 /** Ficha completa de una empresa: desde acá se editan los datos y se gobierna el estado. */
@@ -43,7 +43,7 @@ function formatearFecha(value) {
     <header class="modal__header">
       <div class="modal__title-group">
         <h2>{{ empresa?.razon_social || 'Detalle de empresa' }}</h2>
-        <StatusBadge v-if="empresa?.estado" :estado="empresa.estado" />
+        <EtiquetaEstado v-if="empresa?.estado" :estado="empresa.estado" />
       </div>
       <button type="button" class="modal__close" aria-label="Cerrar detalle" @click="emit('close')">
         ×

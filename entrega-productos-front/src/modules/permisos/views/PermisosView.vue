@@ -11,7 +11,7 @@ import {
   Users,
   Warehouse,
 } from '@lucide/vue'
-import AlertMessage from '../../../shared/ui/AlertMessage.vue'
+import AlertaMensaje from '../../../shared/ui/AlertaMensaje.vue'
 import PermisosBuscador from '../components/PermisosBuscador.vue'
 import PermisosCabecera from '../components/PermisosCabecera.vue'
 import PermisosMatriz from '../components/PermisosMatriz.vue'
@@ -82,7 +82,7 @@ const modulos = computed(() =>
     </header>
 
     <Transition name="alert">
-      <AlertMessage
+      <AlertaMensaje
         v-if="mensaje"
         :type="mensaje.type"
         :message="mensaje.message"

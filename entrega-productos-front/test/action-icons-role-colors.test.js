@@ -30,7 +30,7 @@ vi.mock('../src/shared/api/clienteHttp', () => ({
 }))
 vi.mock('vue-router', () => ({ useRouter: () => ({ push: vi.fn() }) }))
 
-import DataTable from '../src/shared/ui/DataTable.vue'
+import TablaDatos from '../src/shared/ui/TablaDatos.vue'
 import MainLayout from '../src/modules/layout/layouts/MainLayout.vue'
 import FacturasView from '../src/modules/facturas/views/FacturasView.vue'
 import { useAuthStore } from '../src/modules/auth/store/authStore'
@@ -79,8 +79,8 @@ describe('Test 26 — Iconos en acciones y color por rol', () => {
     }))
   })
 
-  it('DataTable muestra iconos SVG y sigue emitiendo los mismos eventos', async () => {
-    const wrapper = mount(DataTable, {
+  it('TablaDatos muestra iconos SVG y sigue emitiendo los mismos eventos', async () => {
+    const wrapper = mount(TablaDatos, {
       props: {
         columns: [{ key: 'nombre', label: 'Nombre' }],
         rows: [{ id: 1, nombre: 'Alimentos' }],
@@ -114,10 +114,9 @@ describe('Test 26 — Iconos en acciones y color por rol', () => {
     const admin = await mountFacturas('admin')
     const emitida = admin.findAll('tbody tr')[0]
 
-    // Admin solo consulta y descarga PDF en facturas; no crea ni opera entregas.
-    for (const test of ['ver', 'pdf']) {
-      expect(emitida.find(`[data-test="${test}"] svg`).exists()).toBe(true)
-    }
+    // Admin solo consulta y descarga PDF desde el modal; no crea ni opera entregas.
+    expect(emitida.find('[data-test="ver"] svg').exists()).toBe(true)
+    expect(emitida.find('[data-test="pdf"]').exists()).toBe(false)
     expect(emitida.find('[data-test="entregar"]').exists()).toBe(false)
 
     await emitida.find('[data-test="ver"]').trigger('click')

@@ -18,9 +18,9 @@ import {
   Users,
   Warehouse,
 } from '@lucide/vue'
-import AlertMessage from '../../../shared/ui/AlertMessage.vue'
-import FormModal from '../../../shared/ui/FormModal.vue'
-import StatusBadge from '../../../shared/ui/StatusBadge.vue'
+import AlertaMensaje from '../../../shared/ui/AlertaMensaje.vue'
+import ModalFormulario from '../../../shared/ui/ModalFormulario.vue'
+import EtiquetaEstado from '../../../shared/ui/EtiquetaEstado.vue'
 import { useEmpresaGestion } from '../composables/useEmpresaGestion'
 
 const props = defineProps({
@@ -165,7 +165,7 @@ const emptyStateInfo = computed(() => {
         <div class="empresa-hero__info">
           <div class="empresa-hero__titulo">
             <h1>{{ empresa.razon_social }}</h1>
-            <StatusBadge :estado="empresa.estado" />
+            <EtiquetaEstado :estado="empresa.estado" />
           </div>
           <ul class="empresa-hero__meta">
             <li v-if="empresa.nit">
@@ -201,7 +201,7 @@ const emptyStateInfo = computed(() => {
       </div>
     </header>
 
-    <AlertMessage
+    <AlertaMensaje
       v-if="alert"
       :type="alert.type"
       :message="alert.message"
@@ -267,7 +267,7 @@ const emptyStateInfo = computed(() => {
       >
         <header class="recurso-card__head">
           <h3>{{ item.nombre }}</h3>
-          <StatusBadge :estado="etiquetaEstado(item)" />
+          <EtiquetaEstado :estado="etiquetaEstado(item)" />
         </header>
 
         <ul v-if="tab === 'bodegas'" class="recurso-card__datos">
@@ -383,7 +383,7 @@ const emptyStateInfo = computed(() => {
       </div>
     </template>
 
-    <FormModal
+    <ModalFormulario
       :open="modalOpen"
       :title="editing ? modalTitulos.editar : modalTitulos.crear"
       :fields="fields"

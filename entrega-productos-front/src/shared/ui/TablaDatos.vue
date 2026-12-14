@@ -14,7 +14,7 @@ import LimpiarFiltrosBtn from './LimpiarFiltrosBtn.vue'
  * Para personalizar una celda se usa el slot `cell-<key>` (por ejemplo `cell-estado`).
  *
  * Las acciones de estado y borrado viven dentro del modal de edición
- * (FormModal): acá solo se ofrece "Editar" para no duplicar botones.
+ * (ModalFormulario): acá solo se ofrece "Editar" para no duplicar botones.
  */
 const props = defineProps({
   columns: { type: Array, required: true },

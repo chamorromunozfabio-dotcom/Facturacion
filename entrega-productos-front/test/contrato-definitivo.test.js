@@ -30,7 +30,7 @@ import { resolveApiModes } from '../src/shared/config/modosApi'
 import facturasApi from '../src/modules/facturas/api/facturasApi'
 import BodegasView from '../src/modules/catalogos/views/BodegasView.vue'
 import UsuariosView from '../src/modules/catalogos/views/UsuariosView.vue'
-import StatusBadge from '../src/shared/ui/StatusBadge.vue'
+import EtiquetaEstado from '../src/shared/ui/EtiquetaEstado.vue'
 import { useAuthStore } from '../src/modules/auth/store/authStore'
 
 describe('Test 33 — Contrato definitivo del backend', () => {
@@ -74,7 +74,7 @@ describe('Test 33 — Contrato definitivo del backend', () => {
     expect((await facturasApi.recibir(5)).estado).toBe('recibida')
 
     for (const estado of ['emitida', 'pendiente', 'firmada', 'rechazada', 'recibida']) {
-      const badge = mount(StatusBadge, { props: { estado } })
+      const badge = mount(EtiquetaEstado, { props: { estado } })
       expect(badge.classes()).toContain(`status-badge--${estado}`)
       expect(badge.text()).toBe(estado)
     }

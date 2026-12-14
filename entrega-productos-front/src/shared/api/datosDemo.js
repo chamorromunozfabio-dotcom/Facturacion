@@ -432,6 +432,10 @@ export async function mockList(resource, params = {}) {
                 row.numero_factura,
                 row.numero,
                 row.cliente_nombre,
+                row.bodega_nombre,
+                row.bodega?.nombre,
+                row.bodega_destino_nombre,
+                row.bodega_destino?.nombre,
                 row.empresa_nombre,
                 row.empresa?.razon_social,
               ],
@@ -446,6 +450,13 @@ export async function mockList(resource, params = {}) {
     filtered = filtered.filter(
       (row) => row.bodega_id === undefined || String(row.bodega_id) === String(params.bodega_id),
     )
+  }
+
+  if (resource === 'facturas' && params.tipo_factura) {
+    filtered = filtered.filter((row) => {
+      const esTraslado = row.tipo_factura === 'traslado' || Boolean(row.bodega_destino_id)
+      return params.tipo_factura === 'traslado' ? esTraslado : !esTraslado
+    })
   }
 
   // El backend fuerza rol=cliente para bodeguero y permite cualquier rol al admin.

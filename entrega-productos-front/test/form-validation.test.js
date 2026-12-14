@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
-import FormModal from '../src/shared/ui/FormModal.vue'
+import ModalFormulario from '../src/shared/ui/ModalFormulario.vue'
 import { isDuplicateError } from '../src/shared/api/clienteHttp'
 
 const fields = [{ key: 'nombre', label: 'Nombre', required: true, maxLength: 5 }]
 
 function mountModal() {
-  return mount(FormModal, {
+  return mount(ModalFormulario, {
     props: {
       open: true,
       title: 'Nuevo tipo',
@@ -29,7 +29,7 @@ describe('Test 15 — Validación según contrato del backend', () => {
   })
 
   it('descarta letras y corta el largo en campos de solo dígitos, y muestra la pista', async () => {
-    const wrapper = mount(FormModal, {
+    const wrapper = mount(ModalFormulario, {
       props: {
         open: true,
         title: 'Nuevo tipo',
@@ -111,7 +111,7 @@ describe('Test 15 — Validación según contrato del backend', () => {
   })
 
   it('rechaza textos más cortos que el mínimo de caracteres', async () => {
-    const wrapper = mount(FormModal, {
+    const wrapper = mount(ModalFormulario, {
       props: {
         open: true,
         title: 'Nuevo tipo',

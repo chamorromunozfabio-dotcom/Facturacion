@@ -1,11 +1,11 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { Building2, Power } from '@lucide/vue'
-import AlertMessage from '../../../shared/ui/AlertMessage.vue'
-import ConfirmDelete from '../../../shared/ui/ConfirmDelete.vue'
-import DataTable from '../../../shared/ui/DataTable.vue'
+import AlertaMensaje from '../../../shared/ui/AlertaMensaje.vue'
+import ConfirmarEliminacion from '../../../shared/ui/ConfirmarEliminacion.vue'
+import TablaDatos from '../../../shared/ui/TablaDatos.vue'
 import LimpiarFiltrosBtn from '../../../shared/ui/LimpiarFiltrosBtn.vue'
-import StatusBadge from '../../../shared/ui/StatusBadge.vue'
+import EtiquetaEstado from '../../../shared/ui/EtiquetaEstado.vue'
 import EmpresaCreateModal from '../components/EmpresaCreateModal.vue'
 import EmpresaEditModal from '../components/EmpresaEditModal.vue'
 import EmpresaGestionPanel from '../components/EmpresaGestionPanel.vue'
@@ -164,7 +164,7 @@ function fecha(value) {
 <template>
   <section class="empresas-page">
     <template v-if="empresaGestionada">
-      <AlertMessage
+      <AlertaMensaje
         v-if="alert"
         :type="alert.type"
         :message="alert.message"
@@ -189,7 +189,7 @@ function fecha(value) {
         </div>
       </header>
 
-      <AlertMessage
+      <AlertaMensaje
         v-if="alert"
         :type="alert.type"
         :message="alert.message"
@@ -213,7 +213,7 @@ function fecha(value) {
         <LimpiarFiltrosBtn :visible="Boolean(estado || q)" @click="estado = ''; q = ''" />
       </div>
 
-      <DataTable
+      <TablaDatos
         :columns="columns"
         :rows="rows"
         :total="total"
@@ -230,7 +230,7 @@ function fecha(value) {
         @create="abrirCrear"
       >
         <template #cell-estado="{ value }">
-          <StatusBadge :estado="value" />
+          <EtiquetaEstado :estado="value" />
         </template>
         <template #cell-fecha_registro="{ value }">
           {{ fecha(value) }}
@@ -264,7 +264,7 @@ function fecha(value) {
             <Power :size="14" aria-hidden="true" /><span>Activar</span>
           </button>
         </template>
-      </DataTable>
+      </TablaDatos>
     </template>
 
     <EmpresaCreateModal
@@ -291,7 +291,7 @@ function fecha(value) {
       @eliminar="askDelete"
     />
 
-    <ConfirmDelete
+    <ConfirmarEliminacion
       :open="confirmOpen"
       title="Eliminar empresa"
       :message="mensajeEliminar"

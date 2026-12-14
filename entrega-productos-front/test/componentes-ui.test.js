@@ -2,18 +2,18 @@ import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { readFileSync } from 'node:fs'
 
-import DataTable from '../src/shared/ui/DataTable.vue'
+import TablaDatos from '../src/shared/ui/TablaDatos.vue'
 import FacturaForm from '../src/modules/facturas/components/FacturaForm.vue'
 
 const leer = (ruta) => readFileSync(new URL(ruta, import.meta.url), 'utf8')
 
 const GENERICOS = [
-  'AlertMessage',
-  'ConfirmDelete',
-  'DataTable',
-  'FormModal',
+  'AlertaMensaje',
+  'ConfirmarEliminacion',
+  'TablaDatos',
+  'ModalFormulario',
   'PanelFirma',
-  'StatusBadge',
+  'EtiquetaEstado',
 ]
 
 const DE_FACTURAS = ['FacturaDetalleContenido', 'FacturaForm', 'BuscadorProducto']
@@ -32,7 +32,7 @@ describe('Test 55 — Componentes genéricos y de facturas en su estructura modu
       expect(codigo).not.toContain('export default Componente')
     }
 
-    expect(leer('../src/shared/ui/DataTable.vue')).toContain('data-table__search')
+    expect(leer('../src/shared/ui/TablaDatos.vue')).toContain('data-table__search')
     expect(leer('../src/modules/facturas/components/FacturaForm.vue')).toContain('@media (max-width: 700px)')
   })
 
@@ -42,8 +42,8 @@ describe('Test 55 — Componentes genéricos y de facturas en su estructura modu
     expect(mapa).toContain('modules/facturas/components/')
   })
 
-  it('DataTable se renderiza con su buscador', () => {
-    const wrapper = mount(DataTable, {
+  it('TablaDatos se renderiza con su buscador', () => {
+    const wrapper = mount(TablaDatos, {
       props: {
         columns: [{ key: 'nombre', label: 'Nombre' }],
         rows: [{ id: 1, nombre: 'Alimentos' }],

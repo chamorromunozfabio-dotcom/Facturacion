@@ -1,13 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
-import AlertMessage from '../src/shared/ui/AlertMessage.vue'
+import AlertaMensaje from '../src/shared/ui/AlertaMensaje.vue'
 
 describe('Test 48 — Los avisos se cierran solos', () => {
   afterEach(() => vi.useRealTimers())
 
   it('se cierra a los 5 segundos por defecto', () => {
     vi.useFakeTimers()
-    const wrapper = mount(AlertMessage, { props: { message: 'Registro guardado' } })
+    const wrapper = mount(AlertaMensaje, { props: { message: 'Registro guardado' } })
 
     expect(wrapper.emitted('close')).toBeUndefined()
 
@@ -20,7 +20,7 @@ describe('Test 48 — Los avisos se cierran solos', () => {
 
   it('permite dejar un aviso fijo con duration 0', () => {
     vi.useFakeTimers()
-    const wrapper = mount(AlertMessage, {
+    const wrapper = mount(AlertaMensaje, {
       props: { message: 'Revisa este dato', type: 'error', duration: 0 },
     })
 
@@ -31,7 +31,7 @@ describe('Test 48 — Los avisos se cierran solos', () => {
 
   it('reinicia el tiempo al cambiar el mensaje', async () => {
     vi.useFakeTimers()
-    const wrapper = mount(AlertMessage, {
+    const wrapper = mount(AlertaMensaje, {
       props: { message: 'Guardando', duration: 1000 },
     })
 
@@ -47,7 +47,7 @@ describe('Test 48 — Los avisos se cierran solos', () => {
 
   it('el cierre manual cancela el temporizador', async () => {
     vi.useFakeTimers()
-    const wrapper = mount(AlertMessage, { props: { message: 'Listo' } })
+    const wrapper = mount(AlertaMensaje, { props: { message: 'Listo' } })
 
     await wrapper.find('[data-test="close"]').trigger('click')
     vi.advanceTimersByTime(10000)

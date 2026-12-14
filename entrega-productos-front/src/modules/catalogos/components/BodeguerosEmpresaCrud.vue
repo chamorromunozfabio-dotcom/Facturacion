@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue'
-import CrudPage from '../../../shared/ui/CrudPage.vue'
-import StatusBadge from '../../../shared/ui/StatusBadge.vue'
+import PaginaCrud from '../../../shared/ui/PaginaCrud.vue'
+import EtiquetaEstado from '../../../shared/ui/EtiquetaEstado.vue'
 import { useAuthStore } from '../../auth/store/authStore'
 import usuariosApi from '../api/usuariosApi'
 import { useCrud } from '../composables/useCrud'
@@ -149,7 +149,7 @@ async function confirmarEliminar() {
 </script>
 
 <template>
-  <CrudPage
+  <PaginaCrud
     :titulo="props.hideHeader ? '' : 'Bodegueros'"
     :descripcion="
       props.hideHeader
@@ -196,10 +196,10 @@ async function confirmarEliminar() {
     @close-alert="alert = null"
   >
     <template #cell-estado="{ value }">
-      <StatusBadge :estado="value === false ? 'Inactivo' : 'Activo'" />
+      <EtiquetaEstado :estado="value === false ? 'Inactivo' : 'Activo'" />
     </template>
     <template #cell-empresa_nombre="{ row }">
       <span>{{ row.empresa_nombre || row.empresa?.razon_social || auth.empresaNombre || 'Mi empresa' }}</span>
     </template>
-  </CrudPage>
+  </PaginaCrud>
 </template>

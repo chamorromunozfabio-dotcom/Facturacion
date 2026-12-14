@@ -98,7 +98,7 @@ describe('Test 24 — FacturasView (listado, detalle y acciones)', () => {
 
     const creada = filasDom[0]
     expect(creada.find('[data-test="ver"]').exists()).toBe(true)
-    expect(creada.find('[data-test="pdf"]').exists()).toBe(true)
+    expect(creada.find('[data-test="pdf"]').exists()).toBe(false)
 
     await creada.find('[data-test="ver"]').trigger('click')
     await flushPromises()
@@ -187,8 +187,9 @@ describe('Test 24 — FacturasView (listado, detalle y acciones)', () => {
     await flushPromises()
     expect(api.recibir).toHaveBeenCalledWith(1)
 
-    // El botón PDF sigue en la fila y abre el modal de vista previa: no descarga de una.
-    await wrapper.findAll('tbody tr')[0].find('[data-test="pdf"]').trigger('click')
+    // El botón PDF vive dentro del modal de detalle y abre la vista previa sin descargar de una.
+    expect(wrapper.findAll('tbody tr')[0].find('[data-test="pdf"]').exists()).toBe(false)
+    await wrapper.find('[data-test="detail-pdf"]').trigger('click')
     await flushPromises()
 
     expect(wrapper.find('[data-test="pdf-modal"]').exists()).toBe(true)
@@ -211,5 +212,18 @@ describe('Test 24 — FacturasView (listado, detalle y acciones)', () => {
     expect(api.get).toHaveBeenCalledWith(1)
     expect(wrapper.find('[data-test="detail-modal"]').exists()).toBe(true)
     expect(wrapper.findComponent(FacturaDetalleContenido).exists()).toBe(true)
+  })
+
+  it('filtra facturas por tipo Venta o Traslado desde el selector Tipo', async () => {
+    const wrapper = await mountView()
+    api.list.mockClear()
+
+    await wrapper.find('[data-test="tipo-filter"]').setValue('traslado')
+    await new Promise((resolve) => setTimeout(resolve, 350))
+    await flushPromises()
+
+    expect(api.list).toHaveBeenCalledWith(
+      expect.objectContaining({ tipo_factura: 'traslado' }),
+    )
   })
 })

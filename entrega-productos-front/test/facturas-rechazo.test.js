@@ -25,7 +25,7 @@ vi.mock('../src/modules/empresas/api/empresasApi', () => ({
 
 import FacturasView from '../src/modules/facturas/views/FacturasView.vue'
 import FacturaDetalleContenido from '../src/modules/facturas/components/FacturaDetalleContenido.vue'
-import StatusBadge from '../src/shared/ui/StatusBadge.vue'
+import EtiquetaEstado from '../src/shared/ui/EtiquetaEstado.vue'
 import { useAuthStore } from '../src/modules/auth/store/authStore'
 
 const filas = [
@@ -100,7 +100,7 @@ describe('Test 71 — Facturas: inmutabilidad por estado y rechazo con motivo', 
   })
 
   it('muestra el badge rechazada, motivo_rechazo y empresa_nombre en el detalle', () => {
-    const badge = mount(StatusBadge, { props: { estado: 'rechazada' } })
+    const badge = mount(EtiquetaEstado, { props: { estado: 'rechazada' } })
     expect(badge.classes()).toContain('status-badge--rechazada')
     expect(badge.text()).toBe('rechazada')
 

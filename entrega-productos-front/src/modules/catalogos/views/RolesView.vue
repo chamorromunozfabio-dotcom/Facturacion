@@ -1,7 +1,7 @@
 <script setup>
 import { computed, ref } from 'vue'
-import CrudPage from '../../../shared/ui/CrudPage.vue'
-import StatusBadge from '../../../shared/ui/StatusBadge.vue'
+import PaginaCrud from '../../../shared/ui/PaginaCrud.vue'
+import EtiquetaEstado from '../../../shared/ui/EtiquetaEstado.vue'
 import { useAuthStore } from '../../auth/store/authStore'
 import permisosApi from '../../permisos/api/permisosApi'
 import rolesApi from '../api/rolesApi'
@@ -156,7 +156,7 @@ async function guardarRol(payload) {
 </script>
 
 <template>
-  <CrudPage
+  <PaginaCrud
     titulo="Roles"
     descripcion="Crea roles con sus permisos plantilla y asígnalos a cada usuario."
     :alert="alert"
@@ -209,12 +209,12 @@ async function guardarRol(payload) {
       <span>{{ Array.isArray(value) ? `${value.length} permisos` : '0 permisos' }}</span>
     </template>
     <template #cell-estado="{ value }">
-      <StatusBadge :estado="value === false ? 'Inactivo' : 'Activo'" />
+      <EtiquetaEstado :estado="value === false ? 'Inactivo' : 'Activo'" />
     </template>
     <template #form-extra>
       <RolPermisosField v-model="permisosIds" :permisos-backend="permisosBackend" />
     </template>
-  </CrudPage>
+  </PaginaCrud>
 </template>
 
 <style scoped>

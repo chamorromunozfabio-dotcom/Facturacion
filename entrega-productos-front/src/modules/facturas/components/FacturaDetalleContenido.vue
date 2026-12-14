@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue'
-import StatusBadge from '../../../shared/ui/StatusBadge.vue'
+import EtiquetaEstado from '../../../shared/ui/EtiquetaEstado.vue'
 import { etiquetaEstado } from '../utils/formatoFacturas'
 
 const props = defineProps({
@@ -39,7 +39,7 @@ const software = computed(() => props.factura.software ?? {})
           Empresa: {{ factura.empresa_nombre }}
         </p>
       </div>
-      <StatusBadge
+      <EtiquetaEstado
         data-test="detail-estado"
         :estado="etiquetaEstado(factura.estado).toLowerCase()"
         :label="etiquetaEstado(factura.estado)"

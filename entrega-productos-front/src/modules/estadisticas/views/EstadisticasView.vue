@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
-import AlertMessage from '../../../shared/ui/AlertMessage.vue'
+import AlertaMensaje from '../../../shared/ui/AlertaMensaje.vue'
 import EstadisticasFiltros from '../components/EstadisticasFiltros.vue'
 import DesgloseFacturasPanel from '../components/DesgloseFacturasPanel.vue'
 import DashboardAdmin from '../components/DashboardAdmin.vue'
@@ -98,7 +98,7 @@ function aplicarMes() {
       El rango de fechas no es válido: no puedes elegir fechas posteriores a hoy ni una fecha “desde” mayor que “hasta”.
     </p>
 
-    <AlertMessage v-if="error" :message="error" type="error" @close="error = ''" />
+    <AlertaMensaje v-if="error" :message="error" type="error" @close="error = ''" />
 
     <template v-if="!invalido">
       <p v-if="sinDatos" class="aviso" data-test="sin-datos">

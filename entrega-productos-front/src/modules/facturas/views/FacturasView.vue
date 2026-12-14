@@ -1,9 +1,9 @@
 <script setup>
 import { IonButton, IonList } from '@ionic/vue'
-import { ArrowLeftRight, Eye, FileDown, Plus } from '@lucide/vue'
-import AlertMessage from "../../../shared/ui/AlertMessage.vue";
-import ConfirmDelete from "../../../shared/ui/ConfirmDelete.vue";
-import DataTable from "../../../shared/ui/DataTable.vue";
+import { ArrowLeftRight, Eye, Plus } from '@lucide/vue'
+import AlertaMensaje from "../../../shared/ui/AlertaMensaje.vue";
+import ConfirmarEliminacion from "../../../shared/ui/ConfirmarEliminacion.vue";
+import TablaDatos from "../../../shared/ui/TablaDatos.vue";
 import LimpiarFiltrosBtn from "../../../shared/ui/LimpiarFiltrosBtn.vue";
 import FacturaFirmaModal from "../components/FacturaFirmaModal.vue";
 import EmpresaSelect from "../../empresas/components/EmpresaSelect.vue";
@@ -13,7 +13,7 @@ import FacturaFiltros from "../components/FacturaFiltros.vue";
 import FacturaPdfModal from "../components/FacturaPdfModal.vue";
 import FacturaRechazoModal from "../components/FacturaRechazoModal.vue";
 import BotonBase from "../../../shared/ui/BotonBase.vue";
-import StatusBadge from "../../../shared/ui/StatusBadge.vue";
+import EtiquetaEstado from "../../../shared/ui/EtiquetaEstado.vue";
 import { etiquetaEstado } from "../utils/formatoFacturas";
 import { useFacturas } from "../composables/useFacturas";
 
@@ -39,6 +39,7 @@ const {
   limit,
   q,
   estadoFilter,
+  tipoFilter,
   loading,
   alert,
   recibir,
@@ -107,7 +108,7 @@ const {
 
     <div class="alert-flotante" data-test="alert-flotante">
       <Transition name="alert">
-        <AlertMessage
+        <AlertaMensaje
           v-if="alert"
           :type="alert.type"
           :message="alert.message"
@@ -123,10 +124,14 @@ const {
           v-model="empresaId"
           :empresas="empresaOpciones"
         />
-        <FacturaFiltros v-model="estadoFilter" :options="estadoOptions" />
+        <FacturaFiltros
+          v-model="estadoFilter"
+          v-model:tipo="tipoFilter"
+          :options="estadoOptions"
+        />
         <LimpiarFiltrosBtn
-          :visible="Boolean(empresaId || estadoFilter || q)"
-          @click="empresaId = ''; estadoFilter = ''; q = ''"
+          :visible="Boolean(empresaId || estadoFilter || tipoFilter || q)"
+          @click="empresaId = ''; estadoFilter = ''; tipoFilter = ''; q = ''"
         />
         <div v-if="canCreate" class="facturas-page__crear">
           <BotonBase
@@ -150,14 +155,14 @@ const {
         </div>
       </div>
 
-      <DataTable
+      <TablaDatos
         :columns="columns"
         :rows="filasVisibles"
         :total="total"
         :page="page"
         :limit="limit"
         :q="q"
-        :search-placeholder="esAdmin ? 'Buscar por número, cliente o empresa...' : 'Buscar por número o cliente...'"
+        :search-placeholder="esAdmin ? 'Buscar por número, cliente, bodega o empresa...' : 'Buscar por número, cliente o bodega...'"
         :loading="loading"
         :can-create="false"
         :can-edit="false"
@@ -180,7 +185,7 @@ const {
           <span v-else>{{ row.cliente_nombre || row.adquiriente?.nombre || '—' }}</span>
         </template>
         <template #cell-estado="{ value }">
-          <StatusBadge
+          <EtiquetaEstado
             :estado="etiquetaEstado(value).toLowerCase()"
             :label="etiquetaEstado(value)"
           />
@@ -196,19 +201,9 @@ const {
             >
               <Eye :size="14" aria-hidden="true" /><span>Ver</span>
             </IonButton>
-            <IonButton
-              v-if="canPdf"
-              data-test="pdf"
-              type="button"
-              class="btn btn--small"
-              @click="abrirPdf(row)"
-              ><FileDown :size="14" aria-hidden="true" /><span
-                >PDF</span
-              ></IonButton
-            >
           </IonList>
         </template>
-      </DataTable>
+      </TablaDatos>
     </div>
 
     <FacturaForm
@@ -268,7 +263,7 @@ const {
       @descargar="descargar"
     />
 
-    <ConfirmDelete
+    <ConfirmarEliminacion
       :open="confirmCreateOpen"
       :title="formModel.tipo_factura === 'traslado' ? 'Confirmar creación de traslado' : 'Confirmar creación de factura'"
       :message="
@@ -304,7 +299,7 @@ const {
       @confirm="confirmarAceptar"
     />
 
-    <ConfirmDelete
+    <ConfirmarEliminacion
       :open="confirmOpen"
       title="Eliminar factura"
       message="La factura se eliminará de forma permanente. Esta acción no se puede deshacer."

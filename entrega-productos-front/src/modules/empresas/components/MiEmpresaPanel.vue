@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
-import AlertMessage from '../../../shared/ui/AlertMessage.vue'
+import AlertaMensaje from '../../../shared/ui/AlertaMensaje.vue'
 import { getErrorMessage } from '../../../shared/api/clienteHttp'
 import { actualizarPerfil, cambiarContrasena } from '../../auth/api/perfilApi'
 import { saveUser } from '../../auth/config/almacenSesion'
@@ -96,7 +96,7 @@ async function guardarMiPassword(payload) {
 </script>
 
 <template>
-  <AlertMessage
+  <AlertaMensaje
     v-if="alert"
     :type="alert.type"
     :message="alert.message"

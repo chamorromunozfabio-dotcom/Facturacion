@@ -22,7 +22,7 @@ vi.mock('vue-router', () => ({
 }))
 vi.mock('../src/modules/catalogos/api/tiposApi', () => ({ default: api }))
 
-import DataTable from '../src/shared/ui/DataTable.vue'
+import TablaDatos from '../src/shared/ui/TablaDatos.vue'
 import LoginView from '../src/modules/auth/views/LoginView.vue'
 import TiposView from '../src/modules/catalogos/views/TiposView.vue'
 import { useAuthStore } from '../src/modules/auth/store/authStore'
@@ -84,8 +84,8 @@ describe('Test 31 — Mensajes claros para el usuario', () => {
 
   it('la tabla permite un texto de creación concreto y avisa cuando está vacía', () => {
     const props = { columns: [{ key: 'nombre', label: 'Nombre' }], rows: [] }
-    const generica = mount(DataTable, { props })
-    const concreta = mount(DataTable, { props: { ...props, createLabel: 'Nueva bodega' } })
+    const generica = mount(TablaDatos, { props })
+    const concreta = mount(TablaDatos, { props: { ...props, createLabel: 'Nueva bodega' } })
 
     expect(generica.find('[data-test="create"]').text()).toBe('Nuevo')
     expect(concreta.find('[data-test="create"]').text()).toBe('Nueva bodega')

@@ -27,7 +27,7 @@ describe('Test 50 — Reglas responsive para distintos dispositivos', () => {
   })
 
   it('el buscador de tablas cabe en celulares chicos', () => {
-    const css = leer('../src/shared/ui/DataTable.vue')
+    const css = leer('../src/shared/ui/TablaDatos.vue')
 
     expect(css).toContain('@media (max-width: 480px)')
     expect(css).toMatch(/\.data-table__search input\s*\{[^}]*min-width:\s*0/s)

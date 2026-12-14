@@ -1,8 +1,8 @@
 <script setup>
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { Building2, Eye, EyeOff, KeyRound, User } from '@lucide/vue'
-import AlertMessage from '../../../shared/ui/AlertMessage.vue'
-import StatusBadge from '../../../shared/ui/StatusBadge.vue'
+import AlertaMensaje from '../../../shared/ui/AlertaMensaje.vue'
+import EtiquetaEstado from '../../../shared/ui/EtiquetaEstado.vue'
 import { getErrorMessage } from '../../../shared/api/clienteHttp'
 import { actualizarPerfil, cambiarContrasena } from '../api/perfilApi'
 import bodegasApi from '../../catalogos/api/bodegasApi'
@@ -334,7 +334,7 @@ async function guardarContrasena() {
       </div>
     </header>
 
-    <AlertMessage v-if="alert" :type="alert.type" :message="alert.message" @close="alert = null" />
+    <AlertaMensaje v-if="alert" :type="alert.type" :message="alert.message" @close="alert = null" />
 
     <div class="perfil-grid">
       <section v-if="!esEmpresa" class="card" data-test="perfil-datos">
@@ -413,7 +413,7 @@ async function guardarContrasena() {
       <section v-if="esEmpresa" class="card" data-test="perfil-empresa">
         <div class="empresa-head">
           <h2><Building2 :size="18" aria-hidden="true" /> Datos de mi empresa</h2>
-          <StatusBadge v-if="empresa?.estado" :estado="empresa.estado" />
+          <EtiquetaEstado v-if="empresa?.estado" :estado="empresa.estado" />
         </div>
 
         <p v-if="!empresa" class="nota" data-test="perfil-empresa-vacia">

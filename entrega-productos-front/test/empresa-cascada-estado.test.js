@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { mount } from '@vue/test-utils'
-import DataTable from '../src/shared/ui/DataTable.vue'
+import TablaDatos from '../src/shared/ui/TablaDatos.vue'
 import { mockCambiarEstadoEmpresa, mockList, mockUpdate } from '../src/shared/api/datosDemo'
 
 describe('Cascada y bloqueo de estado por empresa', () => {
@@ -31,7 +31,7 @@ describe('Cascada y bloqueo de estado por empresa', () => {
   })
 
   it('deshabilita el botón Activar en la tabla cuando la empresa está suspendida', () => {
-    const wrapper = mount(DataTable, {
+    const wrapper = mount(TablaDatos, {
       props: {
         columns: [{ key: 'nombre', label: 'Nombre' }],
         rows: [{ id: 1, nombre: 'Bodega Central', estado: false, empresa_estado: 'suspendida' }],

@@ -80,8 +80,8 @@ describe('ModalBase — diálogos web y móvil', () => {
       ['../src/modules/facturas/components/FacturaDetailModal.vue', 'detail-modal'],
       ['../src/modules/facturas/components/FacturaRechazoModal.vue', 'rechazo-modal'],
       ['../src/modules/facturas/components/FacturaForm.vue', 'factura-form'],
-      ['../src/shared/ui/FormModal.vue', 'modal'],
-      ['../src/shared/ui/ConfirmDelete.vue', 'confirm-delete'],
+      ['../src/shared/ui/ModalFormulario.vue', 'modal'],
+      ['../src/shared/ui/ConfirmarEliminacion.vue', 'confirm-delete'],
     ]
 
     for (const [ruta, testId] of contratos) {
@@ -92,7 +92,7 @@ describe('ModalBase — diálogos web y móvil', () => {
       expect(codigo).not.toContain('<Transition')
     }
 
-    expect(leer('../src/shared/ui/ConfirmDelete.vue')).toContain('role="alertdialog"')
-    expect(leer('../src/shared/ui/ConfirmDelete.vue')).toContain("@close=\"emit('cancel')\"")
+    expect(leer('../src/shared/ui/ConfirmarEliminacion.vue')).toContain('role="alertdialog"')
+    expect(leer('../src/shared/ui/ConfirmarEliminacion.vue')).toContain("@close=\"emit('cancel')\"")
   })
 })

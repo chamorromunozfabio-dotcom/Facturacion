@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
-import FormModal from '../src/shared/ui/FormModal.vue'
-import ConfirmDelete from '../src/shared/ui/ConfirmDelete.vue'
+import ModalFormulario from '../src/shared/ui/ModalFormulario.vue'
+import ConfirmarEliminacion from '../src/shared/ui/ConfirmarEliminacion.vue'
 import FacturaForm from '../src/modules/facturas/components/FacturaForm.vue'
 import PanelFirma from '../src/shared/ui/PanelFirma.vue'
 
@@ -23,8 +23,8 @@ describe('Test 29 — Accesibilidad de modales y firma', () => {
   })
 
   it('los botones de cierre tienen nombre accesible', () => {
-    const formModal = mountVisible(FormModal, { props: { open: true, title: 'Nuevo tipo' } })
-    const confirm = mountVisible(ConfirmDelete, { props: { open: true } })
+    const formModal = mountVisible(ModalFormulario, { props: { open: true, title: 'Nuevo tipo' } })
+    const confirm = mountVisible(ConfirmarEliminacion, { props: { open: true } })
     const firmaForm = mountVisible(FacturaForm, {
       props: { open: true, clientes: [], bodegas: [], tipos: [] },
     })
@@ -41,8 +41,8 @@ describe('Test 29 — Accesibilidad de modales y firma', () => {
   })
 
   it('Escape cierra cada modal avisando al padre', () => {
-    const formModal = mountVisible(FormModal, { props: { open: true, title: 'Nuevo tipo' } })
-    const confirm = mountVisible(ConfirmDelete, { props: { open: true } })
+    const formModal = mountVisible(ModalFormulario, { props: { open: true, title: 'Nuevo tipo' } })
+    const confirm = mountVisible(ConfirmarEliminacion, { props: { open: true } })
     const firmaForm = mountVisible(FacturaForm, {
       props: { open: true, clientes: [], bodegas: [], tipos: [] },
     })
@@ -55,7 +55,7 @@ describe('Test 29 — Accesibilidad de modales y firma', () => {
   })
 
   it('el foco entra al panel cuando se abre el modal', async () => {
-    const formModal = mountVisible(FormModal, { props: { open: true, title: 'Nuevo tipo' } })
+    const formModal = mountVisible(ModalFormulario, { props: { open: true, title: 'Nuevo tipo' } })
     await flushPromises()
 
     expect(document.activeElement).toBe(formModal.find('[role="dialog"]').element)

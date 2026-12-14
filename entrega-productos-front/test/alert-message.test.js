@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
-import AlertMessage from '../src/shared/ui/AlertMessage.vue'
+import AlertaMensaje from '../src/shared/ui/AlertaMensaje.vue'
 
 function mountAlert(props = {}) {
-  return mount(AlertMessage, {
+  return mount(AlertaMensaje, {
     props: { message: 'Registro guardado', ...props },
   })
 }
 
-describe('Test 12 — AlertMessage', () => {
+describe('Test 12 — AlertaMensaje', () => {
   it('muestra el mensaje con rol alert', () => {
     const wrapper = mountAlert()
 

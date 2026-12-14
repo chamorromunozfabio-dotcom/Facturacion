@@ -137,18 +137,31 @@ async function listarTodasSinBusqueda(params = {}) {
   return items.map(normalizarFacturaEstado)
 }
 
+function coincideTipoFactura(row, tipo) {
+  if (!tipo) return true
+  const esTraslado = row?.tipo_factura === 'traslado' || Boolean(row?.bodega_destino_id)
+  return tipo === 'traslado' ? esTraslado : !esTraslado
+}
+
 export const facturasApi = {
   ...baseFacturasCrud,
 
   async list(params = {}) {
     const esFiltroPendiente = params.estado === 'pendiente' || params.estado === 'entregada'
     const qTexto = String(params.q ?? '').trim()
+    const tipoFiltro = String(params.tipo_factura ?? '').trim()
+
     if (USE_MOCKS || !esFiltroPendiente) {
       const res = await baseFacturasCrud.list(params)
       const data = (res?.data ?? []).map(normalizarFacturaEstado)
-      if (!USE_MOCKS && qTexto && data.length === 0) {
+      const falloFiltroTipo = Boolean(!USE_MOCKS && tipoFiltro && data.some((f) => !coincideTipoFactura(f, tipoFiltro)))
+      if ((!USE_MOCKS && qTexto && data.length === 0) || falloFiltroTipo) {
         const todas = await listarTodasSinBusqueda(params)
-        const filtradas = todas.filter((f) => coincideBusquedaFactura(f, qTexto))
+        const filtradas = todas.filter(
+          (f) =>
+            (!qTexto || coincideBusquedaFactura(f, qTexto)) &&
+            coincideTipoFactura(f, tipoFiltro),
+        )
         const page = Number(params.page ?? 1)
         const limit = Number(params.limit ?? 10)
         return {
@@ -165,13 +178,23 @@ export const facturasApi = {
     try {
       const res = await baseFacturasCrud.list({ ...params, estado: 'pendiente' })
       if ((res?.data?.length ?? 0) > 0) {
-        return { ...res, data: res.data.map(normalizarFacturaEstado) }
+        const data = res.data.map(normalizarFacturaEstado)
+        if (tipoFiltro && data.some((f) => !coincideTipoFactura(f, tipoFiltro))) {
+          const filtradas = data.filter((f) => coincideTipoFactura(f, tipoFiltro))
+          return { ...res, data: filtradas, total: filtradas.length }
+        }
+        return { ...res, data }
       }
     } catch {
       // Si el backend aún rechaza `pendiente` (422), probamos `entregada`.
     }
     const resFallback = await baseFacturasCrud.list({ ...params, estado: 'entregada' })
-    return { ...resFallback, data: (resFallback?.data ?? []).map(normalizarFacturaEstado) }
+    const dataFallback = (resFallback?.data ?? []).map(normalizarFacturaEstado)
+    if (tipoFiltro && dataFallback.some((f) => !coincideTipoFactura(f, tipoFiltro))) {
+      const filtradas = dataFallback.filter((f) => coincideTipoFactura(f, tipoFiltro))
+      return { ...resFallback, data: filtradas, total: filtradas.length }
+    }
+    return { ...resFallback, data: dataFallback }
   },
 
   async get(id) {
