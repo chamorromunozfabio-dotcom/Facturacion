@@ -5,7 +5,6 @@ import { getErrorMessage } from '../../../shared/api/clienteHttp'
 import { actualizarPerfil, cambiarContrasena } from '../../auth/api/perfilApi'
 import { saveUser } from '../../auth/config/almacenSesion'
 import { useAuthStore } from '../../auth/store/authStore'
-import empresasApi from '../api/empresasApi'
 import EmpresaEditModal from './EmpresaEditModal.vue'
 import EmpresaGestionPanel from './EmpresaGestionPanel.vue'
 
@@ -37,13 +36,6 @@ const miEmpresa = computed(() => {
 onMounted(async () => {
   if (typeof auth.fetchMe === 'function') {
     await auth.fetchMe().catch(() => {})
-  }
-  if (!auth.empresaId || typeof empresasApi.get !== 'function') return
-  try {
-    const res = await empresasApi.get(auth.empresaId)
-    if (res?.id) miEmpresaDetalle.value = res
-  } catch {
-    // Si el rol empresa no tiene acceso a /empresas/:id, usamos los datos de /me.
   }
 })
 

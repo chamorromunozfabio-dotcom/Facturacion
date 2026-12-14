@@ -77,7 +77,7 @@ const rankingBodeguerosOrdenado = computed(() =>
       <article class="emp-card">
         <div class="emp-card__top"><span>Entregas completadas</span><Package :size="17" aria-hidden="true" /></div>
         <strong class="num">{{ totalCompletadas }}</strong>
-        <small>Facturas en estado recibida</small>
+        <small>Facturas en estado completada</small>
       </article>
       <article class="emp-card">
         <div class="emp-card__top"><span>Facturas</span><FileText :size="17" aria-hidden="true" /></div>

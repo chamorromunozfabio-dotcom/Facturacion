@@ -56,7 +56,14 @@ const {
   openEdit,
   save,
   toggleEstado,
+  estaActivo,
 } = useEmpresaGestion(toRef(props, 'empresa'), { esMiEmpresa: props.esMiEmpresa })
+
+function etiquetaEstado(item) {
+  const activo = estaActivo(item)
+  if (tab.value === 'bodegas') return activo ? 'Activa' : 'Inactiva'
+  return activo ? 'Activo' : 'Inactivo'
+}
 
 const iniciales = computed(() => {
   const palabras = String(props.empresa?.razon_social ?? '')
@@ -253,7 +260,7 @@ const emptyStateInfo = computed(() => {
       >
         <header class="recurso-card__head">
           <h3>{{ item.nombre }}</h3>
-          <StatusBadge :estado="item.estado === false ? 'Inactiva' : 'Activa'" />
+          <StatusBadge :estado="etiquetaEstado(item)" />
         </header>
 
         <ul v-if="tab === 'bodegas'" class="recurso-card__datos">
@@ -306,12 +313,12 @@ const emptyStateInfo = computed(() => {
           <button
             type="button"
             class="btn-card"
-            :class="item.estado === false ? 'btn-card--activar' : 'btn-card--desactivar'"
+            :class="estaActivo(item) ? 'btn-card--desactivar' : 'btn-card--activar'"
             data-test="card-toggle-estado"
             @click="toggleEstado(item)"
           >
             <Power :size="13" aria-hidden="true" />
-            <span>{{ item.estado === false ? 'Activar' : 'Desactivar' }}</span>
+            <span>{{ estaActivo(item) ? 'Desactivar' : 'Activar' }}</span>
           </button>
         </footer>
       </article>
@@ -688,11 +695,13 @@ const emptyStateInfo = computed(() => {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
   color: #475569;
   font-size: 0.87rem;
 }
 
 .recurso-card__datos li span {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -806,6 +815,15 @@ const emptyStateInfo = computed(() => {
 @media (max-width: 768px) {
   .cards-grid {
     grid-template-columns: 1fr;
+  }
+
+  .gestion-tabs {
+    width: 100%;
+  }
+
+  .gestion-tab {
+    flex: 1 1 auto;
+    justify-content: center;
   }
 
   .search-box,

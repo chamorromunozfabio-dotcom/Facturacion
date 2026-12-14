@@ -56,6 +56,15 @@ function leerSeccionInicial() {
   return SECCIONES_VALIDAS.includes(sec) ? sec : 'bodegas'
 }
 
+function estaActivo(item) {
+  return (
+    item?.estado !== false &&
+    item?.estado !== 'inactivo' &&
+    item?.estado !== 'inactiva' &&
+    item?.estado !== 0
+  )
+}
+
 export function useEmpresaGestion(empresaRef, options = {}) {
   const esMiEmpresa = Boolean(options.esMiEmpresa)
   const tab = ref(leerSeccionInicial())
@@ -63,7 +72,15 @@ export function useEmpresaGestion(empresaRef, options = {}) {
   const loading = ref(false)
   const alert = ref(null)
 
-  watch(tab, (nuevaSeccion) => {
+  watch(tab, (nuevaSeccion, anterior) => {
+    if (anterior && nuevaSeccion !== anterior) {
+      const teniaBusqueda = Boolean(q.value.trim())
+      q.value = ''
+      if (nuevaSeccion === 'productos' && (teniaBusqueda || productosPage.value !== 1)) {
+        productosPage.value = 1
+        cargarProductos()
+      }
+    }
     if (typeof window === 'undefined' || !window.history?.replaceState) return
     const url = new URL(window.location.href)
     if (!esMiEmpresa && !url.searchParams.get('empresa')) return
@@ -420,7 +437,7 @@ export function useEmpresaGestion(empresaRef, options = {}) {
 
   async function toggleEstado(item) {
     const api = apiActual()
-    const nuevoEstado = item.estado === false
+    const nuevoEstado = !estaActivo(item)
     try {
       if (typeof api.cambiarEstado === 'function') {
         await api.cambiarEstado(item.id, nuevoEstado)
@@ -463,5 +480,6 @@ export function useEmpresaGestion(empresaRef, options = {}) {
     openEdit,
     save,
     toggleEstado,
+    estaActivo,
   }
 }

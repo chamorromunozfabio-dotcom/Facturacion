@@ -57,7 +57,7 @@ const meses = computed(() => {
       Math.max(0, Number(punto?.pendiente ?? punto?.entregada ?? 0) || 0) +
       Math.max(0, Number(punto?.emitida ?? 0) || 0)
     actual.completadas +=
-      Math.max(0, Number(punto?.completadas ?? punto?.recibida ?? 0) || 0) +
+      Math.max(0, Number(punto?.completadas ?? punto?.completada ?? punto?.recibida ?? 0) || 0) +
       Math.max(0, Number(punto?.firmada ?? 0) || 0)
     actual.rechazadas += Math.max(0, Number(punto?.rechazadas ?? 0) || 0)
     mapa.set(clave, actual)
