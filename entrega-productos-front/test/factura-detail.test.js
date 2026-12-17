@@ -74,4 +74,24 @@ describe('Test 22 — FacturaDetalleContenido (detalle completo)', () => {
 
     expect(wrapper.text()).not.toContain('CUFE:')
   })
+
+  it('muestra la firma de recepción en traslados aunque venga en la raíz de la factura', () => {
+    const trasladoFirmado = {
+      ...base,
+      tipo_factura: 'traslado',
+      bodega_destino_id: 2,
+      bodega_destino_nombre: 'Bodega Sur',
+      estado: 'completada',
+      firma: 'data:image/png;base64,AAAA',
+      recibido_por_nombre: 'Carlos Receptor',
+      trazabilidad: { creada_por: 'Bodeguero Origen' },
+    }
+    const wrapper = mount(FacturaDetalleContenido, { props: { factura: trasladoFirmado } })
+
+    expect(wrapper.find('[data-test="detail-firma"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="detail-firma"] img').attributes('src')).toBe(
+      'data:image/png;base64,AAAA',
+    )
+    expect(wrapper.text()).toContain('Recibida por: Carlos Receptor')
+  })
 })

@@ -1,7 +1,7 @@
 <script setup>
 import { computed, useSlots } from 'vue'
 import AlertaMensaje from './AlertaMensaje.vue'
-import ConfirmarEliminacion from './ConfirmarEliminacion.vue'
+import ModalConfirmacion from './ModalConfirmacion.vue'
 import TablaDatos from './TablaDatos.vue'
 import ModalFormulario from './ModalFormulario.vue'
 
@@ -150,7 +150,7 @@ const tableSlots = computed(() =>
       </template>
     </ModalFormulario>
 
-    <ConfirmarEliminacion
+    <ModalConfirmacion
       :open="confirmOpen"
       :title="confirmTitulo"
       :message="confirmMensaje"

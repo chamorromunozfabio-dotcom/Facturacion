@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import ModalBase from '../../../shared/ui/ModalBase.vue'
-import { useModalA11y } from '../../../shared/composables/useModalA11y'
+import { useAccesibilidadModal } from '../../../shared/composables/useAccesibilidadModal'
 
 /** Rechazo de una empresa: el motivo es obligatorio y mínimo de 10 caracteres. */
 const props = defineProps({
@@ -12,7 +12,7 @@ const props = defineProps({
   saving: { type: Boolean, default: false },
 })
 const emit = defineEmits(['close', 'update:motivo', 'confirm'])
-useModalA11y(computed(() => props.open), () => emit('close'))
+useAccesibilidadModal(computed(() => props.open), () => emit('close'))
 
 const valido = computed(() => {
   const len = props.motivo.trim().length

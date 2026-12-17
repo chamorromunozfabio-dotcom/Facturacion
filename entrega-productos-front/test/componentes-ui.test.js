@@ -9,7 +9,7 @@ const leer = (ruta) => readFileSync(new URL(ruta, import.meta.url), 'utf8')
 
 const GENERICOS = [
   'AlertaMensaje',
-  'ConfirmarEliminacion',
+  'ModalConfirmacion',
   'TablaDatos',
   'ModalFormulario',
   'PanelFirma',

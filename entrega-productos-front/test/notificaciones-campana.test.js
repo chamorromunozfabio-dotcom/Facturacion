@@ -13,10 +13,10 @@ vi.mock('vue-router', async (importOriginal) => {
 })
 
 import NotificacionesCampana from '../src/modules/layout/components/NotificacionesCampana.vue'
-import TopBar from '../src/modules/layout/components/TopBar.vue'
+import BarraSuperior from '../src/modules/layout/components/BarraSuperior.vue'
 import { useAuthStore } from '../src/modules/auth/store/authStore'
 
-describe('NotificacionesCampana en TopBar', () => {
+describe('NotificacionesCampana en BarraSuperior', () => {
   beforeEach(() => {
     localStorage.clear()
     setActivePinia(createPinia())
@@ -25,7 +25,7 @@ describe('NotificacionesCampana en TopBar', () => {
 
   it('muestra badge numérico según el rol, abre el panel y cierra con Escape o al marcar leídas', async () => {
     useAuthStore().saveSession('tok', { nombre: 'Ana', correo: 'ana@entrega.com', rol: 'admin' })
-    const wrapper = mount(TopBar)
+    const wrapper = mount(BarraSuperior)
 
     expect(wrapper.findComponent(NotificacionesCampana).exists()).toBe(true)
     expect(wrapper.find('[data-test="notif-badge"]').text()).toBe('2')

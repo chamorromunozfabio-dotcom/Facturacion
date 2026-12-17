@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
-import ConfirmarEliminacion from '../src/shared/ui/ConfirmarEliminacion.vue'
+import ModalConfirmacion from '../src/shared/ui/ModalConfirmacion.vue'
 
 function mountConfirm(props = {}) {
-  return mount(ConfirmarEliminacion, {
+  return mount(ModalConfirmacion, {
     props: {
       open: true,
       title: 'Eliminar tipo',
@@ -14,7 +14,7 @@ function mountConfirm(props = {}) {
   })
 }
 
-describe('Test 11 — ConfirmarEliminacion', () => {
+describe('Test 11 — ModalConfirmacion', () => {
   it('no muestra nada cuando open es false', () => {
     const wrapper = mountConfirm({ open: false })
 

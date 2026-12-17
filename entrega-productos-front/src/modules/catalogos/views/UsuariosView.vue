@@ -1,6 +1,6 @@
 <script setup>
 import PaginaCrud from '../../../shared/ui/PaginaCrud.vue'
-import LimpiarFiltrosBtn from '../../../shared/ui/LimpiarFiltrosBtn.vue'
+import BotonLimpiarFiltros from '../../../shared/ui/BotonLimpiarFiltros.vue'
 import SelectorPestanas from '../../../shared/ui/SelectorPestanas.vue'
 import EtiquetaEstado from '../../../shared/ui/EtiquetaEstado.vue'
 import { computed, ref } from 'vue'
@@ -291,7 +291,7 @@ const {
         </select>
       </label>
       <EmpresaSelect v-if="esAdmin" v-model="empresaId" :empresas="empresaOpciones" />
-      <LimpiarFiltrosBtn
+      <BotonLimpiarFiltros
         :visible="Boolean(roleFilter || empresaId || q)"
         @click="roleFilter = ''; empresaId = ''; q = ''"
       />

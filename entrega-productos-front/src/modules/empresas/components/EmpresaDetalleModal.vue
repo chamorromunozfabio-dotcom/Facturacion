@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { Check, KeyRound, Pause, Pencil, Play, ShieldX, Trash2 } from '@lucide/vue'
 import ModalBase from '../../../shared/ui/ModalBase.vue'
 import EtiquetaEstado from '../../../shared/ui/EtiquetaEstado.vue'
-import { useModalA11y } from '../../../shared/composables/useModalA11y'
+import { useAccesibilidadModal } from '../../../shared/composables/useAccesibilidadModal'
 
 /** Ficha completa de una empresa: desde acá se editan los datos y se gobierna el estado. */
 const props = defineProps({
@@ -22,7 +22,7 @@ const emit = defineEmits([
   'eliminar',
 ])
 
-useModalA11y(computed(() => props.open), () => emit('close'))
+useAccesibilidadModal(computed(() => props.open), () => emit('close'))
 
 function formatearFecha(value) {
   if (!value) return '—'

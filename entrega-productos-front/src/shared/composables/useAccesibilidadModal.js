@@ -8,7 +8,7 @@ import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
  *
  * `isOpen` debe ser un Ref<boolean>. `close` es la función que lo pone en false.
  */
-export function useModalA11y(isOpen, close) {
+export function useAccesibilidadModal(isOpen, close) {
   const panelRef = ref(null)
 
   function onKeydown(event) {

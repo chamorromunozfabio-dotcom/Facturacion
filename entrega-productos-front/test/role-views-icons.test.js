@@ -7,7 +7,7 @@ const { push } = vi.hoisted(() => ({ push: vi.fn() }))
 
 vi.mock('vue-router', () => ({ useRouter: () => ({ push }) }))
 
-import MainLayout from '../src/modules/layout/layouts/MainLayout.vue'
+import LayoutPrincipal from '../src/modules/layout/layouts/LayoutPrincipal.vue'
 import InicioView from '../src/modules/inicio/views/InicioView.vue'
 import { useAuthStore } from '../src/modules/auth/store/authStore'
 
@@ -40,7 +40,7 @@ describe('Test 25 — Vistas por rol con iconos Lucide y transiciones', () => {
   it('admin ve los 5 módulos directos con iconos SVG en vez de emoji', () => {
     login('admin')
 
-    const wrapper = mount(MainLayout, { global: globalOptions })
+    const wrapper = mount(LayoutPrincipal, { global: globalOptions })
     const labels = wrapper.findAll('.menu__item').map((item) => item.text())
 
     expect(labels).toEqual([
@@ -57,7 +57,7 @@ describe('Test 25 — Vistas por rol con iconos Lucide y transiciones', () => {
   it('empresa ve Inicio, Mi empresa, Facturas y Estadísticas (sin Usuarios)', () => {
     login('empresa')
 
-    const wrapper = mount(MainLayout, { global: globalOptions })
+    const wrapper = mount(LayoutPrincipal, { global: globalOptions })
     const labels = wrapper.findAll('.menu__item').map((item) => item.text())
 
     expect(labels).toEqual([
@@ -75,7 +75,7 @@ describe('Test 25 — Vistas por rol con iconos Lucide y transiciones', () => {
   it('bodeguero ve Inicio, Tipos, Facturas y Estadísticas (sin Bodegas)', () => {
     login('bodeguero')
 
-    const wrapper = mount(MainLayout, { global: globalOptions })
+    const wrapper = mount(LayoutPrincipal, { global: globalOptions })
     const labels = wrapper.findAll('.menu__item').map((item) => item.text())
 
     expect(labels).toEqual(['Inicio', 'Productos', 'Facturas', 'Estadísticas'])
@@ -88,7 +88,7 @@ describe('Test 25 — Vistas por rol con iconos Lucide y transiciones', () => {
   it('cliente ve solo Inicio en el menú (sin registro/flujo de cliente en facturas)', () => {
     login('cliente')
 
-    const wrapper = mount(MainLayout, { global: globalOptions })
+    const wrapper = mount(LayoutPrincipal, { global: globalOptions })
     const labels = wrapper.findAll('.menu__item').map((item) => item.text())
 
     expect(labels).toEqual(['Inicio'])
@@ -130,7 +130,7 @@ describe('Test 25 — Vistas por rol con iconos Lucide y transiciones', () => {
   it('el contenido del layout usa una transición de Vue', () => {
     login('admin')
 
-    const wrapper = mount(MainLayout, { global: globalOptions })
+    const wrapper = mount(LayoutPrincipal, { global: globalOptions })
 
     expect(wrapper.findComponent({ name: 'Transition' }).exists()).toBe(true)
   })

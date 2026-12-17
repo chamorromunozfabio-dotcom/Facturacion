@@ -14,7 +14,7 @@ import {
   estadosPara,
   mensajeCreacion,
 } from '../utils/formatoFacturas'
-import { esPlataformaNativa } from '../utils/pdfNativo'
+import { esPlataformaNativa } from '../utils/abrirPdfMovil'
 
 /**
  * Estado y acciones de la pantalla de facturas. La vista solo dibuja y conecta
@@ -77,12 +77,20 @@ export function useFacturas() {
   const loading = ref(false)
   const alert = ref(null)
 
-  // Si la respuesta ya trae el creador, no mostramos facturas ajenas al bodeguero.
+  // Si la respuesta ya trae el creador, ocultamos ventas ajenas al bodeguero,
+  // pero siempre mostramos los traslados dirigidos a su bodega (o filtrados por el token).
   const filasVisibles = computed(() => {
     const filas = rows.value ?? []
     if (!esBodeguero.value || !idUsuario.value) return filas
     if (!filas.some((fila) => creadorDe(fila) !== null)) return filas
-    return filas.filter((fila) => creadorDe(fila) === idUsuario.value)
+    const miBodegaId = auth.user?.bodega_id ?? auth.user?.bodega?.id
+    return filas.filter((fila) => {
+      if (creadorDe(fila) === idUsuario.value) return true
+      if (!esTrasladoFactura(fila)) return false
+      if (!miBodegaId) return true
+      const destinoId = fila?.bodega_destino_id ?? fila?.bodega_destino?.id
+      return destinoId == null || String(destinoId) === String(miBodegaId)
+    })
   })
 
   const detailOpen = ref(false)
@@ -162,10 +170,6 @@ export function useFacturas() {
       const params = { q: q.value, page: page.value, limit: limit.value }
       if (estadoFilter.value) params.estado = estadoFilter.value
       if (tipoFilter.value) params.tipo_factura = tipoFilter.value
-      // El backend filtra por el token; si /me trae la bodega, la enviamos también.
-      if (auth.role === 'bodeguero' && auth.user?.bodega_id) {
-        params.bodega_id = auth.user.bodega_id
-      }
       Object.assign(params, empresaParams(esAdmin.value, empresaId.value))
       const result = await facturasApi.list(params)
       rows.value = result.data ?? []
@@ -411,16 +415,34 @@ export function useFacturas() {
     }
   }
 
+  async function listarTodasPaginas(listFn, params = {}) {
+    const primera = await listFn({ ...params, page: 1, limit: 100 })
+    const items = [...(primera?.data ?? [])]
+    const totalItems = Number(primera?.total ?? items.length)
+    const paginas = Math.min(50, Math.ceil(totalItems / 100))
+    if (paginas > 1) {
+      const resto = await Promise.all(
+        Array.from({ length: paginas - 1 }, (_, i) =>
+          listFn({ ...params, page: i + 2, limit: 100 })
+            .then((r) => r?.data ?? [])
+            .catch(() => []),
+        ),
+      )
+      for (const lote of resto) items.push(...lote)
+    }
+    return items
+  }
+
   async function loadCatalogos() {
     // Los clientes ya no se cargan completos: se buscan con /clientes/buscar.
     const [bodegasRes, tiposRes] = await Promise.allSettled([
-      bodegasApi.list({ page: 1, limit: 100, estado: true }),
-      tiposApi.list({ page: 1, limit: 100, estado: true }),
+      listarTodasPaginas(bodegasApi.list, { estado: true }),
+      listarTodasPaginas(tiposApi.list, { estado: true }),
     ])
     if (bodegasRes.status === 'rejected' && tiposRes.status === 'rejected') {
       throw bodegasRes.reason
     }
-    let bodegasList = bodegasRes.status === 'fulfilled' ? bodegasRes.value?.data ?? [] : []
+    let bodegasList = bodegasRes.status === 'fulfilled' ? bodegasRes.value ?? [] : []
     if (!bodegasList.length && esBodeguero.value) {
       if (auth.user?.bodega?.id) {
         bodegasList = [auth.user.bodega]
@@ -433,7 +455,7 @@ export function useFacturas() {
         ]
       }
     }
-    const tiposList = tiposRes.status === 'fulfilled' ? tiposRes.value?.data ?? [] : []
+    const tiposList = tiposRes.status === 'fulfilled' ? tiposRes.value ?? [] : []
     catalogos.value = {
       ...catalogos.value,
       bodegas: bodegasList,
@@ -492,8 +514,9 @@ export function useFacturas() {
     saving.value = true
     try {
       const id = editingId.value
-      const updated = await facturasApi.update(id, payload)
-      patchRow(id, { ...payload, ...updated })
+      const payloadFinal = await registrarProductosNuevos(payload)
+      const updated = await facturasApi.update(id, payloadFinal)
+      patchRow(id, { ...payloadFinal, ...updated })
       success('Factura actualizada. Los cambios ya están guardados.')
       formErrors.value = {}
       notificarCambioPlataforma()
@@ -511,11 +534,87 @@ export function useFacturas() {
     pendingPayload.value = null
   }
 
+  async function refrescarTiposCatalogo() {
+    try {
+      catalogos.value.tipos = await listarTodasPaginas(tiposApi.list, { estado: true })
+    } catch {
+      // Si falla la recarga de tipos, se conserva el catálogo actual.
+    }
+  }
+
+  async function registrarProductosNuevos(payload) {
+    const bodegaId = Number(payload?.bodega_id)
+    if (!bodegaId || !Array.isArray(payload?.detalle)) return payload
+
+    const norm = (s) =>
+      String(s ?? '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .trim()
+        .toLowerCase()
+
+    const buscarEnCatalogo = (clave) => {
+      const encontrado = (catalogos.value.tipos ?? []).find(
+        (t) => (t?.bodega_id == null || Number(t.bodega_id) === bodegaId) && norm(t.nombre) === clave,
+      )
+      return encontrado?.id ? Number(encontrado.id) : null
+    }
+
+    const puedeCrearTipo =
+      tienePermiso(auth.permisos, auth.role, 'tipos', 'create') && typeof tiposApi.create === 'function'
+
+    const detalleFinal = []
+    let requiereFallbackBackend = false
+
+    for (const linea of payload.detalle) {
+      if (linea.tipo_id) {
+        detalleFinal.push(linea)
+        continue
+      }
+      const nombreNuevo = String(linea.producto_nombre || linea.descripcion || '').trim()
+      if (!nombreNuevo) {
+        detalleFinal.push(linea)
+        continue
+      }
+      const clave = norm(nombreNuevo)
+      let tipoId = buscarEnCatalogo(clave)
+
+      if (!tipoId && puedeCrearTipo) {
+        try {
+          const creado = await tiposApi.create({ nombre: nombreNuevo, bodega_id: bodegaId })
+          if (creado?.id) {
+            tipoId = Number(creado.id)
+            catalogos.value.tipos = [...(catalogos.value.tipos ?? []), creado]
+          }
+        } catch (error) {
+          // Si ya existe en esa bodega (400), recargamos el catálogo y reutilizamos su id.
+          if (error?.response?.status === 400) {
+            await refrescarTiposCatalogo()
+            tipoId = buscarEnCatalogo(clave)
+          }
+        }
+      }
+
+      if (tipoId) {
+        const { producto_nombre: _omit, ...resto } = linea
+        detalleFinal.push({ ...resto, tipo_id: tipoId })
+      } else {
+        requiereFallbackBackend = true
+        detalleFinal.push(linea)
+      }
+    }
+
+    return requiereFallbackBackend
+      ? { ...payload, guardar_en_catalogo: true, detalle: detalleFinal }
+      : { ...payload, detalle: detalleFinal }
+  }
+
   async function confirmarCreacion() {
     if (!pendingPayload.value) return
     saving.value = true
     try {
-      const created = await facturasApi.create(pendingPayload.value)
+      const payloadFinal = await registrarProductosNuevos(pendingPayload.value)
+      const created = await facturasApi.create(payloadFinal)
       const creada = esBodeguero.value && idUsuario.value
         ? { ...created, creado_por_id: created.creado_por_id ?? idUsuario.value }
         : created

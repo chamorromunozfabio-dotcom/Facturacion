@@ -8,7 +8,7 @@ import {
   Tooltip,
 } from 'chart.js'
 import { Bar } from 'vue-chartjs'
-import { pluginValoresBarras } from '../utils/chartPlugins'
+import { pluginValoresBarras } from '../utils/complementosGraficos'
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip, pluginValoresBarras)
 

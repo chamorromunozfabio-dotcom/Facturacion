@@ -5,7 +5,7 @@ import {
   defaults,
   emptyLinea,
   validarFormulario,
-} from '../utils/facturaCampos'
+} from '../utils/validacionFactura'
 
 /**
  * Estado y reglas del formulario de factura. El componente solo dibuja el modal

@@ -1,7 +1,7 @@
 <script setup>
 import { computed, reactive, watch } from 'vue'
 import ModalBase from '../../../shared/ui/ModalBase.vue'
-import { useModalA11y } from '../../../shared/composables/useModalA11y'
+import { useAccesibilidadModal } from '../../../shared/composables/useAccesibilidadModal'
 import {
   bloquearTecla,
   camposDe,
@@ -20,7 +20,7 @@ const props = defineProps({
 
 const emit = defineEmits(['close', 'submit'])
 
-useModalA11y(computed(() => props.open), () => emit('close'))
+useAccesibilidadModal(computed(() => props.open), () => emit('close'))
 
 const campos = camposDe('empresa')
 const form = reactive({

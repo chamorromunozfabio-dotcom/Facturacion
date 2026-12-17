@@ -3,7 +3,7 @@ import { computed, useSlots } from 'vue'
 import { ChevronLeft, ChevronRight, Pencil, Plus, Power, Search } from '@lucide/vue'
 import BotonBase from './BotonBase.vue'
 import InputNativo from './InputNativo.vue'
-import LimpiarFiltrosBtn from './LimpiarFiltrosBtn.vue'
+import BotonLimpiarFiltros from './BotonLimpiarFiltros.vue'
 
 /**
  * Tabla reutilizable para todos los CRUD.
@@ -77,7 +77,7 @@ function goTo(page) {
           :placeholder="searchPlaceholder"
           @update:model-value="emit('update:q', $event)"
         />
-        <LimpiarFiltrosBtn :visible="Boolean(q)" title="Limpiar búsqueda" @click="emit('update:q', '')" />
+        <BotonLimpiarFiltros :visible="Boolean(q)" title="Limpiar búsqueda" @click="emit('update:q', '')" />
       </label>
 
       <BotonBase

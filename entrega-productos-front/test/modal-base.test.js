@@ -77,22 +77,22 @@ describe('ModalBase — diálogos web y móvil', () => {
 
   it('los cinco diálogos delegan en ModalBase y conservan su contrato', () => {
     const contratos = [
-      ['../src/modules/facturas/components/FacturaDetailModal.vue', 'detail-modal'],
+      ['../src/modules/facturas/components/FacturaDetalleModal.vue', 'detail-modal'],
       ['../src/modules/facturas/components/FacturaRechazoModal.vue', 'rechazo-modal'],
       ['../src/modules/facturas/components/FacturaForm.vue', 'factura-form'],
       ['../src/shared/ui/ModalFormulario.vue', 'modal'],
-      ['../src/shared/ui/ConfirmarEliminacion.vue', 'confirm-delete'],
+      ['../src/shared/ui/ModalConfirmacion.vue', 'confirm-delete'],
     ]
 
     for (const [ruta, testId] of contratos) {
       const codigo = leer(ruta)
       expect(codigo).toContain('ModalBase')
       expect(codigo).toContain(`test-id="${testId}"`)
-      expect(codigo).toContain('useModalA11y')
+      expect(codigo).toContain('useAccesibilidadModal')
       expect(codigo).not.toContain('<Transition')
     }
 
-    expect(leer('../src/shared/ui/ConfirmarEliminacion.vue')).toContain('role="alertdialog"')
-    expect(leer('../src/shared/ui/ConfirmarEliminacion.vue')).toContain("@close=\"emit('cancel')\"")
+    expect(leer('../src/shared/ui/ModalConfirmacion.vue')).toContain('role="alertdialog"')
+    expect(leer('../src/shared/ui/ModalConfirmacion.vue')).toContain("@close=\"emit('cancel')\"")
   })
 })

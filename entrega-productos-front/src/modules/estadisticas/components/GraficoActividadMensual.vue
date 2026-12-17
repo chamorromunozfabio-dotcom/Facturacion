@@ -11,7 +11,7 @@ import {
   Legend,
 } from 'chart.js'
 import { Bar } from 'vue-chartjs'
-import { pluginValoresBarras } from '../utils/chartPlugins'
+import { pluginValoresBarras } from '../utils/complementosGraficos'
 
 ChartJS.register(BarElement, CategoryScale, LinearScale, Title, Tooltip, Legend, pluginValoresBarras)
 

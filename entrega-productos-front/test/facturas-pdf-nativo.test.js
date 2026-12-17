@@ -16,7 +16,7 @@ vi.mock('../src/shared/config/modosApi', () => ({
   resolveApiModes: () => ({ facturasMocks: false, catalogsMocks: false }),
 }))
 
-vi.mock('../src/modules/facturas/utils/pdfNativo', () => ({
+vi.mock('../src/modules/facturas/utils/abrirPdfMovil', () => ({
   esPlataformaNativa: mocks.isNativePlatform,
   abrirPdfNativo: mocks.abrirPdfNativo,
 }))

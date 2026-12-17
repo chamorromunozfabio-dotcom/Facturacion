@@ -55,6 +55,8 @@ const mountForm = (serverErrors = {}) =>
 
 async function completarFormulario(wrapper) {
   await wrapper.find('[data-test="field-cliente_nombre"]').setValue('Juan Pérez')
+  await wrapper.find('[data-test="field-cliente_documento"]').setValue('123456789')
+  await wrapper.find('[data-test="field-cliente_correo"]').setValue('juan@correo.com')
   await wrapper.find('[data-test="field-bodega_id"]').setValue('1')
   await wrapper.find('[data-test="field-forma_pago"]').setValue('credito')
   await wrapper.find('[data-test="field-medio_pago"]').setValue('transferencia')

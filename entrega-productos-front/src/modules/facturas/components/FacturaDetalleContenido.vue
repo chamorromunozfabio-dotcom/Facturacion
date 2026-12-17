@@ -25,6 +25,27 @@ const esTraslado = computed(
 )
 const totales = computed(() => props.factura.totales ?? {})
 const trazabilidad = computed(() => props.factura.trazabilidad ?? {})
+const firmaImagen = computed(() => {
+  const raw =
+    trazabilidad.value.firma ||
+    trazabilidad.value.firma_url ||
+    trazabilidad.value.firma_base64 ||
+    props.factura.firma ||
+    props.factura.firma_url ||
+    props.factura.firma_recepcion ||
+    props.factura.firma_base64 ||
+    ''
+  if (!raw) return ''
+  if (raw.startsWith('data:') || raw.startsWith('http') || raw.startsWith('/')) return raw
+  return `data:image/png;base64,${raw}`
+})
+const recibidoPor = computed(
+  () =>
+    trazabilidad.value.recibida_por ||
+    trazabilidad.value.firmada_por ||
+    props.factura.recibido_por_nombre ||
+    '',
+)
 const electronica = computed(() => props.factura.validacion_electronica ?? {})
 const software = computed(() => props.factura.software ?? {})
 </script>
@@ -150,14 +171,15 @@ const software = computed(() => props.factura.software ?? {})
     <section data-test="trazabilidad" class="detail__section">
       <h3>Trazabilidad</h3>
       <p>Creada por: {{ trazabilidad.creada_por || '—' }}</p>
+      <p v-if="esTraslado && recibidoPor">Recibida por: {{ recibidoPor }}</p>
       <p>Estado actual: {{ etiquetaEstado(factura.estado) }}</p>
       <p v-if="trazabilidad.fecha_respuesta">Fecha de confirmación / cierre: {{ trazabilidad.fecha_respuesta }}</p>
       <p v-if="trazabilidad.motivo_rechazo" data-test="motivo-rechazo">
         Motivo de rechazo: {{ trazabilidad.motivo_rechazo }}
       </p>
-      <div v-if="esTraslado && trazabilidad.firma" data-test="detail-firma" class="detail__firma">
+      <div v-if="esTraslado && firmaImagen" data-test="detail-firma" class="detail__firma">
         <p><strong>Firma de recepción:</strong></p>
-        <img :src="trazabilidad.firma" alt="Firma de recepción del traslado" />
+        <img :src="firmaImagen" alt="Firma de recepción del traslado" />
       </div>
     </section>
   </article>
@@ -241,7 +263,7 @@ td {
   font-size: 0.9rem;
 }
 
-.firma img {
+.detail__firma img {
   max-height: 90px;
   max-width: 260px;
   border: 1px solid #e5e7eb;

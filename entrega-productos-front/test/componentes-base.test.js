@@ -77,7 +77,7 @@ describe('BotonBase y InputNativo — adaptadores web/móvil', () => {
       ['../src/modules/estadisticas/views/EstadisticasView.vue', ['EstadisticasFiltros', 'DashboardAdmin']],
       ['../src/modules/estadisticas/components/EstadisticasFiltros.vue', ['BotonBase', 'InputNativo']],
       ['../src/shared/ui/ModalFormulario.vue', ['BotonBase']],
-      ['../src/shared/ui/ConfirmarEliminacion.vue', ['BotonBase']],
+      ['../src/shared/ui/ModalConfirmacion.vue', ['BotonBase']],
       ['../src/modules/permisos/components/PermisosBuscador.vue', ['BotonBase', 'InputNativo']],
       ['../src/modules/permisos/components/PermisosMatriz.vue', ['BotonBase']],
       ['../src/modules/permisos/components/PermisosCabecera.vue', ['BotonBase']],

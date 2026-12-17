@@ -1,7 +1,7 @@
 <script setup>
 import { computed, reactive } from 'vue'
 import { ChevronDown, X } from '@lucide/vue'
-import { useModalA11y } from '../../../shared/composables/useModalA11y'
+import { useAccesibilidadModal } from '../../../shared/composables/useAccesibilidadModal'
 
 /** Menú lateral: en escritorio queda fijo y en celular se abre como drawer. */
 const props = defineProps({
@@ -29,7 +29,7 @@ function toggleGrupo(label) {
   gruposAbiertos[label] = !gruposAbiertos[label]
 }
 
-const { panelRef } = useModalA11y(
+const { panelRef } = useAccesibilidadModal(
   computed(() => props.abierto),
   () => emit('cerrar'),
 )

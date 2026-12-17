@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { Check, FileDown, PackageCheck, X } from '@lucide/vue'
 import FacturaDetalleContenido from './FacturaDetalleContenido.vue'
 import ModalBase from '../../../shared/ui/ModalBase.vue'
-import { useModalA11y } from '../../../shared/composables/useModalA11y'
+import { useAccesibilidadModal } from '../../../shared/composables/useAccesibilidadModal'
 
 /**
  * Diálogo con el detalle de una factura. Concentra todas las acciones de la
@@ -33,7 +33,7 @@ const emit = defineEmits([
   'pdf',
 ])
 
-useModalA11y(computed(() => props.open), () => emit('close'))
+useAccesibilidadModal(computed(() => props.open), () => emit('close'))
 
 const esPendiente = (estado) =>
   estado === 'pendiente' || estado === 'entregada' || estado === 'emitida'

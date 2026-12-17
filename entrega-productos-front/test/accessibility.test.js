@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import ModalFormulario from '../src/shared/ui/ModalFormulario.vue'
-import ConfirmarEliminacion from '../src/shared/ui/ConfirmarEliminacion.vue'
+import ModalConfirmacion from '../src/shared/ui/ModalConfirmacion.vue'
 import FacturaForm from '../src/modules/facturas/components/FacturaForm.vue'
 import PanelFirma from '../src/shared/ui/PanelFirma.vue'
 
@@ -24,7 +24,7 @@ describe('Test 29 — Accesibilidad de modales y firma', () => {
 
   it('los botones de cierre tienen nombre accesible', () => {
     const formModal = mountVisible(ModalFormulario, { props: { open: true, title: 'Nuevo tipo' } })
-    const confirm = mountVisible(ConfirmarEliminacion, { props: { open: true } })
+    const confirm = mountVisible(ModalConfirmacion, { props: { open: true } })
     const firmaForm = mountVisible(FacturaForm, {
       props: { open: true, clientes: [], bodegas: [], tipos: [] },
     })
@@ -42,7 +42,7 @@ describe('Test 29 — Accesibilidad de modales y firma', () => {
 
   it('Escape cierra cada modal avisando al padre', () => {
     const formModal = mountVisible(ModalFormulario, { props: { open: true, title: 'Nuevo tipo' } })
-    const confirm = mountVisible(ConfirmarEliminacion, { props: { open: true } })
+    const confirm = mountVisible(ModalConfirmacion, { props: { open: true } })
     const firmaForm = mountVisible(FacturaForm, {
       props: { open: true, clientes: [], bodegas: [], tipos: [] },
     })

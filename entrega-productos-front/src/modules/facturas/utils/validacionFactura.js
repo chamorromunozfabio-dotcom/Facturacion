@@ -15,6 +15,9 @@ export const medioPagoOptions = [
 
 export const MENSAJES = {
   cliente_nombre: 'Escribe el nombre del cliente.',
+  cliente_documento: 'Escribe el documento o NIT del cliente.',
+  cliente_correo: 'Escribe el correo del cliente.',
+  cliente_correo_invalido: 'Escribe un correo válido.',
   bodega_id: 'Elige la bodega.',
   bodega_destino_id: 'Elige la bodega de destino.',
   bodega_destino_igual: 'La bodega destino debe ser distinta a la de origen.',
@@ -195,11 +198,19 @@ export function campoLineaValido(campo, linea) {
   }
 }
 
+function esCorreoValido(valor) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(valor ?? '').trim())
+}
+
 export function campoCabeceraValido(clave, form, esCredito) {
   const esTraslado = form.tipo_factura === 'traslado'
   switch (clave) {
     case 'cliente_nombre':
       return esTraslado || String(form.cliente_nombre ?? '').trim().length > 0
+    case 'cliente_documento':
+      return esTraslado || String(form.cliente_documento ?? '').trim().length > 0
+    case 'cliente_correo':
+      return esTraslado || esCorreoValido(form.cliente_correo)
     case 'bodega_id':
       return esEnteroPositivo(form.bodega_id)
     case 'bodega_destino_id':
@@ -224,6 +235,8 @@ export function campoCabeceraValido(clave, form, esCredito) {
 export function clavesDelFormulario(form) {
   const claves = [
     'cliente_nombre',
+    'cliente_documento',
+    'cliente_correo',
     'bodega_id',
     'bodega_destino_id',
     'forma_pago',
@@ -252,8 +265,19 @@ export function validarFormulario(form, esCredito) {
   const nuevos = {}
   const esTraslado = form.tipo_factura === 'traslado'
 
-  if (!esTraslado && !String(form.cliente_nombre ?? '').trim()) {
-    nuevos.cliente_nombre = MENSAJES.cliente_nombre
+  if (!esTraslado) {
+    if (!String(form.cliente_nombre ?? '').trim()) {
+      nuevos.cliente_nombre = MENSAJES.cliente_nombre
+    }
+    if (!String(form.cliente_documento ?? '').trim()) {
+      nuevos.cliente_documento = MENSAJES.cliente_documento
+    }
+    const correo = String(form.cliente_correo ?? '').trim()
+    if (!correo) {
+      nuevos.cliente_correo = MENSAJES.cliente_correo
+    } else if (!esCorreoValido(correo)) {
+      nuevos.cliente_correo = MENSAJES.cliente_correo_invalido
+    }
   }
   if (!esEnteroPositivo(form.bodega_id)) nuevos.bodega_id = MENSAJES.bodega_id
   if (esTraslado) {

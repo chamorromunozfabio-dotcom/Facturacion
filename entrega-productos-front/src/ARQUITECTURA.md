@@ -2,15 +2,24 @@
 
 Esta guía responde una pregunta simple: **¿dónde pongo esto y dónde lo busco?**
 
+## Patrón arquitectónico
+
+Este frontend sigue una **Arquitectura Modular por Dominios** combinada con el patrón **MVVM (Modelo - Vista - Vista-Modelo)** implementado mediante **Composables de Vue 3** (no MVC clásico):
+
+- **Vista (`views/` y `components/`):** Pinta la interfaz, tablas, tarjetas y modales, y delega las acciones del usuario sin hacer peticiones HTTP directas.
+- **Vista-Modelo (`composables/use*.js` y `store/`):** Maneja el estado reactivo, filtros, paginación, validaciones y coordina las llamadas a la API (por ejemplo `useFacturas.js`, `useEmpresaGestion.js`, `useCrud.js`).
+- **Modelo / Servicios (`api/` y `utils/`):** Se comunica con el backend (`facturasApi.js`, `empresasApi.js`) y encapsula las reglas puras de negocio y formateo sin dependencias de interfaz (`formatoFacturas.js`, `reglasPermisos.js`).
+- **Capa compartida (`shared/`):** Reúne los componentes UI reutilizables (`shared/ui/`), cliente HTTP (`shared/api/`), utilidades puras y configuración global (`shared/config/`).
+
 ## Regla rápida
 
 | Si es... | Va en... | Ejemplo |
 |---|---|---|
 | Una pantalla con ruta | `modules/<modulo>/views/` | `modules/facturas/views/FacturaView.vue` |
-| Una pieza de una sola pantalla | `modules/<modulo>/components/` | `modules/facturas/components/FacturaLineas.vue` |
+| Una pieza de una sola pantalla | `modules/<modulo>/components/` | `modules/facturas/components/FacturaProductos.vue` |
 | Una pieza usada en varias pantallas | `shared/ui/` | `TablaDatos.vue`, `PaginaCrud.vue`, `AlertaMensaje.vue` |
 | Estado, efectos o carga de datos | `modules/<modulo>/composables/` | `useFacturas.js`, `useCrud.js`, `usePermisos.js` |
-| Cálculos o validaciones sin Vue | `modules/<modulo>/utils/` | `facturaCampos.js`, `facturas.js`, `crud.js` |
+| Cálculos o validaciones sin Vue | `modules/<modulo>/utils/` | `validacionFactura.js`, `facturas.js`, `crud.js` |
 | Llamadas al backend | `modules/<modulo>/api/` | `modules/facturas/api/facturas.js` |
 | Catálogos fijos y menú | `shared/config/` | `permissions.js`, `navigation.js` |
 | Sesión global | `modules/auth/store/` | `modules/auth/store/auth.js` |
@@ -39,7 +48,7 @@ src/
 │  │  ├─ components/            ← FacturaForm, FacturaDetail, modales, filtros, TipoSearch, ...
 │  │  ├─ composables/useFacturas.js, useFacturaForm.js
 │  │  ├─ api/facturas.js
-│  │  ├─ utils/facturas.js, facturaCampos.js, signature.js, pdfNativo.js
+│  │  ├─ utils/facturas.js, validacionFactura.js, signature.js, abrirPdfMovil.js
 │  │  └─ routes/index.js
 │  ├─ estadisticas/             ← panel con tarjetas, barras y serie temporal
 │  │  ├─ views/EstadisticasView.vue
@@ -65,14 +74,14 @@ src/
 │  │  ├─ views/DashboardView.vue, NotFoundView.vue
 │  │  └─ routes/index.js
 │  └─ layout/                   ← cascarón de la app
-│     ├─ layouts/MainLayout.vue, LayoutBase.vue
-│     └─ components/SidebarMenu.vue, TopBar.vue
+│     ├─ layouts/LayoutPrincipal.vue, LayoutBase.vue
+│     └─ components/MenuLateral.vue, BarraSuperior.vue
 └─ shared/                      ← piezas transversales (sin dueño de módulo)
-   ├─ ui/                       ← TablaDatos, PaginaCrud, AlertaMensaje, ModalFormulario, ModalBase, ConfirmarEliminacion,
+   ├─ ui/                       ← TablaDatos, PaginaCrud, AlertaMensaje, ModalFormulario, ModalBase, ModalConfirmacion,
    │                            ← SignaturePad, EtiquetaEstado, BotonBase, CampoNative, PagePlaceholder
    ├─ api/axios.js, mocks.js
    ├─ config/apiModes.js, permissions.js, navigation.js
-   ├─ composables/useModalA11y.js
+   ├─ composables/useAccesibilidadModal.js
    └─ assets/main.css
 ```
 
@@ -115,17 +124,17 @@ Módulo propio (no va dentro de Facturas ni del Inicio): ruta `/estadisticas`, m
 
 - Composable: `use<Modulo>.js` → `useFacturas.js`.
 - Pieza de pantalla: `<Modulo><Parte>.vue` → `FacturaFirmaModal.vue`.
-- Utilidad pura: `<modulo>.js` o `<modulo>Campos.js` → `facturas.js`, `facturaCampos.js`.
+- Utilidad pura: `<modulo>.js` o `<modulo>Campos.js` → `facturas.js`, `validacionFactura.js`.
 - `data-test`: se mantiene igual aunque el markup se mueva de archivo.
 - En Fase 2, `FacturaView.vue` usa `IonList`/`IonButton` solo en las acciones; el cascarón sigue siendo HTML normal para no alterar color, fuente ni espaciado del resto de los menús. Los `data-test` y `useFacturas` no cambiaron.
-- `shared/ui/ModalBase.vue` centraliza los seis diálogos (detalle, firma, rechazo, `FacturaForm`, `ModalFormulario` y `ConfirmarEliminacion`): `IonModal` en móvil, markup HTML en navegador. Todos conservan `useModalA11y`, el foco al abrir y sus `data-test`; `ConfirmarEliminacion` mantiene `role="alertdialog"` y su evento `cancel`.
-- `shared/ui/BotonBase.vue` y `shared/ui/CampoNative.vue` son adaptadores de plataforma: `<button>`/`<input>` en navegador e `IonButton`/`IonInput` en Capacitor. Los usan `EstadisticasView`, `TablaDatos`, `ModalFormulario`, `ConfirmarEliminacion` y los componentes de Permisos, así que la web mantiene su markup y el WebView gana controles nativos sin `ionicons`.
-- `modules/layout/layouts/LayoutBase.vue` separa el cascarón: en navegador renderiza el grid original con los slots `sidebar`/`topbar`/contenido; en Capacitor arma `IonMenu` + `IonHeader`/`IonToolbar` + `IonContent` + `IonPage`. `MainLayout.vue` conserva la lógica de menú, logout y navegación y solo pasa esos slots.
+- `shared/ui/ModalBase.vue` centraliza los seis diálogos (detalle, firma, rechazo, `FacturaForm`, `ModalFormulario` y `ModalConfirmacion`): `IonModal` en móvil, markup HTML en navegador. Todos conservan `useAccesibilidadModal`, el foco al abrir y sus `data-test`; `ModalConfirmacion` mantiene `role="alertdialog"` y su evento `cancel`.
+- `shared/ui/BotonBase.vue` y `shared/ui/CampoNative.vue` son adaptadores de plataforma: `<button>`/`<input>` en navegador e `IonButton`/`IonInput` en Capacitor. Los usan `EstadisticasView`, `TablaDatos`, `ModalFormulario`, `ModalConfirmacion` y los componentes de Permisos, así que la web mantiene su markup y el WebView gana controles nativos sin `ionicons`.
+- `modules/layout/layouts/LayoutBase.vue` separa el cascarón: en navegador renderiza el grid original con los slots `sidebar`/`topbar`/contenido; en Capacitor arma `IonMenu` + `IonHeader`/`IonToolbar` + `IonContent` + `IonPage`. `LayoutPrincipal.vue` conserva la lógica de menú, logout y navegación y solo pasa esos slots.
 - `modules/auth/config/sessionTokens.js` es el único punto de persistencia de `token`, `refresh_token` y `user`: en navegador usa `localStorage` y en Capacitor usa `@capacitor/preferences`. Como Preferences es async, `hydrateSession()` corre en `main.js` antes de crear el store y llena una cache que mantiene la API síncrona que consumen axios y `modules/auth/store/auth.js`. Las escrituras devuelven Promesa (el login, `/refresh` y `/me` la esperan); la web y los tests no cambian su contrato.
 
 ## Organización por módulos
 
-Cada módulo es dueño de sus `views/`, `components/`, `composables/`, `api/`, `utils/` y `routes/`, y solo importa de `shared/` lo transversal (`ui/`, `axios`, mocks, configs, `useModalA11y`, estilos). No hay re-exports ni capas de compatibilidad: la ruta real de cada archivo es la única fuente.
+Cada módulo es dueño de sus `views/`, `components/`, `composables/`, `api/`, `utils/` y `routes/`, y solo importa de `shared/` lo transversal (`ui/`, `axios`, mocks, configs, `useAccesibilidadModal`, estilos). No hay re-exports ni capas de compatibilidad: la ruta real de cada archivo es la única fuente.
 
 Código nuevo: buscá el módulo que corresponde y seguí su patrón interno. Si la pieza la usan dos o más módulos, va a `shared/` (regla de 3).
 

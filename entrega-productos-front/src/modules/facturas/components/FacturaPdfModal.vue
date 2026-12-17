@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { FileDown } from '@lucide/vue'
 import ModalBase from '../../../shared/ui/ModalBase.vue'
-import { useModalA11y } from '../../../shared/composables/useModalA11y'
+import { useAccesibilidadModal } from '../../../shared/composables/useAccesibilidadModal'
 
 /** Modal para previsualizar el PDF de una factura antes de descargarlo. */
 const props = defineProps({
@@ -14,7 +14,7 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['close', 'descargar'])
-useModalA11y(computed(() => props.open), () => emit('close'))
+useAccesibilidadModal(computed(() => props.open), () => emit('close'))
 </script>
 
 <template>

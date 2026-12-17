@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import ModalBase from './ModalBase.vue'
 import BotonBase from './BotonBase.vue'
-import { useModalA11y } from '../composables/useModalA11y'
+import { useAccesibilidadModal } from '../composables/useAccesibilidadModal'
 
 /**
  * Confirmación antes de eliminar. Es solo visual: el padre decide qué borrar.
@@ -20,7 +20,7 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['confirm', 'cancel'])
-useModalA11y(computed(() => props.open), () => emit('cancel'))
+useAccesibilidadModal(computed(() => props.open), () => emit('cancel'))
 </script>
 
 <template>

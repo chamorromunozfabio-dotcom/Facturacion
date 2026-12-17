@@ -11,7 +11,7 @@ import {
   Legend,
 } from 'chart.js'
 import { Bar, Doughnut } from 'vue-chartjs'
-import { pluginValoresBarras, pluginValoresDoughnut } from '../utils/chartPlugins'
+import { pluginValoresBarras, pluginValoresDoughnut } from '../utils/complementosGraficos'
 
 ChartJS.register(
   ArcElement,

@@ -7,7 +7,7 @@ const { push } = vi.hoisted(() => ({ push: vi.fn() }))
 
 vi.mock('vue-router', () => ({ useRouter: () => ({ push }) }))
 
-import MainLayout from '../src/modules/layout/layouts/MainLayout.vue'
+import LayoutPrincipal from '../src/modules/layout/layouts/LayoutPrincipal.vue'
 import { useAuthStore } from '../src/modules/auth/store/authStore'
 
 const RouterLinkStub = {
@@ -24,13 +24,13 @@ const RouterViewStub = {
 }
 
 const mountLayout = () =>
-  mount(MainLayout, {
+  mount(LayoutPrincipal, {
     global: {
       components: { RouterLink: RouterLinkStub, RouterView: RouterViewStub },
     },
   })
 
-describe('Test 8 — MainLayout', () => {
+describe('Test 8 — LayoutPrincipal', () => {
   beforeEach(() => {
     localStorage.clear()
     setActivePinia(createPinia())

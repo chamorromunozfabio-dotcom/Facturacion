@@ -2,13 +2,13 @@
 import { IonButton, IonList } from '@ionic/vue'
 import { ArrowLeftRight, Eye, Plus } from '@lucide/vue'
 import AlertaMensaje from "../../../shared/ui/AlertaMensaje.vue";
-import ConfirmarEliminacion from "../../../shared/ui/ConfirmarEliminacion.vue";
+import ModalConfirmacion from "../../../shared/ui/ModalConfirmacion.vue";
 import TablaDatos from "../../../shared/ui/TablaDatos.vue";
-import LimpiarFiltrosBtn from "../../../shared/ui/LimpiarFiltrosBtn.vue";
+import BotonLimpiarFiltros from "../../../shared/ui/BotonLimpiarFiltros.vue";
 import FacturaFirmaModal from "../components/FacturaFirmaModal.vue";
 import EmpresaSelect from "../../empresas/components/EmpresaSelect.vue";
 import FacturaForm from "../components/FacturaForm.vue";
-import FacturaDetailModal from "../components/FacturaDetailModal.vue";
+import FacturaDetalleModal from "../components/FacturaDetalleModal.vue";
 import FacturaFiltros from "../components/FacturaFiltros.vue";
 import FacturaPdfModal from "../components/FacturaPdfModal.vue";
 import FacturaRechazoModal from "../components/FacturaRechazoModal.vue";
@@ -129,7 +129,7 @@ const {
           v-model:tipo="tipoFilter"
           :options="estadoOptions"
         />
-        <LimpiarFiltrosBtn
+        <BotonLimpiarFiltros
           :visible="Boolean(empresaId || estadoFilter || tipoFilter || q)"
           @click="empresaId = ''; estadoFilter = ''; tipoFilter = ''; q = ''"
         />
@@ -231,7 +231,7 @@ const {
       @bodega-origen-change="cargarBodegasDestino"
     />
 
-    <FacturaDetailModal
+    <FacturaDetalleModal
       :open="detailOpen"
       :loading="detailLoading"
       :factura="detalle"
@@ -263,7 +263,7 @@ const {
       @descargar="descargar"
     />
 
-    <ConfirmarEliminacion
+    <ModalConfirmacion
       :open="confirmCreateOpen"
       :title="formModel.tipo_factura === 'traslado' ? 'Confirmar creación de traslado' : 'Confirmar creación de factura'"
       :message="
@@ -299,7 +299,7 @@ const {
       @confirm="confirmarAceptar"
     />
 
-    <ConfirmarEliminacion
+    <ModalConfirmacion
       :open="confirmOpen"
       title="Eliminar factura"
       message="La factura se eliminará de forma permanente. Esta acción no se puede deshacer."

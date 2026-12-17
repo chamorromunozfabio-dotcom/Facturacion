@@ -5,7 +5,7 @@ import EtiquetaEstado from '../../../shared/ui/EtiquetaEstado.vue'
 import { useAuthStore } from '../../auth/store/authStore'
 import permisosApi from '../../permisos/api/permisosApi'
 import rolesApi from '../api/rolesApi'
-import RolPermisosField from '../components/RolPermisosField.vue'
+import CampoPermisosRol from '../components/CampoPermisosRol.vue'
 import { useCrud } from '../composables/useCrud'
 import { changedFields, errorMessage } from '../utils/helpersCrud'
 
@@ -212,7 +212,7 @@ async function guardarRol(payload) {
       <EtiquetaEstado :estado="value === false ? 'Inactivo' : 'Activo'" />
     </template>
     <template #form-extra>
-      <RolPermisosField v-model="permisosIds" :permisos-backend="permisosBackend" />
+      <CampoPermisosRol v-model="permisosIds" :permisos-backend="permisosBackend" />
     </template>
   </PaginaCrud>
 </template>

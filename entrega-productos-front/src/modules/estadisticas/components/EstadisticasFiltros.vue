@@ -3,7 +3,7 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { Calendar } from '@lucide/vue'
 import BotonBase from '../../../shared/ui/BotonBase.vue'
 import InputNativo from '../../../shared/ui/InputNativo.vue'
-import LimpiarFiltrosBtn from '../../../shared/ui/LimpiarFiltrosBtn.vue'
+import BotonLimpiarFiltros from '../../../shared/ui/BotonLimpiarFiltros.vue'
 import { fechaHoyISO } from '../utils/formatoEstadisticas'
 
 const props = defineProps({
@@ -153,7 +153,7 @@ onUnmounted(() => {
         {{ loading ? 'Cargando...' : 'Actualizar' }}
       </BotonBase>
 
-      <LimpiarFiltrosBtn :visible="hayFiltrosActivos" @click="emit('limpiar')" />
+      <BotonLimpiarFiltros :visible="hayFiltrosActivos" @click="emit('limpiar')" />
     </div>
   </div>
 </template>

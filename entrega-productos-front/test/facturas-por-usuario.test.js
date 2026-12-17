@@ -122,4 +122,46 @@ describe('Test 46 — Facturas propias por usuario', () => {
     expect(wrapper.find('[data-test="detail-modal"]').exists()).toBe(false)
     expect(wrapper.text()).toContain('Factura no encontrada')
   })
+
+  it('el bodeguero de la bodega de destino sí ve los traslados recibidos creados por otro bodeguero y no envía bodega_id de origen', async () => {
+    useAuthStore().saveSession('token-dest', {
+      id: 2,
+      nombre: 'Bodeguero Destino',
+      rol: 'bodeguero',
+      bodega_id: 5,
+      permisos: PERMISOS,
+    })
+    const datos = [
+      {
+        id: 30,
+        numero: 'TR-0010',
+        tipo_factura: 'traslado',
+        estado: 'pendiente',
+        bodega_id: 3,
+        bodega_nombre: 'Bodega Origen',
+        bodega_destino_id: 5,
+        bodega_destino_nombre: 'Bodega Destino',
+        creado_por_id: 99,
+        total: 5000,
+      },
+      {
+        id: 31,
+        numero: 'FE-0099',
+        tipo_factura: 'venta',
+        estado: 'pendiente',
+        creado_por_id: 99,
+        cliente_nombre: 'Otro cliente',
+        total: 1000,
+      },
+    ]
+    api.list.mockResolvedValue({ data: datos, total: 2, page: 1, limit: 10 })
+
+    const wrapper = mount(FacturasView)
+    await flushPromises()
+
+    expect(api.list).toHaveBeenCalledWith({ q: '', page: 1, limit: 10 })
+    expect(wrapper.findAll('tbody tr')).toHaveLength(1)
+    expect(wrapper.text()).toContain('TR-0010')
+    expect(wrapper.text()).not.toContain('FE-0099')
+  })
 })

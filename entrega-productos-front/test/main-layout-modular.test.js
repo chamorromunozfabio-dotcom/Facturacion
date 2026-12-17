@@ -8,9 +8,9 @@ const { push } = vi.hoisted(() => ({ push: vi.fn() }))
 
 vi.mock('vue-router', () => ({ useRouter: () => ({ push }) }))
 
-import MainLayout from '../src/modules/layout/layouts/MainLayout.vue'
-import SidebarMenu from '../src/modules/layout/components/SidebarMenu.vue'
-import TopBar from '../src/modules/layout/components/TopBar.vue'
+import LayoutPrincipal from '../src/modules/layout/layouts/LayoutPrincipal.vue'
+import MenuLateral from '../src/modules/layout/components/MenuLateral.vue'
+import BarraSuperior from '../src/modules/layout/components/BarraSuperior.vue'
 import { useAuthStore } from '../src/modules/auth/store/authStore'
 
 const leer = (ruta) => readFileSync(new URL(ruta, import.meta.url), 'utf8')
@@ -29,11 +29,11 @@ const RouterViewStub = {
 }
 
 const mountLayout = () =>
-  mount(MainLayout, {
+  mount(LayoutPrincipal, {
     global: { components: { RouterLink: RouterLinkStub, RouterView: RouterViewStub } },
   })
 
-describe('Test 53 — MainLayout modular: sidebar y barra superior', () => {
+describe('Test 53 — LayoutPrincipal modular: sidebar y barra superior', () => {
   beforeEach(() => {
     localStorage.clear()
     setActivePinia(createPinia())
@@ -41,34 +41,34 @@ describe('Test 53 — MainLayout modular: sidebar y barra superior', () => {
   })
 
   it('el layout solo coordina y deja el markup en las dos piezas', () => {
-    const vista = leer('../src/modules/layout/layouts/MainLayout.vue')
+    const vista = leer('../src/modules/layout/layouts/LayoutPrincipal.vue')
 
-    expect(vista).toContain('SidebarMenu')
-    expect(vista).toContain('TopBar')
+    expect(vista).toContain('MenuLateral')
+    expect(vista).toContain('BarraSuperior')
     expect(vista).not.toContain('data-test="sidebar"')
     expect(vista).not.toContain('data-test="menu-toggle"')
     expect(vista.split('\n').length).toBeLessThan(150)
   })
 
-  it('SidebarMenu conserva el drawer, el fondo y la accesibilidad', () => {
-    const codigo = leer('../src/modules/layout/components/SidebarMenu.vue')
+  it('MenuLateral conserva el drawer, el fondo y la accesibilidad', () => {
+    const codigo = leer('../src/modules/layout/components/MenuLateral.vue')
 
     for (const test of ['sidebar-backdrop', 'sidebar', 'cerrar-menu']) {
       expect(codigo).toContain(`data-test="${test}"`)
     }
     expect(codigo).toContain('id="menu-principal"')
-    expect(codigo).toContain('useModalA11y')
+    expect(codigo).toContain('useAccesibilidadModal')
     expect(codigo).toContain('@media (max-width: 1024px)')
     expect(codigo).toContain('transform: translateX(-100%)')
     expect(codigo).toContain('.sidebar--abierto')
   })
 
-  it('TopBar conserva el botón hamburguesa y el menú de avatar', () => {
-    const codigo = leer('../src/modules/layout/components/TopBar.vue')
+  it('BarraSuperior conserva el botón hamburguesa y el menú de avatar', () => {
+    const codigo = leer('../src/modules/layout/components/BarraSuperior.vue')
 
     expect(codigo).toContain('data-test="menu-toggle"')
     expect(codigo).toContain('aria-controls="menu-principal"')
-    expect(codigo).toContain('UserAvatarMenu')
+    expect(codigo).toContain('MenuUsuario')
     expect(codigo).toContain('menu-toggle__texto')
     expect(codigo).toContain('@media (max-width: 768px)')
   })
@@ -77,8 +77,8 @@ describe('Test 53 — MainLayout modular: sidebar y barra superior', () => {
     useAuthStore().saveSession('token-123', { nombre: 'Ana', rol: 'admin' })
     const wrapper = mountLayout()
 
-    expect(wrapper.findComponent(SidebarMenu).exists()).toBe(true)
-    expect(wrapper.findComponent(TopBar).exists()).toBe(true)
+    expect(wrapper.findComponent(MenuLateral).exists()).toBe(true)
+    expect(wrapper.findComponent(BarraSuperior).exists()).toBe(true)
 
     const toggle = wrapper.find('[data-test="menu-toggle"]')
     await toggle.trigger('click')

@@ -14,6 +14,8 @@ const mountForm = (props = {}) =>
 
 async function llenarEncabezado(wrapper, formaPago = 'contado') {
   await wrapper.find('[data-test="field-cliente_nombre"]').setValue('Juan Pérez')
+  await wrapper.find('[data-test="field-cliente_documento"]').setValue('123456789')
+  await wrapper.find('[data-test="field-cliente_correo"]').setValue('juan@correo.com')
   await wrapper.find('[data-test="field-bodega_id"]').setValue('1')
   await wrapper.find('[data-test="field-forma_pago"]').setValue(formaPago)
   await wrapper.find('[data-test="field-medio_pago"]').setValue('transferencia')
@@ -178,9 +180,9 @@ describe('Test 23 — FacturaForm (líneas y validaciones)', () => {
     expect(wrapper.emitted('submit')[0][0]).toEqual({
       tipo_factura: 'venta',
       cliente_nombre: 'Juan Pérez',
-      cliente_documento: null,
+      cliente_documento: '123456789',
       cliente_telefono: null,
-      cliente_correo: null,
+      cliente_correo: 'juan@correo.com',
       bodega_id: 1,
       forma_pago: 'credito',
       medio_pago: 'transferencia',
@@ -225,5 +227,28 @@ describe('Test 23 — FacturaForm (líneas y validaciones)', () => {
 
     expect(wrapper.emitted('submit')[0][0].detalle[0].tipo_id).toBeNull()
     expect(wrapper.emitted('submit')[0][0].detalle[0].descripcion).toBe('Producto genérico')
+  })
+
+  it('exige documento y correo válidos en venta pero mantiene teléfono opcional', async () => {
+    const wrapper = mountForm()
+    await wrapper.find('[data-test="field-cliente_nombre"]').setValue('Juan Pérez')
+    await wrapper.find('[data-test="field-bodega_id"]').setValue('1')
+    await wrapper.find('[data-test="field-forma_pago"]').setValue('contado')
+    await wrapper.find('[data-test="field-medio_pago"]').setValue('transferencia')
+    await llenarLinea(wrapper)
+
+    await wrapper.find('form').trigger('submit')
+    expect(wrapper.find('[data-test="error-cliente_documento"]').text()).toBe('Escribe el documento o NIT del cliente.')
+    expect(wrapper.find('[data-test="error-cliente_correo"]').text()).toBe('Escribe el correo del cliente.')
+    expect(wrapper.find('[data-test="submit"]').attributes('disabled')).toBeDefined()
+
+    await wrapper.find('[data-test="field-cliente_documento"]').setValue('900123456')
+    await wrapper.find('[data-test="field-cliente_correo"]').setValue('correo-invalido')
+    expect(wrapper.find('[data-test="error-cliente_correo"]').text()).toBe('Escribe un correo válido.')
+    expect(wrapper.find('[data-test="submit"]').attributes('disabled')).toBeDefined()
+
+    await wrapper.find('[data-test="field-cliente_correo"]').setValue('cliente@empresa.com')
+    expect(wrapper.find('[data-test="error-cliente_correo"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="submit"]').attributes('disabled')).toBeUndefined()
   })
 })

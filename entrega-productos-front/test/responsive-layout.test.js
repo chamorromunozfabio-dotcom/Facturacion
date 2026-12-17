@@ -16,7 +16,7 @@ describe('Test 50 — Reglas responsive para distintos dispositivos', () => {
 
   it('el menú se vuelve un drawer lateral en tablet y celular', () => {
     const layout = leer('../src/modules/layout/layouts/LayoutBase.vue')
-    const sidebar = leer('../src/modules/layout/components/SidebarMenu.vue')
+    const sidebar = leer('../src/modules/layout/components/MenuLateral.vue')
 
     expect(layout).toContain('@media (max-width: 1024px)')
     expect(layout).toContain('grid-template-columns: 1fr')

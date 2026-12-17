@@ -2,12 +2,12 @@
 import { computed, ref, watch } from 'vue'
 import { Building2, Power } from '@lucide/vue'
 import AlertaMensaje from '../../../shared/ui/AlertaMensaje.vue'
-import ConfirmarEliminacion from '../../../shared/ui/ConfirmarEliminacion.vue'
+import ModalConfirmacion from '../../../shared/ui/ModalConfirmacion.vue'
 import TablaDatos from '../../../shared/ui/TablaDatos.vue'
-import LimpiarFiltrosBtn from '../../../shared/ui/LimpiarFiltrosBtn.vue'
+import BotonLimpiarFiltros from '../../../shared/ui/BotonLimpiarFiltros.vue'
 import EtiquetaEstado from '../../../shared/ui/EtiquetaEstado.vue'
-import EmpresaCreateModal from '../components/EmpresaCreateModal.vue'
-import EmpresaEditModal from '../components/EmpresaEditModal.vue'
+import EmpresaCrearModal from '../components/EmpresaCrearModal.vue'
+import EmpresaEditarModal from '../components/EmpresaEditarModal.vue'
 import EmpresaGestionPanel from '../components/EmpresaGestionPanel.vue'
 import EmpresaRechazoModal from '../components/EmpresaRechazoModal.vue'
 import empresasApi from '../api/empresasApi'
@@ -210,7 +210,7 @@ function fecha(value) {
             </option>
           </select>
         </label>
-        <LimpiarFiltrosBtn :visible="Boolean(estado || q)" @click="estado = ''; q = ''" />
+        <BotonLimpiarFiltros :visible="Boolean(estado || q)" @click="estado = ''; q = ''" />
       </div>
 
       <TablaDatos
@@ -267,7 +267,7 @@ function fecha(value) {
       </TablaDatos>
     </template>
 
-    <EmpresaCreateModal
+    <EmpresaCrearModal
       :open="crearOpen"
       :saving="crearSaving"
       :error="crearError"
@@ -276,7 +276,7 @@ function fecha(value) {
       @submit="crearEmpresa"
     />
 
-    <EmpresaEditModal
+    <EmpresaEditarModal
       :open="editOpen"
       :empresa="editEmpresa"
       :saving="editSaving"
@@ -291,7 +291,7 @@ function fecha(value) {
       @eliminar="askDelete"
     />
 
-    <ConfirmarEliminacion
+    <ModalConfirmacion
       :open="confirmOpen"
       title="Eliminar empresa"
       :message="mensajeEliminar"

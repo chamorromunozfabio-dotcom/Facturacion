@@ -31,7 +31,7 @@ vi.mock('../src/shared/api/clienteHttp', () => ({
 vi.mock('vue-router', () => ({ useRouter: () => ({ push: vi.fn() }) }))
 
 import TablaDatos from '../src/shared/ui/TablaDatos.vue'
-import MainLayout from '../src/modules/layout/layouts/MainLayout.vue'
+import LayoutPrincipal from '../src/modules/layout/layouts/LayoutPrincipal.vue'
 import FacturasView from '../src/modules/facturas/views/FacturasView.vue'
 import { useAuthStore } from '../src/modules/auth/store/authStore'
 
@@ -104,7 +104,7 @@ describe('Test 26 — Iconos en acciones y color por rol', () => {
   it('el layout marca el rol para aplicar su color de acento', () => {
     for (const role of ['admin', 'bodeguero', 'cliente']) {
       login(role)
-      const wrapper = mount(MainLayout, { global: layoutOptions })
+      const wrapper = mount(LayoutPrincipal, { global: layoutOptions })
 
       expect(wrapper.find('.layout').attributes('data-role')).toBe(role)
     }

@@ -1,7 +1,7 @@
 <script setup>
 import { Menu } from '@lucide/vue'
 import NotificacionesCampana from './NotificacionesCampana.vue'
-import UserAvatarMenu from './UserAvatarMenu.vue'
+import MenuUsuario from './MenuUsuario.vue'
 
 /** Barra superior: abre el menú en pantallas chicas y cierra la sesión. */
 defineProps({
@@ -30,7 +30,7 @@ defineEmits(['toggle', 'logout'])
 
     <div class="topbar-actions">
       <NotificacionesCampana />
-      <UserAvatarMenu />
+      <MenuUsuario />
     </div>
   </header>
 </template>

@@ -3,7 +3,7 @@ import { computed, reactive, watch } from 'vue'
 import { Eye, EyeOff, Power, Trash2 } from '@lucide/vue'
 import ModalBase from './ModalBase.vue'
 import BotonBase from './BotonBase.vue'
-import { useModalA11y } from '../composables/useModalA11y'
+import { useAccesibilidadModal } from '../composables/useAccesibilidadModal'
 
 /**
  * Modal reutilizable para crear o editar cualquier registro.
@@ -50,7 +50,7 @@ const puedeEliminar = computed(
   () => props.editing && props.canDelete && props.canDeleteRow(props.editing),
 )
 
-useModalA11y(computed(() => props.open), () => emit('close'))
+useAccesibilidadModal(computed(() => props.open), () => emit('close'))
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 

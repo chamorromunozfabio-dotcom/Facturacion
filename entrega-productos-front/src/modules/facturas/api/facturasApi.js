@@ -3,7 +3,7 @@ import { createCrudResource } from '../../catalogos/api/crudApi'
 import { coincideBusqueda } from '../../../shared/utils/normalizarBusqueda'
 import { mockBuscarClientes, mockFacturaAction, mockList, wait } from '../../../shared/api/datosDemo'
 import { resolveApiModes } from '../../../shared/config/modosApi'
-import { abrirPdfNativo, esPlataformaNativa } from '../utils/pdfNativo'
+import { abrirPdfNativo, esPlataformaNativa } from '../utils/abrirPdfMovil'
 
 const USE_MOCKS = resolveApiModes().facturasMocks
 const FIRMA_PREFIX = 'data:image/png;base64,'
@@ -211,7 +211,8 @@ export const facturasApi = {
   },
 
   aceptar(id, firma) {
-    return USE_MOCKS ? accion(id, 'aceptar', { firma }) : accion(id, 'completar')
+    const body = firma ? { firma } : undefined
+    return USE_MOCKS ? accion(id, 'aceptar', body) : accion(id, 'completar', body)
   },
 
   // Contrato migrado: el rechazo viaja con `motivo_rechazo` (10 a 255).

@@ -80,7 +80,7 @@ describe('Test 54 — FacturasView modular: lógica, modales y mapa', () => {
     expect(vista).toContain('useFacturas')
     for (const pieza of [
       'FacturaFiltros',
-      'FacturaDetailModal',
+      'FacturaDetalleModal',
       'FacturaPdfModal',
       'FacturaRechazoModal',
       'FacturaFirmaModal',
@@ -141,7 +141,7 @@ describe('Test 54 — FacturasView modular: lógica, modales y mapa', () => {
 
   it('los modales y el filtro tienen contrato propio y el mapa está documentado', () => {
     const rechazo = leer('../src/modules/facturas/components/FacturaRechazoModal.vue')
-    const detalle = leer('../src/modules/facturas/components/FacturaDetailModal.vue')
+    const detalle = leer('../src/modules/facturas/components/FacturaDetalleModal.vue')
     const filtro = leer('../src/modules/facturas/components/FacturaFiltros.vue')
 
     expect(rechazo).toContain('test-id="rechazo-modal"')
@@ -152,8 +152,8 @@ describe('Test 54 — FacturasView modular: lógica, modales y mapa', () => {
     expect(detalle).toContain('data-test="detail-close"')
     expect(detalle).toContain('data-test="detail-pdf"')
     expect(filtro).toContain('data-test="estado-filter"')
-    expect(rechazo).toContain('useModalA11y')
-    expect(detalle).toContain('useModalA11y')
+    expect(rechazo).toContain('useAccesibilidadModal')
+    expect(detalle).toContain('useAccesibilidadModal')
 
     const base = leer('../src/shared/ui/ModalBase.vue')
     expect(base).toContain('IonModal')

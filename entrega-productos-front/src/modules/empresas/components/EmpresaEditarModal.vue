@@ -11,7 +11,7 @@ import {
 } from '@lucide/vue'
 import ModalBase from '../../../shared/ui/ModalBase.vue'
 import EtiquetaEstado from '../../../shared/ui/EtiquetaEstado.vue'
-import { useModalA11y } from '../../../shared/composables/useModalA11y'
+import { useAccesibilidadModal } from '../../../shared/composables/useAccesibilidadModal'
 
 const props = defineProps({
   open: { type: Boolean, default: false },
@@ -32,7 +32,7 @@ const emit = defineEmits([
   'eliminar',
 ])
 
-useModalA11y(
+useAccesibilidadModal(
   computed(() => props.open),
   () => emit('close'),
 )

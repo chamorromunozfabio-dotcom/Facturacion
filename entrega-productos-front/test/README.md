@@ -23,7 +23,7 @@ npm run test:watch
 | 5 | CRUD con mocks: paginación y búsqueda | ✅ PASÓ | [mocks-crud.test.js](mocks-crud.test.js) |
 | 6 | Componente `PagePlaceholder` | ✅ PASÓ | [page-placeholder.test.js](page-placeholder.test.js) |
 | 7 | `LoginView`: validación y login demo | ✅ PASÓ (actualizado) | [login-view.test.js](login-view.test.js) |
-| 8 | `MainLayout`: menú por rol, drawer hamburguesa y logout | ✅ PASÓ | [main-layout.test.js](main-layout.test.js) |
+| 8 | `LayoutPrincipal`: menú por rol, drawer hamburguesa y logout | ✅ PASÓ | [main-layout.test.js](main-layout.test.js) |
 | 9 | `DataTable`: filas, búsqueda, paginación y acciones | ✅ PASÓ | [data-table.test.js](data-table.test.js) |
 | 10 | `FormModal`: campos, validación y eventos | ✅ PASÓ | [form-modal.test.js](form-modal.test.js) |
 | 11 | `ConfirmDelete`: confirmación antes de borrar | ✅ PASÓ | [confirm-delete.test.js](confirm-delete.test.js) |
@@ -65,7 +65,7 @@ npm run test:watch
 | 47 | Permisos: marcar todos, desmarcar todos y plantilla del rol | ✅ PASÓ | [permisos-matriz.test.js](permisos-matriz.test.js) |
 | 51 | Permisos modular: vista pequeña, composable y piezas con contrato | ✅ PASÓ | [permisos-modular.test.js](permisos-modular.test.js) |
 | 52 | FacturaForm modular: encabezado, líneas y validación pura | ✅ PASÓ | [factura-form-modular.test.js](factura-form-modular.test.js) |
-| 53 | MainLayout modular: sidebar y barra superior | ✅ PASÓ | [main-layout-modular.test.js](main-layout-modular.test.js) |
+| 53 | LayoutPrincipal modular: sidebar y barra superior | ✅ PASÓ | [main-layout-modular.test.js](main-layout-modular.test.js) |
 | 54 | FacturaView modular: lógica, modales y mapa | ✅ PASÓ | [factura-view-modular.test.js](factura-view-modular.test.js) |
 | 55 | Componentes `ui`/`facturas` y re-exports de compatibilidad | ✅ PASÓ | [componentes-ui.test.js](componentes-ui.test.js) |
 | 56 | CRUD compartido: utilidades, composable y vistas delegadas | ✅ PASÓ | [crud-compartido.test.js](crud-compartido.test.js) |

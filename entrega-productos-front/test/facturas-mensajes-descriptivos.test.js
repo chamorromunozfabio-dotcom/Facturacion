@@ -46,6 +46,8 @@ const mountForm = () =>
 
 async function completarFormulario(wrapper) {
   await wrapper.find('[data-test="field-cliente_nombre"]').setValue('Juan Pérez')
+  await wrapper.find('[data-test="field-cliente_documento"]').setValue('123456789')
+  await wrapper.find('[data-test="field-cliente_correo"]').setValue('juan@correo.com')
   await wrapper.find('[data-test="field-bodega_id"]').setValue('1')
   await wrapper.find('[data-test="field-forma_pago"]').setValue('credito')
   await wrapper.find('[data-test="field-medio_pago"]').setValue('efectivo')
@@ -68,6 +70,8 @@ describe('Test 37 — Facturas: mensajes descriptivos y alerta visible', () => {
     await wrapper.find('form').trigger('submit')
 
     expect(wrapper.find('[data-test="error-cliente_nombre"]').text()).toBe('Escribe el nombre del cliente.')
+    expect(wrapper.find('[data-test="error-cliente_documento"]').text()).toBe('Escribe el documento o NIT del cliente.')
+    expect(wrapper.find('[data-test="error-cliente_correo"]').text()).toBe('Escribe el correo del cliente.')
     expect(wrapper.find('[data-test="error-bodega_id"]').text()).toBe('Elige la bodega.')
     expect(wrapper.find('[data-test="error-forma_pago"]').text()).toBe('Elige la forma de pago.')
     expect(wrapper.find('[data-test="error-medio_pago"]').text()).toBe('Elige el medio de pago.')

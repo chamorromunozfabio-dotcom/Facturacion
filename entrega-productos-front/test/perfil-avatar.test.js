@@ -23,12 +23,12 @@ const bodegasApi = vi.hoisted(() => ({
 vi.mock('../src/modules/auth/api/perfilApi', () => perfilApi)
 vi.mock('../src/modules/catalogos/api/bodegasApi', () => ({ default: bodegasApi }))
 
-import UserAvatarMenu from '../src/modules/layout/components/UserAvatarMenu.vue'
+import MenuUsuario from '../src/modules/layout/components/MenuUsuario.vue'
 import PerfilView from '../src/modules/auth/views/PerfilView.vue'
 import { useAuthStore } from '../src/modules/auth/store/authStore'
 import router from '../src/router'
 
-describe('UserAvatarMenu y PerfilView (incluye datos de empresa en Mi perfil)', () => {
+describe('MenuUsuario y PerfilView (incluye datos de empresa en Mi perfil)', () => {
   beforeEach(() => {
     localStorage.clear()
     setActivePinia(createPinia())
@@ -36,10 +36,10 @@ describe('UserAvatarMenu y PerfilView (incluye datos de empresa en Mi perfil)', 
     bodegasApi.list.mockResolvedValue({ data: [] })
   })
 
-  it('UserAvatarMenu muestra Mi perfil y el badge de empresa cuando aplica (sin Mi empresa)', async () => {
+  it('MenuUsuario muestra Mi perfil y el badge de empresa cuando aplica (sin Mi empresa)', async () => {
     for (const rol of ['admin', 'bodeguero', 'cliente']) {
       useAuthStore().saveSession('tok', { nombre: 'Usuario Prueba', correo: 'u@test.com', rol })
-      const wrapper = mount(UserAvatarMenu)
+      const wrapper = mount(MenuUsuario)
       await wrapper.find('[data-test="avatar-trigger"]').trigger('click')
 
       expect(wrapper.find('[data-test="menu-mi-perfil"]').exists()).toBe(true)
@@ -53,7 +53,7 @@ describe('UserAvatarMenu y PerfilView (incluye datos de empresa en Mi perfil)', 
       rol: 'empresa',
       empresa: { id: 1, razon_social: 'Andina S.A.S.', estado: 'activa' },
     })
-    const empresaWrapper = mount(UserAvatarMenu)
+    const empresaWrapper = mount(MenuUsuario)
     await empresaWrapper.find('[data-test="avatar-trigger"]').trigger('click')
 
     expect(empresaWrapper.find('[data-test="avatar-empresa-badge"]').text()).toBe('Andina S.A.S.')

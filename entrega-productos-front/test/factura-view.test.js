@@ -23,7 +23,7 @@ vi.mock('../src/modules/facturas/api/facturasApi', async () => {
 
 vi.mock('../src/modules/catalogos/api/usuariosApi', () => ({ default: { list: vi.fn().mockResolvedValue({ data: [] }) } }))
 vi.mock('../src/modules/catalogos/api/bodegasApi', () => ({ default: { list: vi.fn().mockResolvedValue({ data: [] }) } }))
-vi.mock('../src/modules/catalogos/api/tiposApi', () => ({ default: { list: vi.fn().mockResolvedValue({ data: [] }) } }))
+vi.mock('../src/modules/catalogos/api/tiposApi', () => ({ default: { list: vi.fn().mockResolvedValue({ data: [] }), create: vi.fn() } }))
 
 vi.mock('../src/shared/api/clienteHttp', () => ({
   default: {},
@@ -225,5 +225,110 @@ describe('Test 24 — FacturasView (listado, detalle y acciones)', () => {
     expect(api.list).toHaveBeenCalledWith(
       expect.objectContaining({ tipo_factura: 'traslado' }),
     )
+  })
+
+  it('registra productos nuevos en la bodega origen vía POST /tipos antes de crear la factura', async () => {
+    const tipos = await import('../src/modules/catalogos/api/tiposApi')
+    const bodegas = await import('../src/modules/catalogos/api/bodegasApi')
+    const spyBodegas = vi.spyOn(bodegas.default, 'list').mockResolvedValueOnce({
+      data: [{ id: 2, nombre: 'Bodega Norte', estado: true }],
+    })
+    const spyCreateTipo = vi.spyOn(tipos.default, 'create').mockResolvedValueOnce({
+      id: 77,
+      nombre: 'Caja Térmica XL',
+      bodega_id: 2,
+    })
+    api.create.mockResolvedValueOnce({ id: 90, numero: 'FE-0090', estado: 'pendiente' })
+
+    const wrapper = await mountView('bodeguero')
+    await wrapper.find('[data-test="create-venta"]').trigger('click')
+    await flushPromises()
+
+    await wrapper.find('[data-test="field-cliente_nombre"]').setValue('Cliente Ocasional')
+    await wrapper.find('[data-test="field-cliente_documento"]').setValue('1020304050')
+    await wrapper.find('[data-test="field-cliente_correo"]').setValue('cliente@ocasional.com')
+    await wrapper.find('[data-test="field-bodega_id"]').setValue('2')
+    await wrapper.find('[data-test="field-forma_pago"]').setValue('contado')
+    await wrapper.find('[data-test="field-medio_pago"]').setValue('efectivo')
+
+    await wrapper.find('[data-test="linea-tipo_id-0"]').setValue('Caja Térmica XL')
+    await wrapper.find('[data-test="linea-cantidad-0"]').setValue('2')
+    await wrapper.find('[data-test="linea-precio_unitario-0"]').setValue('15000')
+    await wrapper.find('[data-test="factura-form"] form').trigger('submit')
+    await flushPromises()
+
+    await wrapper.find('[data-test="confirm"]').trigger('click')
+    await flushPromises()
+
+    expect(spyCreateTipo).toHaveBeenCalledWith({
+      nombre: 'Caja Térmica XL',
+      bodega_id: 2,
+    })
+    expect(api.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        bodega_id: 2,
+        detalle: [
+          expect.objectContaining({
+            tipo_id: 77,
+            descripcion: 'Caja Térmica XL',
+          }),
+        ],
+      }),
+    )
+    spyCreateTipo.mockRestore()
+    spyBodegas.mockRestore()
+  })
+
+  it('si POST /tipos devuelve 400 porque ya existe en esa bodega, recarga todas las páginas y reutiliza el tipo_id', async () => {
+    const tipos = await import('../src/modules/catalogos/api/tiposApi')
+    const bodegas = await import('../src/modules/catalogos/api/bodegasApi')
+    const spyBodegas = vi.spyOn(bodegas.default, 'list').mockResolvedValueOnce({
+      data: [{ id: 2, nombre: 'Bodega Norte', estado: true }],
+    })
+    const spyListTipos = vi
+      .spyOn(tipos.default, 'list')
+      .mockResolvedValueOnce({ data: [], total: 0 })
+      .mockResolvedValueOnce({ data: [{ id: 1, nombre: 'Otro', bodega_id: 2 }], total: 120 })
+      .mockResolvedValueOnce({ data: [{ id: 88, nombre: 'Caja Térmica XL', bodega_id: 2 }], total: 120 })
+    const spyCreateTipo = vi.spyOn(tipos.default, 'create').mockRejectedValueOnce({
+      response: { status: 400 },
+    })
+    api.create.mockResolvedValueOnce({ id: 91, numero: 'FE-0091', estado: 'pendiente' })
+
+    const wrapper = await mountView('bodeguero')
+    await wrapper.find('[data-test="create-venta"]').trigger('click')
+    await flushPromises()
+
+    await wrapper.find('[data-test="field-cliente_nombre"]').setValue('Cliente Ocasional')
+    await wrapper.find('[data-test="field-cliente_documento"]').setValue('1020304050')
+    await wrapper.find('[data-test="field-cliente_correo"]').setValue('cliente@ocasional.com')
+    await wrapper.find('[data-test="field-bodega_id"]').setValue('2')
+    await wrapper.find('[data-test="field-forma_pago"]').setValue('contado')
+    await wrapper.find('[data-test="field-medio_pago"]').setValue('efectivo')
+
+    await wrapper.find('[data-test="linea-tipo_id-0"]').setValue('Caja Térmica XL')
+    await wrapper.find('[data-test="linea-cantidad-0"]').setValue('2')
+    await wrapper.find('[data-test="linea-precio_unitario-0"]').setValue('15000')
+    await wrapper.find('[data-test="factura-form"] form').trigger('submit')
+    await flushPromises()
+
+    await wrapper.find('[data-test="confirm"]').trigger('click')
+    await flushPromises()
+
+    expect(spyListTipos).toHaveBeenCalledWith({ page: 2, limit: 100, estado: true })
+    expect(api.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        bodega_id: 2,
+        detalle: [
+          expect.objectContaining({
+            tipo_id: 88,
+            descripcion: 'Caja Térmica XL',
+          }),
+        ],
+      }),
+    )
+    spyCreateTipo.mockRestore()
+    spyListTipos.mockRestore()
+    spyBodegas.mockRestore()
   })
 })

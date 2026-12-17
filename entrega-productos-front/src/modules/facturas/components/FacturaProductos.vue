@@ -1,6 +1,6 @@
 <script setup>
 import BuscadorProducto from './BuscadorProducto.vue'
-import { sanitizarDecimal } from '../utils/facturaCampos'
+import { sanitizarDecimal } from '../utils/validacionFactura'
 
 /** Productos de la factura. Cada línea es un renglón editable. */
 defineProps({

@@ -37,7 +37,7 @@ vi.mock('../src/shared/api/clienteHttp', () => ({
 vi.mock('vue-router', () => ({ useRouter: () => ({ push: vi.fn() }) }))
 
 import ModalFormulario from '../src/shared/ui/ModalFormulario.vue'
-import ConfirmarEliminacion from '../src/shared/ui/ConfirmarEliminacion.vue'
+import ModalConfirmacion from '../src/shared/ui/ModalConfirmacion.vue'
 import FacturaForm from '../src/modules/facturas/components/FacturaForm.vue'
 import FacturasView from '../src/modules/facturas/views/FacturasView.vue'
 import TiposView from '../src/modules/catalogos/views/TiposView.vue'
@@ -56,7 +56,7 @@ describe('Test 28 — Transiciones en modales y alertas', () => {
 
   it('los modales reutilizables usan la transición modal', () => {
     const formModal = mount(ModalFormulario, { props: { open: true, title: 'Nuevo tipo' } })
-    const confirm = mount(ConfirmarEliminacion, { props: { open: true } })
+    const confirm = mount(ModalConfirmacion, { props: { open: true } })
     const facturaForm = mount(FacturaForm, {
       props: { open: true, clientes: [], bodegas: [], tipos: [] },
     })

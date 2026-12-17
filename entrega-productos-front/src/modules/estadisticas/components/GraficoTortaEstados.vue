@@ -8,7 +8,7 @@ import {
   Legend,
 } from 'chart.js'
 import { Doughnut } from 'vue-chartjs'
-import { pluginValoresDoughnut } from '../utils/chartPlugins'
+import { pluginValoresDoughnut } from '../utils/complementosGraficos'
 
 ChartJS.register(ArcElement, Tooltip, Legend, pluginValoresDoughnut)
 

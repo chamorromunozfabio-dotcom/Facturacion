@@ -3,8 +3,8 @@ import { mount } from '@vue/test-utils'
 import { readFileSync } from 'node:fs'
 
 import FacturaForm from '../src/modules/facturas/components/FacturaForm.vue'
-import FacturaEncabezado from '../src/modules/facturas/components/FacturaEncabezado.vue'
-import FacturaLineas from '../src/modules/facturas/components/FacturaLineas.vue'
+import FacturaDatosGenerales from '../src/modules/facturas/components/FacturaDatosGenerales.vue'
+import FacturaProductos from '../src/modules/facturas/components/FacturaProductos.vue'
 import {
   campoLineaValido,
   emptyLinea,
@@ -12,7 +12,7 @@ import {
   mensajeServidor,
   sanitizarDecimal,
   validarFormulario,
-} from '../src/modules/facturas/utils/facturaCampos'
+} from '../src/modules/facturas/utils/validacionFactura'
 
 const leer = (ruta) => readFileSync(new URL(ruta, import.meta.url), 'utf8')
 
@@ -21,8 +21,8 @@ describe('Test 52 — FacturaForm modular: encabezado, líneas y validación', (
     const vista = leer('../src/modules/facturas/components/FacturaForm.vue')
 
     expect(vista).toContain('useFacturaForm')
-    expect(vista).toContain('FacturaEncabezado')
-    expect(vista).toContain('FacturaLineas')
+    expect(vista).toContain('FacturaDatosGenerales')
+    expect(vista).toContain('FacturaProductos')
     expect(vista).toContain('ModalBase')
     expect(vista).toContain('test-id="factura-form"')
     expect(vista).not.toContain('<Transition')
@@ -118,7 +118,7 @@ describe('Test 52 — FacturaForm modular: encabezado, líneas y validación', (
       fecha_vencimiento: '',
       observaciones: '',
     }
-    const wrapper = mount(FacturaEncabezado, {
+    const wrapper = mount(FacturaDatosGenerales, {
       props: {
         form,
         errores: {},
@@ -138,7 +138,7 @@ describe('Test 52 — FacturaForm modular: encabezado, líneas y validación', (
 
   it('las líneas emiten agregar, quitar y marcar sin perder el modelo', async () => {
     const lineas = [emptyLinea(), emptyLinea()]
-    const wrapper = mount(FacturaLineas, {
+    const wrapper = mount(FacturaProductos, {
       props: {
         lineas,
         errores: {},

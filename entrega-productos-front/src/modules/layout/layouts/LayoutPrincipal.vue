@@ -1,8 +1,8 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import SidebarMenu from '../components/SidebarMenu.vue'
-import TopBar from '../components/TopBar.vue'
+import MenuLateral from '../components/MenuLateral.vue'
+import BarraSuperior from '../components/BarraSuperior.vue'
 import LayoutBase from './LayoutBase.vue'
 import { visibleMenuFor } from '../../../shared/config/menuNavegacion'
 import { useAuthStore } from '../../auth/store/authStore'
@@ -45,7 +45,7 @@ async function logout() {
     @navigate="navegar"
   >
     <template #sidebar>
-      <SidebarMenu
+      <MenuLateral
         :abierto="menuAbierto"
         :menu="visibleMenu"
         :logo-url="logoUrl"
@@ -55,7 +55,7 @@ async function logout() {
     </template>
 
     <template #topbar>
-      <TopBar
+      <BarraSuperior
         :abierto="menuAbierto"
         :nombre="auth.userName"
         :rol="auth.role"

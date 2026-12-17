@@ -1,6 +1,6 @@
 <script setup>
 import PaginaCrud from '../../../shared/ui/PaginaCrud.vue'
-import LimpiarFiltrosBtn from '../../../shared/ui/LimpiarFiltrosBtn.vue'
+import BotonLimpiarFiltros from '../../../shared/ui/BotonLimpiarFiltros.vue'
 import EtiquetaEstado from '../../../shared/ui/EtiquetaEstado.vue'
 import { computed, ref, watch } from 'vue'
 import { useAuthStore } from '../../auth/store/authStore'
@@ -286,7 +286,7 @@ function empresaDeTipo(row) {
           </option>
         </select>
       </label>
-      <LimpiarFiltrosBtn
+      <BotonLimpiarFiltros
         :visible="Boolean((!tieneEmpresaFija && empresaId) || bodegaId || q)"
         @click="if (!tieneEmpresaFija) empresaId = ''; bodegaId = ''; q = ''"
       />

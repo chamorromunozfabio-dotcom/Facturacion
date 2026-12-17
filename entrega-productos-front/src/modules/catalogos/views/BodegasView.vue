@@ -1,6 +1,6 @@
 <script setup>
 import PaginaCrud from '../../../shared/ui/PaginaCrud.vue'
-import LimpiarFiltrosBtn from '../../../shared/ui/LimpiarFiltrosBtn.vue'
+import BotonLimpiarFiltros from '../../../shared/ui/BotonLimpiarFiltros.vue'
 import EtiquetaEstado from '../../../shared/ui/EtiquetaEstado.vue'
 import { computed, ref, watch } from 'vue'
 import bodegasApi from '../api/bodegasApi'
@@ -269,7 +269,7 @@ watch(
     </template>
     <template #filter>
       <EmpresaSelect v-if="esAdmin && !tieneEmpresaFija" v-model="empresaId" :empresas="empresaOpciones" />
-      <LimpiarFiltrosBtn
+      <BotonLimpiarFiltros
         :visible="Boolean((!tieneEmpresaFija && empresaId) || q)"
         @click="if (!tieneEmpresaFija) empresaId = ''; q = ''"
       />

@@ -1,11 +1,11 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import ModalBase from '../../../shared/ui/ModalBase.vue'
-import { useModalA11y } from '../../../shared/composables/useModalA11y'
+import { useAccesibilidadModal } from '../../../shared/composables/useAccesibilidadModal'
 import { useFacturaForm } from '../composables/useFacturaForm'
-import FacturaEncabezado from './FacturaEncabezado.vue'
-import FacturaLineas from './FacturaLineas.vue'
-import { IVAS } from '../utils/facturaCampos'
+import FacturaDatosGenerales from './FacturaDatosGenerales.vue'
+import FacturaProductos from './FacturaProductos.vue'
+import { IVAS } from '../utils/validacionFactura'
 
 const props = defineProps({
   open: { type: Boolean, default: false },
@@ -22,7 +22,7 @@ const props = defineProps({
   serverErrors: { type: Object, default: () => ({}) },
 })
 const emit = defineEmits(['update:modelValue', 'submit', 'close', 'buscar-cliente', 'bodega-origen-change'])
-useModalA11y(computed(() => props.open), () => emit('close'))
+useAccesibilidadModal(computed(() => props.open), () => emit('close'))
 
 const {
   form,
@@ -150,7 +150,7 @@ const moneda = (n) =>
     </header>
 
     <form class="modal__body" novalidate @submit.prevent="handleSubmit">
-      <FacturaEncabezado
+      <FacturaDatosGenerales
         :form="form"
         :errores="errores"
         :clientes="clientes"
@@ -164,7 +164,7 @@ const moneda = (n) =>
         @buscar-cliente="emit('buscar-cliente', $event)"
       />
 
-      <FacturaLineas
+      <FacturaProductos
         :lineas="form.detalle"
         :errores="errores"
         :tipos-disponibles="tiposDisponibles"

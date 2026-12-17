@@ -5,7 +5,7 @@ import { getErrorMessage } from '../../../shared/api/clienteHttp'
 import { actualizarPerfil, cambiarContrasena } from '../../auth/api/perfilApi'
 import { saveUser } from '../../auth/config/almacenSesion'
 import { useAuthStore } from '../../auth/store/authStore'
-import EmpresaEditModal from './EmpresaEditModal.vue'
+import EmpresaEditarModal from './EmpresaEditarModal.vue'
 import EmpresaGestionPanel from './EmpresaGestionPanel.vue'
 
 const auth = useAuthStore()
@@ -111,7 +111,7 @@ async function guardarMiPassword(payload) {
     @editar="editEmpresaOpen = true"
   />
 
-  <EmpresaEditModal
+  <EmpresaEditarModal
     :open="editEmpresaOpen"
     :empresa="miEmpresa"
     :saving="editEmpresaSaving"

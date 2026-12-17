@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import PanelFirma from '../../../shared/ui/PanelFirma.vue'
 import ModalBase from '../../../shared/ui/ModalBase.vue'
-import { useModalA11y } from '../../../shared/composables/useModalA11y'
+import { useAccesibilidadModal } from '../../../shared/composables/useAccesibilidadModal'
 
 /** Diálogo para aceptar un traslado dibujando la firma. */
 const props = defineProps({
@@ -13,7 +13,7 @@ const props = defineProps({
   saving: { type: Boolean, default: false },
 })
 const emit = defineEmits(['close', 'update:firma', 'confirm'])
-useModalA11y(computed(() => props.open), () => emit('close'))
+useAccesibilidadModal(computed(() => props.open), () => emit('close'))
 </script>
 
 <template>

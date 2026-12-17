@@ -1,7 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '../modules/auth/store/authStore'
 import { tienePermiso } from '../shared/config/reglasPermisos'
-import MainLayout from '../modules/layout/layouts/MainLayout.vue'
+import LayoutPrincipal from '../modules/layout/layouts/LayoutPrincipal.vue'
 
 import authRoutes from '../modules/auth/routes/authRoutes'
 import catalogosRoutes from '../modules/catalogos/routes/catalogosRoutes'
@@ -19,7 +19,7 @@ const router = createRouter({
     ...authRoutes.filter((r) => r.meta?.public),
     {
       path: '/',
-      component: MainLayout,
+      component: LayoutPrincipal,
       children: [
         porNombre(inicioRoutes, 'inicio'),
         porNombre(authRoutes, 'perfil'),

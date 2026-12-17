@@ -4,7 +4,7 @@ import { defineComponent } from 'vue'
 import { readFileSync } from 'node:fs'
 
 import AlertaMensaje from '../src/shared/ui/AlertaMensaje.vue'
-import ConfirmarEliminacion from '../src/shared/ui/ConfirmarEliminacion.vue'
+import ModalConfirmacion from '../src/shared/ui/ModalConfirmacion.vue'
 import PaginaCrud from '../src/shared/ui/PaginaCrud.vue'
 import TablaDatos from '../src/shared/ui/TablaDatos.vue'
 import ModalFormulario from '../src/shared/ui/ModalFormulario.vue'
@@ -111,8 +111,8 @@ describe('Test 57 — PaginaCrud: plantilla y eventos compartidos', () => {
     await wrapper.findComponent(ModalFormulario).vm.$emit('close')
     await wrapper.findComponent(ModalFormulario).vm.$emit('toggle-estado', fila)
     await wrapper.findComponent(ModalFormulario).vm.$emit('delete', fila)
-    await wrapper.findComponent(ConfirmarEliminacion).vm.$emit('confirm')
-    await wrapper.findComponent(ConfirmarEliminacion).vm.$emit('cancel')
+    await wrapper.findComponent(ModalConfirmacion).vm.$emit('confirm')
+    await wrapper.findComponent(ModalConfirmacion).vm.$emit('cancel')
     await wrapper.findComponent(AlertaMensaje).vm.$emit('close')
 
     expect(eventos(wrapper, 'q')).toEqual(['leche'])
@@ -146,7 +146,7 @@ describe('Test 57 — PaginaCrud: plantilla y eventos compartidos', () => {
       expect(codigo).toContain('PaginaCrud')
       for (const viejo of [
         'AlertaMensaje',
-        'ConfirmarEliminacion',
+        'ModalConfirmacion',
         'TablaDatos',
         'ModalFormulario',
         '<section class="crud-page">',
