@@ -152,3 +152,10 @@ Se evaluaron y **se decidieron no hacer** estas mejoras:
 La reorganización por módulos (`modules/*` + `shared/*`) se hizo sin capas de compatibilidad: los imports del código y de los tests apuntan directo a la ubicación real de cada archivo.
 
 Pendiente fuera del alcance de los tests: revisión visual en DevTools a **320 / 375 / 768 / 1024 px** (jsdom no calcula CSS real).
+
+## Cambios recientes (facturas y estructura)
+
+- **Productos nuevos desde la factura (`modules/facturas/composables/useFacturas.js`):** al crear o editar una factura con productos sin `tipo_id`, se registran automáticamente en el catálogo de la bodega de origen vía `POST /tipos` (`{ nombre, bodega_id }`). Si el backend responde `400` porque el nombre ya existe en esa bodega, se recarga el catálogo completo y se reutiliza el `tipo_id` existente; si no hay permiso previo, se conserva `producto_nombre` con `guardar_en_catalogo: true` como respaldo.
+- **Carga completa de catálogos en facturas:** `loadCatalogos()` y `refrescarTiposCatalogo()` recorren todas las páginas (`limit: 100` hasta `total`) mediante `listarTodasPaginas()` para no perder productos ni bodegas cuando superan 100 registros.
+- **Validación de cliente en factura de venta (`validacionFactura.js` y `FacturaDatosGenerales.vue`):** `cliente_nombre`, `cliente_documento` y `cliente_correo` (con formato válido) son obligatorios en ventas; `cliente_telefono` permanece opcional.
+- **Estandarización de nombres en español:** se renombraron carpetas y archivos clave para que cualquier persona identifique su función de inmediato (`modules/autenticacion/` con `InicioSesionView.vue`, `RegistroEmpresaView.vue`, `FormularioInicioSesion.vue`, `useInicioSesion.js`, `autenticacionStore.js`; `modules/gestion/`; `FacturaDatosGenerales.vue`, `FacturaProductos.vue`, `FacturaDetalleModal.vue`, `ModalConfirmacion.vue`, `BotonLimpiarFiltros.vue`, `CampoPermisosRol.vue`, `LayoutPrincipal.vue`, `MenuLateral.vue`, `BarraSuperior.vue`, `MenuUsuario.vue`, `useAccesibilidadModal.js`, `validacionFactura.js`, `abrirPdfMovil.js` y `complementosGraficos.js`).
