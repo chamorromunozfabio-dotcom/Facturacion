@@ -1,10 +1,10 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import { useAuthStore } from '../modules/auth/store/authStore'
+import { useAuthStore } from '../modules/autenticacion/store/autenticacionStore'
 import { tienePermiso } from '../shared/config/reglasPermisos'
 import LayoutPrincipal from '../modules/layout/layouts/LayoutPrincipal.vue'
 
-import authRoutes from '../modules/auth/routes/authRoutes'
-import catalogosRoutes from '../modules/catalogos/routes/catalogosRoutes'
+import autenticacionRoutes from '../modules/autenticacion/routes/autenticacionRoutes'
+import gestionRoutes from '../modules/gestion/routes/gestionRoutes'
 import empresasRoutes from '../modules/empresas/routes/empresasRoutes'
 import estadisticasRoutes from '../modules/estadisticas/routes/estadisticasRoutes'
 import facturasRoutes from '../modules/facturas/routes/facturasRoutes'
@@ -16,21 +16,21 @@ const porNombre = (rutas, nombre) => rutas.find((r) => r.name === nombre)
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
-    ...authRoutes.filter((r) => r.meta?.public),
+    ...autenticacionRoutes.filter((r) => r.meta?.public),
     {
       path: '/',
       component: LayoutPrincipal,
       children: [
         porNombre(inicioRoutes, 'inicio'),
-        porNombre(authRoutes, 'perfil'),
-        porNombre(catalogosRoutes, 'tipos'),
-        porNombre(catalogosRoutes, 'bodegas'),
-        porNombre(catalogosRoutes, 'bodegueros'),
+        porNombre(autenticacionRoutes, 'perfil'),
+        porNombre(gestionRoutes, 'tipos'),
+        porNombre(gestionRoutes, 'bodegas'),
+        porNombre(gestionRoutes, 'bodegueros'),
         { path: 'gestion-usuarios', redirect: { name: 'usuarios' } },
-        porNombre(catalogosRoutes, 'usuarios'),
+        porNombre(gestionRoutes, 'usuarios'),
         ...empresasRoutes,
         { path: 'permisos', redirect: { name: 'roles' } },
-        porNombre(catalogosRoutes, 'roles'),
+        porNombre(gestionRoutes, 'roles'),
         // "Órdenes" se eliminó: la orden es la factura. Redirigimos las rutas viejas.
         ...facturasRoutes,
         ...estadisticasRoutes,

@@ -22,7 +22,7 @@ npm run test:watch
 | 4 | Guardas del router: sin token y por rol | ✅ PASÓ (actualizado) | [router-guards.test.js](router-guards.test.js) |
 | 5 | CRUD con mocks: paginación y búsqueda | ✅ PASÓ | [mocks-crud.test.js](mocks-crud.test.js) |
 | 6 | Componente `PagePlaceholder` | ✅ PASÓ | [page-placeholder.test.js](page-placeholder.test.js) |
-| 7 | `LoginView`: validación y login demo | ✅ PASÓ (actualizado) | [login-view.test.js](login-view.test.js) |
+| 7 | `InicioSesionView`: validación y login demo | ✅ PASÓ (actualizado) | [login-view.test.js](login-view.test.js) |
 | 8 | `LayoutPrincipal`: menú por rol, drawer hamburguesa y logout | ✅ PASÓ | [main-layout.test.js](main-layout.test.js) |
 | 9 | `DataTable`: filas, búsqueda, paginación y acciones | ✅ PASÓ | [data-table.test.js](data-table.test.js) |
 | 10 | `FormModal`: campos, validación y eventos | ✅ PASÓ | [form-modal.test.js](form-modal.test.js) |
@@ -70,7 +70,7 @@ npm run test:watch
 | 55 | Componentes `ui`/`facturas` y re-exports de compatibilidad | ✅ PASÓ | [componentes-ui.test.js](componentes-ui.test.js) |
 | 56 | CRUD compartido: utilidades, composable y vistas delegadas | ✅ PASÓ | [crud-compartido.test.js](crud-compartido.test.js) |
 | 57 | `CrudPage`: plantilla, slots y eventos compartidos | ✅ PASÓ | [crud-page.test.js](crud-page.test.js) |
-| 58 | Login modular: reglas puras, composable y `LoginForm` (ahora con Ionic) | ✅ PASÓ (actualizado) | [login-modular.test.js](login-modular.test.js) |
+| 58 | Login modular: reglas puras, composable y `FormularioInicioSesion` (ahora con Ionic) | ✅ PASÓ (actualizado) | [login-modular.test.js](login-modular.test.js) |
 | 48 | Avisos flotantes con cierre automático y cierre manual | ✅ PASÓ | [alerta-auto-cierre.test.js](alerta-auto-cierre.test.js) |
 | 49 | Aviso de sesión vencida al volver al login | ✅ PASÓ | [aviso-sesion-vencida.test.js](aviso-sesion-vencida.test.js) |
 | 50 | Reglas responsive para celular, tablet y escritorio | ✅ PASÓ | [responsive-layout.test.js](responsive-layout.test.js) |

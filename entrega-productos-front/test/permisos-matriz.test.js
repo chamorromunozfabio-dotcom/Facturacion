@@ -19,8 +19,8 @@ const usuarios = vi.hoisted(() => ({
 }))
 
 vi.mock('../src/modules/permisos/api/permisosApi', () => ({ default: permisos }))
-vi.mock('../src/modules/catalogos/api/rolesApi', () => ({ default: roles }))
-vi.mock('../src/modules/catalogos/api/usuariosApi', () => ({ default: usuarios }))
+vi.mock('../src/modules/gestion/api/rolesApi', () => ({ default: roles }))
+vi.mock('../src/modules/gestion/api/usuariosApi', () => ({ default: usuarios }))
 
 import {
   CATALOGO_PERMISOS,
@@ -28,7 +28,7 @@ import {
   claveDelNombreBackend,
 } from '../src/shared/config/reglasPermisos'
 import PermisosView from '../src/modules/permisos/views/PermisosView.vue'
-import { useAuthStore } from '../src/modules/auth/store/authStore'
+import { useAuthStore } from '../src/modules/autenticacion/store/autenticacionStore'
 
 const USUARIOS = [
   { id: 1, nombre: 'Ana', correo: 'ana@entrega.com', rol: 'admin', rol_id: 1 },

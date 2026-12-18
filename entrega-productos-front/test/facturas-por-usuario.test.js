@@ -19,9 +19,9 @@ vi.mock('../src/modules/facturas/api/facturasApi', async () => {
   const actual = await vi.importActual('../src/modules/facturas/api/facturasApi')
   return { ...actual, default: api }
 })
-vi.mock('../src/modules/catalogos/api/usuariosApi', () => ({ default: { list: vi.fn().mockResolvedValue({ data: [] }) } }))
-vi.mock('../src/modules/catalogos/api/bodegasApi', () => ({ default: { list: vi.fn().mockResolvedValue({ data: [] }) } }))
-vi.mock('../src/modules/catalogos/api/tiposApi', () => ({ default: { list: vi.fn().mockResolvedValue({ data: [] }) } }))
+vi.mock('../src/modules/gestion/api/usuariosApi', () => ({ default: { list: vi.fn().mockResolvedValue({ data: [] }) } }))
+vi.mock('../src/modules/gestion/api/bodegasApi', () => ({ default: { list: vi.fn().mockResolvedValue({ data: [] }) } }))
+vi.mock('../src/modules/gestion/api/tiposApi', () => ({ default: { list: vi.fn().mockResolvedValue({ data: [] }) } }))
 vi.mock('../src/shared/api/clienteHttp', () => ({
   default: {},
   getErrorMessage: vi.fn(
@@ -31,7 +31,7 @@ vi.mock('../src/shared/api/clienteHttp', () => ({
 }))
 
 import FacturasView from '../src/modules/facturas/views/FacturasView.vue'
-import { useAuthStore } from '../src/modules/auth/store/authStore'
+import { useAuthStore } from '../src/modules/autenticacion/store/autenticacionStore'
 
 const PERMISOS = [{ nombre: 'facturas_view' }, { nombre: 'facturas_create' }]
 

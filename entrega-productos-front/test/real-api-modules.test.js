@@ -16,12 +16,12 @@ const permisos = vi.hoisted(() => ({
   remove: vi.fn(),
 }))
 
-vi.mock('../src/modules/catalogos/api/rolesApi', () => ({ default: roles }))
+vi.mock('../src/modules/gestion/api/rolesApi', () => ({ default: roles }))
 vi.mock('../src/modules/permisos/api/permisosApi', () => ({ default: permisos }))
 
 import { resolveApiModes } from '../src/shared/config/modosApi'
-import RolesView from '../src/modules/catalogos/views/RolesView.vue'
-import { useAuthStore } from '../src/modules/auth/store/authStore'
+import RolesView from '../src/modules/gestion/views/RolesView.vue'
+import { useAuthStore } from '../src/modules/autenticacion/store/autenticacionStore'
 
 describe('Test 32 — Módulos conectados a la API real', () => {
   beforeEach(() => {

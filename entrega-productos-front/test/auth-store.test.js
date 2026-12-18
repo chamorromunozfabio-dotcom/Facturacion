@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
-import { useAuthStore } from '../src/modules/auth/store/authStore'
+import { useAuthStore } from '../src/modules/autenticacion/store/autenticacionStore'
 
 describe('Test 2 — store de autenticación', () => {
   beforeEach(() => {

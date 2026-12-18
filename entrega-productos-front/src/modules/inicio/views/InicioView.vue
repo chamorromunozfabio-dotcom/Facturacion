@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import { visibleMenuFor } from '../../../shared/config/menuNavegacion'
-import { useAuthStore } from '../../auth/store/authStore'
+import { useAuthStore } from '../../autenticacion/store/autenticacionStore'
 
 const auth = useAuthStore()
 const modules = computed(() =>

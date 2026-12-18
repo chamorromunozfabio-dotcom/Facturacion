@@ -20,7 +20,7 @@ import {
   hydrateSession,
   saveTokens,
   saveUser,
-} from '../src/modules/auth/config/almacenSesion'
+} from '../src/modules/autenticacion/config/almacenSesion'
 
 const leer = (ruta) => readFileSync(new URL(ruta, import.meta.url), 'utf8')
 
@@ -105,7 +105,7 @@ describe('sessionTokens — localStorage en web, Preferences en móvil', () => {
   })
 
   it('el store, axios y el arranque pasan por el punto único sin localStorage directo', () => {
-    const store = leer('../src/modules/auth/store/authStore.js')
+    const store = leer('../src/modules/autenticacion/store/autenticacionStore.js')
     const axios = leer('../src/shared/api/clienteHttp.js')
     const main = leer('../src/main.js')
 

@@ -1,15 +1,15 @@
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { getErrorMessage, useAuthStore } from '../store/authStore'
+import { getErrorMessage, useAuthStore } from '../store/autenticacionStore'
 import { resolveApiModes } from '../../../shared/config/modosApi'
 import { avisoSesionVencida, prepararAvisoSesionVencida } from '../config/avisoSesion'
-import { avisoBoton, mensajeValidacion, puedeEnviar, validarCredenciales } from '../utils/validacionLogin'
+import { avisoBoton, mensajeValidacion, puedeEnviar, validarCredenciales } from '../utils/validacionInicioSesion'
 
 /**
  * Estado y acciones de la pantalla de ingreso.
- * La presentación vive en components/auth/LoginForm.vue; las reglas puras, en utils/login.js.
+ * La presentación vive en components/auth/FormularioInicioSesion.vue; las reglas puras, en utils/login.js.
  */
-export function useLogin() {
+export function useInicioSesion() {
   const auth = useAuthStore()
   const route = useRoute()
   const router = useRouter()

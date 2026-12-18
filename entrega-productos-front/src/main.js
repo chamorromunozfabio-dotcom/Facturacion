@@ -6,8 +6,8 @@ import '@ionic/vue/css/normalize.css'
 
 import App from './App.vue'
 import router from './router'
-import { useAuthStore } from './modules/auth/store/authStore'
-import { hydrateSession } from './modules/auth/config/almacenSesion'
+import { useAuthStore } from './modules/autenticacion/store/autenticacionStore'
+import { hydrateSession } from './modules/autenticacion/config/almacenSesion'
 import './shared/assets/main.css'
 
 // En el WebView la sesión vive en Preferences y su lectura es async. Hidratar

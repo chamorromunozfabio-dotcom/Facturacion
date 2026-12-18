@@ -4,11 +4,11 @@ import { createPinia, setActivePinia } from 'pinia'
 
 const api = vi.hoisted(() => ({ list: vi.fn(), create: vi.fn(), update: vi.fn(), remove: vi.fn() }))
 const empresas = vi.hoisted(() => ({ listActivas: vi.fn() }))
-vi.mock('../src/modules/catalogos/api/bodegasApi', () => ({ default: api }))
+vi.mock('../src/modules/gestion/api/bodegasApi', () => ({ default: api }))
 vi.mock('../src/modules/empresas/api/empresasApi', () => ({ default: empresas }))
 
-import BodegasView from '../src/modules/catalogos/views/BodegasView.vue'
-import { useAuthStore } from '../src/modules/auth/store/authStore'
+import BodegasView from '../src/modules/gestion/views/BodegasView.vue'
+import { useAuthStore } from '../src/modules/autenticacion/store/autenticacionStore'
 
 const completo = {
   nombre: 'Bodega Norte',

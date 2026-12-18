@@ -15,11 +15,11 @@ const permisosApi = vi.hoisted(() => ({
   list: vi.fn(),
 }))
 
-vi.mock('../src/modules/catalogos/api/rolesApi', () => ({ default: rolesApi }))
+vi.mock('../src/modules/gestion/api/rolesApi', () => ({ default: rolesApi }))
 vi.mock('../src/modules/permisos/api/permisosApi', () => ({ default: permisosApi }))
 
-import RolesView from '../src/modules/catalogos/views/RolesView.vue'
-import { useAuthStore } from '../src/modules/auth/store/authStore'
+import RolesView from '../src/modules/gestion/views/RolesView.vue'
+import { useAuthStore } from '../src/modules/autenticacion/store/autenticacionStore'
 
 describe('RolesView — permisos al crear/editar y protección de roles base', () => {
   beforeEach(() => {

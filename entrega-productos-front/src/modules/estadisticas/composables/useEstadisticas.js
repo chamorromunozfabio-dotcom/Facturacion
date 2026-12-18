@@ -2,7 +2,7 @@ import { computed, onActivated, onMounted, onUnmounted, ref, watch } from 'vue'
 import estadisticasApi from '../api/estadisticasApi'
 import { getErrorMessage } from '../../../shared/api/clienteHttp'
 import { suscribirCambioPlataforma } from '../../../shared/utils/eventosPlataforma'
-import { useAuthStore } from '../../auth/store/authStore'
+import { useAuthStore } from '../../autenticacion/store/autenticacionStore'
 import {
   esSerieBarras,
   esSerieLinea,

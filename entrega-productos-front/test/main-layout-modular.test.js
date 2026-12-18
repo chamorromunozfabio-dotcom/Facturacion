@@ -11,7 +11,7 @@ vi.mock('vue-router', () => ({ useRouter: () => ({ push }) }))
 import LayoutPrincipal from '../src/modules/layout/layouts/LayoutPrincipal.vue'
 import MenuLateral from '../src/modules/layout/components/MenuLateral.vue'
 import BarraSuperior from '../src/modules/layout/components/BarraSuperior.vue'
-import { useAuthStore } from '../src/modules/auth/store/authStore'
+import { useAuthStore } from '../src/modules/autenticacion/store/autenticacionStore'
 
 const leer = (ruta) => readFileSync(new URL(ruta, import.meta.url), 'utf8')
 

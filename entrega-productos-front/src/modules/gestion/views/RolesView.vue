@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import PaginaCrud from '../../../shared/ui/PaginaCrud.vue'
 import EtiquetaEstado from '../../../shared/ui/EtiquetaEstado.vue'
-import { useAuthStore } from '../../auth/store/authStore'
+import { useAuthStore } from '../../autenticacion/store/autenticacionStore'
 import permisosApi from '../../permisos/api/permisosApi'
 import rolesApi from '../api/rolesApi'
 import CampoPermisosRol from '../components/CampoPermisosRol.vue'

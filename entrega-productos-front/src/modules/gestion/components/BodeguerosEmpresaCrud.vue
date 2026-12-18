@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import PaginaCrud from '../../../shared/ui/PaginaCrud.vue'
 import EtiquetaEstado from '../../../shared/ui/EtiquetaEstado.vue'
-import { useAuthStore } from '../../auth/store/authStore'
+import { useAuthStore } from '../../autenticacion/store/autenticacionStore'
 import usuariosApi from '../api/usuariosApi'
 import { useCrud } from '../composables/useCrud'
 import { quitarVacios } from '../utils/helpersCrud'

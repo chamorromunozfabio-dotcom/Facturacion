@@ -36,10 +36,10 @@ const tiposApi = vi.hoisted(() => ({
 }))
 
 vi.mock('../src/modules/empresas/api/empresasApi', () => ({ default: api }))
-vi.mock('../src/modules/auth/api/registroApi', () => registerApi)
-vi.mock('../src/modules/catalogos/api/bodegasApi', () => ({ default: bodegasApi }))
-vi.mock('../src/modules/catalogos/api/usuariosApi', () => ({ default: usuariosApi }))
-vi.mock('../src/modules/catalogos/api/tiposApi', () => ({ default: tiposApi }))
+vi.mock('../src/modules/autenticacion/api/registroApi', () => registerApi)
+vi.mock('../src/modules/gestion/api/bodegasApi', () => ({ default: bodegasApi }))
+vi.mock('../src/modules/gestion/api/usuariosApi', () => ({ default: usuariosApi }))
+vi.mock('../src/modules/gestion/api/tiposApi', () => ({ default: tiposApi }))
 
 import EmpresasView from '../src/modules/empresas/views/EmpresasView.vue'
 

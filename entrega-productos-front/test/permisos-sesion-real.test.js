@@ -9,13 +9,13 @@ const tipos = vi.hoisted(() => ({
   remove: vi.fn(),
 }))
 
-vi.mock('../src/modules/catalogos/api/tiposApi', () => ({ default: tipos }))
+vi.mock('../src/modules/gestion/api/tiposApi', () => ({ default: tipos }))
 
 import { CATALOGO_PERMISOS, claveDelNombreBackend, tienePermiso } from '../src/shared/config/reglasPermisos'
 import { visibleMenuFor } from '../src/shared/config/menuNavegacion'
 import router from '../src/router'
-import TiposView from '../src/modules/catalogos/views/TiposView.vue'
-import { useAuthStore } from '../src/modules/auth/store/authStore'
+import TiposView from '../src/modules/gestion/views/TiposView.vue'
+import { useAuthStore } from '../src/modules/autenticacion/store/autenticacionStore'
 
 describe('Test 41 — Menú, botones y rutas con los permisos reales de la sesión', () => {
   beforeEach(() => {

@@ -21,17 +21,17 @@ const usuarios = vi.hoisted(() => ({
 const roles = vi.hoisted(() => ({ list: vi.fn() }))
 const empresas = vi.hoisted(() => ({ listActivas: vi.fn() }))
 
-vi.mock('../src/modules/catalogos/api/bodegasApi', () => ({ default: bodegas }))
-vi.mock('../src/modules/catalogos/api/usuariosApi', () => ({ default: usuarios }))
-vi.mock('../src/modules/catalogos/api/rolesApi', () => ({ default: roles }))
+vi.mock('../src/modules/gestion/api/bodegasApi', () => ({ default: bodegas }))
+vi.mock('../src/modules/gestion/api/usuariosApi', () => ({ default: usuarios }))
+vi.mock('../src/modules/gestion/api/rolesApi', () => ({ default: roles }))
 vi.mock('../src/modules/empresas/api/empresasApi', () => ({ default: empresas }))
 
 import { resolveApiModes } from '../src/shared/config/modosApi'
 import facturasApi from '../src/modules/facturas/api/facturasApi'
-import BodegasView from '../src/modules/catalogos/views/BodegasView.vue'
-import UsuariosView from '../src/modules/catalogos/views/UsuariosView.vue'
+import BodegasView from '../src/modules/gestion/views/BodegasView.vue'
+import UsuariosView from '../src/modules/gestion/views/UsuariosView.vue'
 import EtiquetaEstado from '../src/shared/ui/EtiquetaEstado.vue'
-import { useAuthStore } from '../src/modules/auth/store/authStore'
+import { useAuthStore } from '../src/modules/autenticacion/store/autenticacionStore'
 
 describe('Test 33 — Contrato definitivo del backend', () => {
   beforeEach(() => {

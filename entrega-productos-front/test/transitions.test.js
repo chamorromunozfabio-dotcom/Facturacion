@@ -22,13 +22,13 @@ const facturas = vi.hoisted(() => ({
   descargarPdf: vi.fn(),
 }))
 
-vi.mock('../src/modules/catalogos/api/tiposApi', () => ({ default: tipos }))
+vi.mock('../src/modules/gestion/api/tiposApi', () => ({ default: tipos }))
 vi.mock('../src/modules/facturas/api/facturasApi', async () => {
   const actual = await vi.importActual('../src/modules/facturas/api/facturasApi')
   return { ...actual, default: facturas }
 })
-vi.mock('../src/modules/catalogos/api/usuariosApi', () => ({ default: { list: vi.fn().mockResolvedValue({ data: [] }) } }))
-vi.mock('../src/modules/catalogos/api/bodegasApi', () => ({ default: { list: vi.fn().mockResolvedValue({ data: [] }) } }))
+vi.mock('../src/modules/gestion/api/usuariosApi', () => ({ default: { list: vi.fn().mockResolvedValue({ data: [] }) } }))
+vi.mock('../src/modules/gestion/api/bodegasApi', () => ({ default: { list: vi.fn().mockResolvedValue({ data: [] }) } }))
 vi.mock('../src/shared/api/clienteHttp', () => ({
   default: {},
   getErrorMessage: vi.fn((error) => error?.message || 'Error'),
@@ -40,8 +40,8 @@ import ModalFormulario from '../src/shared/ui/ModalFormulario.vue'
 import ModalConfirmacion from '../src/shared/ui/ModalConfirmacion.vue'
 import FacturaForm from '../src/modules/facturas/components/FacturaForm.vue'
 import FacturasView from '../src/modules/facturas/views/FacturasView.vue'
-import TiposView from '../src/modules/catalogos/views/TiposView.vue'
-import { useAuthStore } from '../src/modules/auth/store/authStore'
+import TiposView from '../src/modules/gestion/views/TiposView.vue'
+import { useAuthStore } from '../src/modules/autenticacion/store/autenticacionStore'
 
 const nombresTransicion = (wrapper) =>
   wrapper.findAllComponents({ name: 'Transition' }).map((transition) => transition.props('name'))

@@ -13,26 +13,26 @@ vi.mock('vue-router', () => ({
   useRouter: () => ({ push: mocks.push }),
 }))
 
-vi.mock('../src/modules/auth/store/authStore', () => ({
+vi.mock('../src/modules/autenticacion/store/autenticacionStore', () => ({
   useAuthStore: () => ({ login: mocks.login }),
   getErrorMessage: (error) => error?.message || 'Error',
 }))
 
-import { useLogin } from '../src/modules/auth/composables/useLogin'
+import { useInicioSesion } from '../src/modules/autenticacion/composables/useInicioSesion'
 import {
   avisoBoton,
   mensajeValidacion,
   puedeEnviar,
   validarContrasena,
   validarCredenciales,
-} from '../src/modules/auth/utils/validacionLogin'
+} from '../src/modules/autenticacion/utils/validacionInicioSesion'
 
 const leer = (ruta) => readFileSync(new URL(ruta, import.meta.url), 'utf8')
 
 function crearProbe() {
   return defineComponent({
     setup() {
-      return { ...useLogin() }
+      return { ...useInicioSesion() }
     },
     template: `
       <div>
@@ -129,21 +129,21 @@ describe('Test 58 — Login modular: reglas puras, composable y formulario', () 
   })
 
   it('la vista delega y el formulario conserva markup, textos y CSS', () => {
-    const vista = leer('../src/modules/auth/views/LoginView.vue')
-    expect(vista).toContain('LoginForm')
-    expect(vista).not.toContain('useLogin')
+    const vista = leer('../src/modules/autenticacion/views/InicioSesionView.vue')
+    expect(vista).toContain('FormularioInicioSesion')
+    expect(vista).not.toContain('useInicioSesion')
     expect(vista).not.toContain('<style')
 
-    const composable = leer('../src/modules/auth/composables/useLogin.js')
-    expect(composable).toContain('useLogin')
+    const composable = leer('../src/modules/autenticacion/composables/useInicioSesion.js')
+    expect(composable).toContain('useInicioSesion')
     expect(composable).toContain('validarCredenciales')
     expect(composable).not.toContain('<template>')
 
-    const utils = leer('../src/modules/auth/utils/validacionLogin.js')
+    const utils = leer('../src/modules/autenticacion/utils/validacionInicioSesion.js')
     expect(utils).toContain('export function validarCredenciales')
     expect(utils).toContain('export function mensajeValidacion')
 
-    const form = leer('../src/modules/auth/components/LoginForm.vue')
+    const form = leer('../src/modules/autenticacion/components/FormularioInicioSesion.vue')
     for (const fragmento of [
       'data-test="sesion-vencida"',
       'Modo demo activo',
@@ -169,6 +169,6 @@ describe('Test 58 — Login modular: reglas puras, composable y formulario', () 
     expect(leer('../src/main.js')).toContain('IonicVue')
     expect(leer('../src/App.vue')).toContain('IonApp')
     expect(leer('../test/setup-ionic.js')).toContain("vi.mock('@ionic/vue'")
-    expect(leer('../src/ARQUITECTURA.md')).toContain('useLogin.js')
+    expect(leer('../src/ARQUITECTURA.md')).toContain('useInicioSesion.js')
   })
 })

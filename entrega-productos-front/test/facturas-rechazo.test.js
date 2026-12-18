@@ -17,8 +17,8 @@ const api = vi.hoisted(() => ({
 }))
 
 vi.mock('../src/modules/facturas/api/facturasApi', () => ({ default: api }))
-vi.mock('../src/modules/catalogos/api/bodegasApi', () => ({ default: { list: vi.fn().mockResolvedValue({ data: [] }) } }))
-vi.mock('../src/modules/catalogos/api/tiposApi', () => ({ default: { list: vi.fn().mockResolvedValue({ data: [] }) } }))
+vi.mock('../src/modules/gestion/api/bodegasApi', () => ({ default: { list: vi.fn().mockResolvedValue({ data: [] }) } }))
+vi.mock('../src/modules/gestion/api/tiposApi', () => ({ default: { list: vi.fn().mockResolvedValue({ data: [] }) } }))
 vi.mock('../src/modules/empresas/api/empresasApi', () => ({
   default: { listActivas: vi.fn().mockResolvedValue({ data: [] }) },
 }))
@@ -26,7 +26,7 @@ vi.mock('../src/modules/empresas/api/empresasApi', () => ({
 import FacturasView from '../src/modules/facturas/views/FacturasView.vue'
 import FacturaDetalleContenido from '../src/modules/facturas/components/FacturaDetalleContenido.vue'
 import EtiquetaEstado from '../src/shared/ui/EtiquetaEstado.vue'
-import { useAuthStore } from '../src/modules/auth/store/authStore'
+import { useAuthStore } from '../src/modules/autenticacion/store/autenticacionStore'
 
 const filas = [
   { id: 1, numero: 'FE-0001', empresa_nombre: 'Andina S.A.S.', cliente_nombre: 'Juan Pérez', estado: 'emitida', total: 10000 },

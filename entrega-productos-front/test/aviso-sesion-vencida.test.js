@@ -16,8 +16,8 @@ vi.mock('vue-router', () => ({
   },
 }))
 
-import LoginView from '../src/modules/auth/views/LoginView.vue'
-import { avisoSesionVencida, marcarSesionVencida } from '../src/modules/auth/config/avisoSesion'
+import InicioSesionView from '../src/modules/autenticacion/views/InicioSesionView.vue'
+import { avisoSesionVencida, marcarSesionVencida } from '../src/modules/autenticacion/config/avisoSesion'
 
 describe('Test 49 — Aviso de sesión vencida en el login', () => {
   beforeEach(() => {
@@ -31,7 +31,7 @@ describe('Test 49 — Aviso de sesión vencida en el login', () => {
     marcarSesionVencida()
     expect(localStorage.getItem('sesion_vencida')).toBe('1')
 
-    const wrapper = mount(LoginView)
+    const wrapper = mount(InicioSesionView)
 
     expect(wrapper.find('[data-test="sesion-vencida"]').text()).toContain('sesión venció')
     expect(localStorage.getItem('sesion_vencida')).toBeNull()
@@ -42,7 +42,7 @@ describe('Test 49 — Aviso de sesión vencida en el login', () => {
   })
 
   it('aparece si el token vence cuando el login ya estaba abierto', async () => {
-    const wrapper = mount(LoginView)
+    const wrapper = mount(InicioSesionView)
 
     expect(wrapper.find('[data-test="sesion-vencida"]').exists()).toBe(false)
 
@@ -53,7 +53,7 @@ describe('Test 49 — Aviso de sesión vencida en el login', () => {
   })
 
   it('no aparece en un ingreso normal', () => {
-    const wrapper = mount(LoginView)
+    const wrapper = mount(InicioSesionView)
 
     expect(wrapper.find('[data-test="sesion-vencida"]').exists()).toBe(false)
   })

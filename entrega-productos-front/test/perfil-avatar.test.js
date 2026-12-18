@@ -20,12 +20,12 @@ const bodegasApi = vi.hoisted(() => ({
   list: vi.fn(),
 }))
 
-vi.mock('../src/modules/auth/api/perfilApi', () => perfilApi)
-vi.mock('../src/modules/catalogos/api/bodegasApi', () => ({ default: bodegasApi }))
+vi.mock('../src/modules/autenticacion/api/perfilApi', () => perfilApi)
+vi.mock('../src/modules/gestion/api/bodegasApi', () => ({ default: bodegasApi }))
 
 import MenuUsuario from '../src/modules/layout/components/MenuUsuario.vue'
-import PerfilView from '../src/modules/auth/views/PerfilView.vue'
-import { useAuthStore } from '../src/modules/auth/store/authStore'
+import PerfilView from '../src/modules/autenticacion/views/PerfilView.vue'
+import { useAuthStore } from '../src/modules/autenticacion/store/autenticacionStore'
 import router from '../src/router'
 
 describe('MenuUsuario y PerfilView (incluye datos de empresa en Mi perfil)', () => {

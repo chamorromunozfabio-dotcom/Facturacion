@@ -142,7 +142,7 @@ describe('Test 57 — PaginaCrud: plantilla y eventos compartidos', () => {
   it('las cuatro vistas delegan la plantilla y conservan sus particularidades', () => {
     const vistas = ['RolesView', 'BodegasView', 'TiposView', 'UsuariosView']
     for (const nombre of vistas) {
-      const codigo = leer(`../src/modules/catalogos/views/${nombre}.vue`)
+      const codigo = leer(`../src/modules/gestion/views/${nombre}.vue`)
       expect(codigo).toContain('PaginaCrud')
       for (const viejo of [
         'AlertaMensaje',
@@ -169,12 +169,12 @@ describe('Test 57 — PaginaCrud: plantilla y eventos compartidos', () => {
       expect(pagina).toContain(fragmento)
     }
 
-    expect(leer('../src/modules/catalogos/views/RolesView.vue')).toContain('#cell-estado')
-    expect(leer('../src/modules/catalogos/views/BodegasView.vue')).toContain(
+    expect(leer('../src/modules/gestion/views/RolesView.vue')).toContain('#cell-estado')
+    expect(leer('../src/modules/gestion/views/BodegasView.vue')).toContain(
       'Administra las bodegas y sus datos de contacto.',
     )
-    expect(leer('../src/modules/catalogos/views/TiposView.vue')).toContain('data-test="bodega-filter"')
-    expect(leer('../src/modules/catalogos/views/UsuariosView.vue')).toContain('data-test="role-filter"')
+    expect(leer('../src/modules/gestion/views/TiposView.vue')).toContain('data-test="bodega-filter"')
+    expect(leer('../src/modules/gestion/views/UsuariosView.vue')).toContain('data-test="role-filter"')
 
     // Solo queda la descripción bajo el título: sin carteles explicativos extra.
     const avisosViejos = [
@@ -185,7 +185,7 @@ describe('Test 57 — PaginaCrud: plantilla y eventos compartidos', () => {
       'Estás viendo solo usuarios con rol',
     ]
     for (const nombre of vistas) {
-      const codigo = leer(`../src/modules/catalogos/views/${nombre}.vue`)
+      const codigo = leer(`../src/modules/gestion/views/${nombre}.vue`)
       expect(codigo).toContain('descripcion="')
       expect(codigo).not.toContain('class="notice"')
       for (const aviso of avisosViejos) expect(codigo).not.toContain(aviso)

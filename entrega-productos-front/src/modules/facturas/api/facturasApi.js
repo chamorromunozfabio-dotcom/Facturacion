@@ -1,5 +1,5 @@
 import api from '../../../shared/api/clienteHttp'
-import { createCrudResource } from '../../catalogos/api/crudApi'
+import { createCrudResource } from '../../gestion/api/crudApi'
 import { coincideBusqueda } from '../../../shared/utils/normalizarBusqueda'
 import { mockBuscarClientes, mockFacturaAction, mockList, wait } from '../../../shared/api/datosDemo'
 import { resolveApiModes } from '../../../shared/config/modosApi'

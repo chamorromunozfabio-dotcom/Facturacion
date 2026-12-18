@@ -33,9 +33,9 @@ const facturas = vi.hoisted(() => ({
 
 const empresas = vi.hoisted(() => ({ listActivas: vi.fn() }))
 
-vi.mock('../src/modules/catalogos/api/bodegasApi', () => ({ default: bodegas }))
-vi.mock('../src/modules/catalogos/api/usuariosApi', () => ({ default: usuarios }))
-vi.mock('../src/modules/catalogos/api/tiposApi', () => ({ default: { list: vi.fn().mockResolvedValue({ data: [] }) } }))
+vi.mock('../src/modules/gestion/api/bodegasApi', () => ({ default: bodegas }))
+vi.mock('../src/modules/gestion/api/usuariosApi', () => ({ default: usuarios }))
+vi.mock('../src/modules/gestion/api/tiposApi', () => ({ default: { list: vi.fn().mockResolvedValue({ data: [] }) } }))
 vi.mock('../src/modules/empresas/api/empresasApi', () => ({ default: empresas }))
 vi.mock('../src/modules/facturas/api/facturasApi', async () => {
   const actual = await vi.importActual('../src/modules/facturas/api/facturasApi')
@@ -50,9 +50,9 @@ vi.mock('../src/shared/api/clienteHttp', () => ({
 import { hasPermission } from '../src/shared/config/reglasPermisos'
 import { visibleMenuFor } from '../src/shared/config/menuNavegacion'
 import router from '../src/router'
-import BodegasView from '../src/modules/catalogos/views/BodegasView.vue'
+import BodegasView from '../src/modules/gestion/views/BodegasView.vue'
 import FacturasView from '../src/modules/facturas/views/FacturasView.vue'
-import { useAuthStore } from '../src/modules/auth/store/authStore'
+import { useAuthStore } from '../src/modules/autenticacion/store/autenticacionStore'
 
 describe('Test 35 — Contrato v2: bodegas propias y sin Usuarios', () => {
   beforeEach(() => {

@@ -16,11 +16,11 @@ vi.mock('vue-router', () => ({
   },
 }))
 
-vi.mock('../src/modules/auth/api/registroApi', () => ({
+vi.mock('../src/modules/autenticacion/api/registroApi', () => ({
   registrar: mocks.registrar,
 }))
 
-import RegisterView from '../src/modules/auth/views/RegisterView.vue'
+import RegistroEmpresaView from '../src/modules/autenticacion/views/RegistroEmpresaView.vue'
 
 async function llenarEmpresa(wrapper) {
   await wrapper.find('[data-test="field-razon_social"]').setValue('Distribuidora Andina S.A.S.')
@@ -41,7 +41,7 @@ describe('Test 69 — Registro público exclusivo para empresas', () => {
   })
 
   it('arranca directamente en el formulario de empresa sin selector de cliente', () => {
-    const wrapper = mount(RegisterView)
+    const wrapper = mount(RegistroEmpresaView)
 
     expect(wrapper.find('[data-test="tipo-cliente"]').exists()).toBe(false)
     expect(wrapper.find('[data-test="field-razon_social"]').exists()).toBe(true)
@@ -52,7 +52,7 @@ describe('Test 69 — Registro público exclusivo para empresas', () => {
   })
 
   it('filtra letras en teléfono y solo acepta números y guiones en NIT', async () => {
-    const wrapper = mount(RegisterView)
+    const wrapper = mount(RegistroEmpresaView)
 
     await wrapper.find('[data-test="field-telefono"]').setValue('300-123abc')
     expect(wrapper.find('[data-test="field-telefono"]').element.value).toBe('300123')
@@ -69,7 +69,7 @@ describe('Test 69 — Registro público exclusivo para empresas', () => {
       empresa: { id: 9, razon_social: 'Distribuidora Andina S.A.S.', estado: 'pendiente' },
     })
 
-    const wrapper = mount(RegisterView)
+    const wrapper = mount(RegistroEmpresaView)
     expect(wrapper.find('[data-test="registrar"]').attributes('disabled')).toBeDefined()
 
     await llenarEmpresa(wrapper)
@@ -104,7 +104,7 @@ describe('Test 69 — Registro público exclusivo para empresas', () => {
       },
     })
 
-    const wrapper = mount(RegisterView)
+    const wrapper = mount(RegistroEmpresaView)
     await llenarEmpresa(wrapper)
     await wrapper.find('form').trigger('submit')
     await flushPromises()
@@ -117,7 +117,7 @@ describe('Test 69 — Registro público exclusivo para empresas', () => {
   it('muestra el mensaje general si el backend rechaza el registro', async () => {
     mocks.registrar.mockRejectedValue(new Error('Ya existe una cuenta con ese correo.'))
 
-    const wrapper = mount(RegisterView)
+    const wrapper = mount(RegistroEmpresaView)
     await llenarEmpresa(wrapper)
     await wrapper.find('form').trigger('submit')
     await flushPromises()

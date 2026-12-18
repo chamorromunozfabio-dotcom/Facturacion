@@ -14,7 +14,7 @@ import {
   normalizarUsuarioFila,
   resolveRolId,
 } from '../utils/camposUsuarios'
-import { useAuthStore } from '../../auth/store/authStore'
+import { useAuthStore } from '../../autenticacion/store/autenticacionStore'
 import { useCrud } from '../composables/useCrud'
 import EmpresaSelect from '../../empresas/components/EmpresaSelect.vue'
 import { campoEmpresa, empresaParams, useEmpresaFiltro } from '../../empresas/composables/useEmpresaFiltro'

@@ -25,14 +25,14 @@ const perfil = vi.hoisted(() => ({
   cambiarContrasena: vi.fn(),
 }))
 
-vi.mock('../src/modules/catalogos/api/bodegasApi', () => ({ default: api }))
+vi.mock('../src/modules/gestion/api/bodegasApi', () => ({ default: api }))
 vi.mock('../src/modules/empresas/api/empresasApi', () => ({ default: empresas }))
-vi.mock('../src/modules/catalogos/api/tiposApi', () => ({ default: tipos }))
-vi.mock('../src/modules/auth/api/perfilApi', () => perfil)
+vi.mock('../src/modules/gestion/api/tiposApi', () => ({ default: tipos }))
+vi.mock('../src/modules/autenticacion/api/perfilApi', () => perfil)
 
-import BodegasView from '../src/modules/catalogos/views/BodegasView.vue'
-import BodeguerosEmpresaView from '../src/modules/catalogos/views/BodeguerosEmpresaView.vue'
-import { useAuthStore } from '../src/modules/auth/store/authStore'
+import BodegasView from '../src/modules/gestion/views/BodegasView.vue'
+import BodeguerosEmpresaView from '../src/modules/gestion/views/BodeguerosEmpresaView.vue'
+import { useAuthStore } from '../src/modules/autenticacion/store/autenticacionStore'
 
 describe('Test 14 — BodegasView (CRUD con componentes)', () => {
   beforeEach(() => {
@@ -143,7 +143,7 @@ describe('Test 14 — BodegasView (CRUD con componentes)', () => {
   })
 
   it('recarga los bodegueros al cambiar la empresa dentro del formulario', async () => {
-    const usuarios = await import('../src/modules/catalogos/api/usuariosApi')
+    const usuarios = await import('../src/modules/gestion/api/usuariosApi')
     const spyUsuarios = vi.spyOn(usuarios.default, 'list').mockResolvedValue({
       data: [{ id: 10, nombre: 'Pedro Bodeguero' }],
     })
@@ -178,7 +178,7 @@ describe('Test 14 — BodegasView (CRUD con componentes)', () => {
       rol: 'empresa',
       empresa: { id: 1, razon_social: 'Distribuidora Andina S.A.S.', estado: 'activa' },
     })
-    const usuarios = await import('../src/modules/catalogos/api/usuariosApi')
+    const usuarios = await import('../src/modules/gestion/api/usuariosApi')
     const spyUsuarios = vi.spyOn(usuarios.default, 'list').mockResolvedValue({
       data: [{ id: 10, nombre: 'Pedro Bodeguero' }],
     })
@@ -205,7 +205,7 @@ describe('Test 14 — BodegasView (CRUD con componentes)', () => {
       rol: 'empresa',
       empresa: { id: 1, razon_social: 'Distribuidora Andina S.A.S.', estado: 'activa' },
     })
-    const usuarios = await import('../src/modules/catalogos/api/usuariosApi')
+    const usuarios = await import('../src/modules/gestion/api/usuariosApi')
     const spyList = vi.spyOn(usuarios.default, 'list').mockResolvedValue({
       data: [
         {
@@ -259,7 +259,7 @@ describe('Test 14 — BodegasView (CRUD con componentes)', () => {
       rol: 'empresa',
       empresa: { id: 1, razon_social: 'Distribuidora Andina S.A.S.', estado: 'activa' },
     })
-    const usuarios = await import('../src/modules/catalogos/api/usuariosApi')
+    const usuarios = await import('../src/modules/gestion/api/usuariosApi')
     const spyList = vi.spyOn(usuarios.default, 'list').mockResolvedValue({
       data: [
         {

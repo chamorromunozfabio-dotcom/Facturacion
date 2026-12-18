@@ -2,7 +2,7 @@ import { computed, onMounted, ref, unref, watch } from 'vue'
 import { getErrorMessage } from '../../../shared/api/clienteHttp'
 import { notificarCambioPlataforma } from '../../../shared/utils/eventosPlataforma'
 import { tienePermiso } from '../../../shared/config/reglasPermisos'
-import { useAuthStore } from '../../auth/store/authStore'
+import { useAuthStore } from '../../autenticacion/store/autenticacionStore'
 import { changedFields, errorMessage, paramsLista } from '../utils/helpersCrud'
 
 /** Resuelve arrays, refs, computeds y funciones con la misma interfaz. */

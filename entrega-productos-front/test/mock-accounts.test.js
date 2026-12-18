@@ -15,8 +15,8 @@ vi.mock('vue-router', () => ({
   },
 }))
 
-import LoginView from '../src/modules/auth/views/LoginView.vue'
-import { useAuthStore } from '../src/modules/auth/store/authStore'
+import InicioSesionView from '../src/modules/autenticacion/views/InicioSesionView.vue'
+import { useAuthStore } from '../src/modules/autenticacion/store/autenticacionStore'
 import { MOCK_ACCOUNTS } from '../src/shared/api/datosDemo'
 
 describe('Test 30 — Cuentas demo por rol', () => {
@@ -54,7 +54,7 @@ describe('Test 30 — Cuentas demo por rol', () => {
   })
 
   it('el login muestra los atajos y llena las credenciales', async () => {
-    const wrapper = mount(LoginView)
+    const wrapper = mount(InicioSesionView)
     const botones = wrapper.findAll('.demo-accounts__btn')
 
     expect(botones.map((boton) => boton.text())).toEqual([

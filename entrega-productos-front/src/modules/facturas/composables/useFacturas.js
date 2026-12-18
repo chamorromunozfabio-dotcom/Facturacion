@@ -1,11 +1,11 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import facturasApi, { validateFirma } from '../api/facturasApi'
-import bodegasApi from '../../catalogos/api/bodegasApi'
-import tiposApi from '../../catalogos/api/tiposApi'
+import bodegasApi from '../../gestion/api/bodegasApi'
+import tiposApi from '../../gestion/api/tiposApi'
 import { getErrorMessage, getFieldErrors } from '../../../shared/api/clienteHttp'
 import { notificarCambioPlataforma } from '../../../shared/utils/eventosPlataforma'
 import { tienePermiso } from '../../../shared/config/reglasPermisos'
-import { useAuthStore } from '../../auth/store/authStore'
+import { useAuthStore } from '../../autenticacion/store/autenticacionStore'
 import { empresaParams, useEmpresaFiltro } from '../../empresas/composables/useEmpresaFiltro'
 import {
   COLUMNAS,

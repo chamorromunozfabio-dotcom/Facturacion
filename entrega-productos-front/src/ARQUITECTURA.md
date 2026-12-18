@@ -22,7 +22,7 @@ Este frontend sigue una **Arquitectura Modular por Dominios** combinada con el p
 | Cálculos o validaciones sin Vue | `modules/<modulo>/utils/` | `validacionFactura.js`, `facturas.js`, `crud.js` |
 | Llamadas al backend | `modules/<modulo>/api/` | `modules/facturas/api/facturas.js` |
 | Catálogos fijos y menú | `shared/config/` | `permissions.js`, `navigation.js` |
-| Sesión global | `modules/auth/store/` | `modules/auth/store/auth.js` |
+| Sesión global | `modules/autenticacion/store/` | `modules/autenticacion/store/auth.js` |
 | Rutas de un módulo | `modules/<modulo>/routes/` | `modules/facturas/routes/index.js` |
 
 ## Estructura actual
@@ -36,9 +36,9 @@ src/
 │  └─ index.js                  ← ensambla las rutas de modules/*/routes y las guardas
 ├─ modules/
 │  ├─ auth/                     ← ingreso y sesión
-│  │  ├─ views/LoginView.vue
-│  │  ├─ components/LoginForm.vue
-│  │  ├─ composables/useLogin.js
+│  │  ├─ views/InicioSesionView.vue
+│  │  ├─ components/FormularioInicioSesion.vue
+│  │  ├─ composables/useInicioSesion.js
 │  │  ├─ store/auth.js
 │  │  ├─ config/sessionTokens.js, sessionNotice.js
 │  │  ├─ utils/login.js
@@ -57,7 +57,7 @@ src/
 │  │  ├─ api/estadisticas.js
 │  │  ├─ utils/estadisticas.js
 │  │  └─ routes/index.js
-│  ├─ catalogos/                ← Bodegas, Roles, Tipos y Usuarios (CRUD compartido)
+│  ├─ gestion/                ← Bodegas, Roles, Tipos y Usuarios (CRUD compartido)
 │  │  ├─ views/                 ← BodegasView, RolesView, TiposView, UsuariosView
 │  │  ├─ composables/useCrud.js
 │  │  ├─ api/                   ← bodegas, roles, tipos, usuarios, crud
@@ -107,7 +107,7 @@ src/
 
 ## El ingreso
 
-`modules/auth/views/LoginView.vue` es solo el contenedor de la ruta `/login`. La lógica (credenciales, envío, errores, aviso de sesión vencida) está en `modules/auth/composables/useLogin.js`, las reglas puras en `modules/auth/utils/login.js` y el markup con su CSS en `modules/auth/components/LoginForm.vue`. El formulario usa `IonPage`/`IonContent`/`IonInput`/`IonButton` (Fase 2); `useLogin` y el `POST /login` con `{ correo, contrasena }` no cambiaron. En tests, `test/setup-ionic.js` sustituye esos componentes por inputs/botones nativos.
+`modules/autenticacion/views/InicioSesionView.vue` es solo el contenedor de la ruta `/login`. La lógica (credenciales, envío, errores, aviso de sesión vencida) está en `modules/autenticacion/composables/useInicioSesion.js`, las reglas puras en `modules/autenticacion/utils/login.js` y el markup con su CSS en `modules/autenticacion/components/FormularioInicioSesion.vue`. El formulario usa `IonPage`/`IonContent`/`IonInput`/`IonButton` (Fase 2); `useInicioSesion` y el `POST /login` con `{ correo, contrasena }` no cambiaron. En tests, `test/setup-ionic.js` sustituye esos componentes por inputs/botones nativos.
 
 ## El panel de estadísticas
 
@@ -130,7 +130,7 @@ Módulo propio (no va dentro de Facturas ni del Inicio): ruta `/estadisticas`, m
 - `shared/ui/ModalBase.vue` centraliza los seis diálogos (detalle, firma, rechazo, `FacturaForm`, `ModalFormulario` y `ModalConfirmacion`): `IonModal` en móvil, markup HTML en navegador. Todos conservan `useAccesibilidadModal`, el foco al abrir y sus `data-test`; `ModalConfirmacion` mantiene `role="alertdialog"` y su evento `cancel`.
 - `shared/ui/BotonBase.vue` y `shared/ui/CampoNative.vue` son adaptadores de plataforma: `<button>`/`<input>` en navegador e `IonButton`/`IonInput` en Capacitor. Los usan `EstadisticasView`, `TablaDatos`, `ModalFormulario`, `ModalConfirmacion` y los componentes de Permisos, así que la web mantiene su markup y el WebView gana controles nativos sin `ionicons`.
 - `modules/layout/layouts/LayoutBase.vue` separa el cascarón: en navegador renderiza el grid original con los slots `sidebar`/`topbar`/contenido; en Capacitor arma `IonMenu` + `IonHeader`/`IonToolbar` + `IonContent` + `IonPage`. `LayoutPrincipal.vue` conserva la lógica de menú, logout y navegación y solo pasa esos slots.
-- `modules/auth/config/sessionTokens.js` es el único punto de persistencia de `token`, `refresh_token` y `user`: en navegador usa `localStorage` y en Capacitor usa `@capacitor/preferences`. Como Preferences es async, `hydrateSession()` corre en `main.js` antes de crear el store y llena una cache que mantiene la API síncrona que consumen axios y `modules/auth/store/auth.js`. Las escrituras devuelven Promesa (el login, `/refresh` y `/me` la esperan); la web y los tests no cambian su contrato.
+- `modules/autenticacion/config/sessionTokens.js` es el único punto de persistencia de `token`, `refresh_token` y `user`: en navegador usa `localStorage` y en Capacitor usa `@capacitor/preferences`. Como Preferences es async, `hydrateSession()` corre en `main.js` antes de crear el store y llena una cache que mantiene la API síncrona que consumen axios y `modules/autenticacion/store/auth.js`. Las escrituras devuelven Promesa (el login, `/refresh` y `/me` la esperan); la web y los tests no cambian su contrato.
 
 ## Organización por módulos
 

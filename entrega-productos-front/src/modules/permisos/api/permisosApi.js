@@ -1,4 +1,4 @@
-import { createCrudResource } from '../../catalogos/api/crudApi'
+import { createCrudResource } from '../../gestion/api/crudApi'
 
 const basePermisos = createCrudResource('permisos')
 

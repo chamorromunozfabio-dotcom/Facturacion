@@ -11,13 +11,13 @@ const tiposApi = vi.hoisted(() => ({
 const bodegasApi = vi.hoisted(() => ({ list: vi.fn() }))
 const empresasApi = vi.hoisted(() => ({ listActivas: vi.fn() }))
 
-vi.mock('../src/modules/catalogos/api/tiposApi', () => ({ default: tiposApi }))
-vi.mock('../src/modules/catalogos/api/bodegasApi', () => ({ default: bodegasApi }))
+vi.mock('../src/modules/gestion/api/tiposApi', () => ({ default: tiposApi }))
+vi.mock('../src/modules/gestion/api/bodegasApi', () => ({ default: bodegasApi }))
 vi.mock('../src/modules/empresas/api/empresasApi', () => ({ default: empresasApi }))
 
 import FacturaForm from '../src/modules/facturas/components/FacturaForm.vue'
-import TiposView from '../src/modules/catalogos/views/TiposView.vue'
-import { useAuthStore } from '../src/modules/auth/store/authStore'
+import TiposView from '../src/modules/gestion/views/TiposView.vue'
+import { useAuthStore } from '../src/modules/autenticacion/store/autenticacionStore'
 
 const BODEGAS = [
   { id: 1, nombre: 'Bodega Central' },

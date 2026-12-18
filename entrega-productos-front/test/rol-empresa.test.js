@@ -12,14 +12,14 @@ const api = vi.hoisted(() => ({
 const roles = vi.hoisted(() => ({ list: vi.fn() }))
 const empresas = vi.hoisted(() => ({ listActivas: vi.fn() }))
 
-vi.mock('../src/modules/catalogos/api/usuariosApi', () => ({ default: api }))
-vi.mock('../src/modules/catalogos/api/rolesApi', () => ({ default: roles }))
+vi.mock('../src/modules/gestion/api/usuariosApi', () => ({ default: api }))
+vi.mock('../src/modules/gestion/api/rolesApi', () => ({ default: roles }))
 vi.mock('../src/modules/empresas/api/empresasApi', () => ({ default: empresas }))
 
 import { hasPermission, plantillaDelRol, tienePermiso } from '../src/shared/config/reglasPermisos'
 import { visibleMenuFor } from '../src/shared/config/menuNavegacion'
-import { useAuthStore } from '../src/modules/auth/store/authStore'
-import UsuariosView from '../src/modules/catalogos/views/UsuariosView.vue'
+import { useAuthStore } from '../src/modules/autenticacion/store/autenticacionStore'
+import UsuariosView from '../src/modules/gestion/views/UsuariosView.vue'
 
 const ROLES_BACKEND = [
   { id: 1, nombre: 'admin', estado: true },

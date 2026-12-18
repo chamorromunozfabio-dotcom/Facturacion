@@ -2,7 +2,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import * as vueRouter from 'vue-router'
 import { Bell, CheckCheck } from '@lucide/vue'
-import { useAuthStore } from '../../auth/store/authStore'
+import { useAuthStore } from '../../autenticacion/store/autenticacionStore'
 import { notificacionesPorRol } from '../../../shared/api/datosDemo'
 
 const auth = useAuthStore()

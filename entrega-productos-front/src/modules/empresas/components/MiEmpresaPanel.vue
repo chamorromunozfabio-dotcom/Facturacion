@@ -2,9 +2,9 @@
 import { computed, onMounted, ref } from 'vue'
 import AlertaMensaje from '../../../shared/ui/AlertaMensaje.vue'
 import { getErrorMessage } from '../../../shared/api/clienteHttp'
-import { actualizarPerfil, cambiarContrasena } from '../../auth/api/perfilApi'
-import { saveUser } from '../../auth/config/almacenSesion'
-import { useAuthStore } from '../../auth/store/authStore'
+import { actualizarPerfil, cambiarContrasena } from '../../autenticacion/api/perfilApi'
+import { saveUser } from '../../autenticacion/config/almacenSesion'
+import { useAuthStore } from '../../autenticacion/store/autenticacionStore'
 import EmpresaEditarModal from './EmpresaEditarModal.vue'
 import EmpresaGestionPanel from './EmpresaGestionPanel.vue'
 

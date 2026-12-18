@@ -5,7 +5,7 @@ import { Eye, EyeOff } from '@lucide/vue'
 import InputNativo from '../../../shared/ui/InputNativo.vue'
 import { MOCK_ACCOUNTS } from '../../../shared/api/datosDemo'
 import { MENSAJE_SESION_VENCIDA } from '../config/avisoSesion'
-import { useLogin } from '../composables/useLogin'
+import { useInicioSesion } from '../composables/useInicioSesion'
 
 const verClave = ref(false)
 
@@ -23,7 +23,7 @@ const {
   mostrarError,
   submit,
   usarCuenta,
-} = useLogin()
+} = useInicioSesion()
 </script>
 
 <template>

@@ -20,12 +20,12 @@ vi.mock('vue-router', () => ({
     },
   },
 }))
-vi.mock('../src/modules/catalogos/api/tiposApi', () => ({ default: api }))
+vi.mock('../src/modules/gestion/api/tiposApi', () => ({ default: api }))
 
 import TablaDatos from '../src/shared/ui/TablaDatos.vue'
-import LoginView from '../src/modules/auth/views/LoginView.vue'
-import TiposView from '../src/modules/catalogos/views/TiposView.vue'
-import { useAuthStore } from '../src/modules/auth/store/authStore'
+import InicioSesionView from '../src/modules/autenticacion/views/InicioSesionView.vue'
+import TiposView from '../src/modules/gestion/views/TiposView.vue'
+import { useAuthStore } from '../src/modules/autenticacion/store/autenticacionStore'
 
 describe('Test 31 — Mensajes claros para el usuario', () => {
   beforeEach(() => {
@@ -42,7 +42,7 @@ describe('Test 31 — Mensajes claros para el usuario', () => {
   })
 
   it('el botón de ingreso queda deshabilitado y dice qué falta', async () => {
-    const wrapper = mount(LoginView)
+    const wrapper = mount(InicioSesionView)
     const boton = wrapper.find('button[type="submit"]')
 
     expect(boton.element.disabled).toBe(true)
@@ -58,7 +58,7 @@ describe('Test 31 — Mensajes claros para el usuario', () => {
   })
 
   it('indica cuál campo está mal y no habilita el ingreso', async () => {
-    const wrapper = mount(LoginView)
+    const wrapper = mount(InicioSesionView)
 
     await wrapper.find('[data-test="correo"]').setValue('correo-mal')
     await wrapper.find('input[type="password"]').setValue('1234')
@@ -72,7 +72,7 @@ describe('Test 31 — Mensajes claros para el usuario', () => {
   })
 
   it('los atajos demo llenan los campos y habilitan el botón', async () => {
-    const wrapper = mount(LoginView)
+    const wrapper = mount(InicioSesionView)
 
     await wrapper.findAll('.demo-accounts__btn')[0].trigger('click')
 

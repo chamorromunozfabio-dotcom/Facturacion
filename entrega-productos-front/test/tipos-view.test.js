@@ -10,11 +10,11 @@ const api = vi.hoisted(() => ({
 }))
 const bodegasApi = vi.hoisted(() => ({ list: vi.fn() }))
 
-vi.mock('../src/modules/catalogos/api/tiposApi', () => ({ default: api }))
-vi.mock('../src/modules/catalogos/api/bodegasApi', () => ({ default: bodegasApi }))
+vi.mock('../src/modules/gestion/api/tiposApi', () => ({ default: api }))
+vi.mock('../src/modules/gestion/api/bodegasApi', () => ({ default: bodegasApi }))
 
-import TiposView from '../src/modules/catalogos/views/TiposView.vue'
-import { useAuthStore } from '../src/modules/auth/store/authStore'
+import TiposView from '../src/modules/gestion/views/TiposView.vue'
+import { useAuthStore } from '../src/modules/autenticacion/store/autenticacionStore'
 
 describe('Test 13 — TiposView (CRUD por bodega con componentes)', () => {
   beforeEach(() => {

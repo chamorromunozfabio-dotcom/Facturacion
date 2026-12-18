@@ -2,11 +2,11 @@ import { computed, ref, watch } from 'vue'
 import { getErrorMessage } from '../../../shared/api/clienteHttp'
 import { notificarCambioPlataforma } from '../../../shared/utils/eventosPlataforma'
 import { coincideBusqueda } from '../../../shared/utils/normalizarBusqueda'
-import bodegasApi from '../../catalogos/api/bodegasApi'
-import tiposApi from '../../catalogos/api/tiposApi'
-import usuariosApi from '../../catalogos/api/usuariosApi'
-import { BODEGA_FIELDS } from '../../catalogos/utils/camposBodegas'
-import { quitarVacios } from '../../catalogos/utils/helpersCrud'
+import bodegasApi from '../../gestion/api/bodegasApi'
+import tiposApi from '../../gestion/api/tiposApi'
+import usuariosApi from '../../gestion/api/usuariosApi'
+import { BODEGA_FIELDS } from '../../gestion/utils/camposBodegas'
+import { quitarVacios } from '../../gestion/utils/helpersCrud'
 
 const BODEGUERO_FIELDS = [
   { key: 'nombre', label: 'Nombre', required: true, maxLength: 100 },

@@ -1,7 +1,7 @@
 import { computed, onMounted, ref } from 'vue'
 import permisosApi from '../api/permisosApi'
-import rolesApi from '../../catalogos/api/rolesApi'
-import usuariosApi from '../../catalogos/api/usuariosApi'
+import rolesApi from '../../gestion/api/rolesApi'
+import usuariosApi from '../../gestion/api/usuariosApi'
 import { getErrorMessage } from '../../../shared/api/clienteHttp'
 import {
   CATALOGO_PERMISOS,

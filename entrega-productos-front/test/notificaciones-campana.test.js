@@ -14,7 +14,7 @@ vi.mock('vue-router', async (importOriginal) => {
 
 import NotificacionesCampana from '../src/modules/layout/components/NotificacionesCampana.vue'
 import BarraSuperior from '../src/modules/layout/components/BarraSuperior.vue'
-import { useAuthStore } from '../src/modules/auth/store/authStore'
+import { useAuthStore } from '../src/modules/autenticacion/store/autenticacionStore'
 
 describe('NotificacionesCampana en BarraSuperior', () => {
   beforeEach(() => {

@@ -21,9 +21,9 @@ vi.mock('../src/modules/facturas/api/facturasApi', async () => {
   return { ...actual, default: api }
 })
 
-vi.mock('../src/modules/catalogos/api/usuariosApi', () => ({ default: { list: vi.fn().mockResolvedValue({ data: [] }) } }))
-vi.mock('../src/modules/catalogos/api/bodegasApi', () => ({ default: { list: vi.fn().mockResolvedValue({ data: [] }) } }))
-vi.mock('../src/modules/catalogos/api/tiposApi', () => ({ default: { list: vi.fn().mockResolvedValue({ data: [] }), create: vi.fn() } }))
+vi.mock('../src/modules/gestion/api/usuariosApi', () => ({ default: { list: vi.fn().mockResolvedValue({ data: [] }) } }))
+vi.mock('../src/modules/gestion/api/bodegasApi', () => ({ default: { list: vi.fn().mockResolvedValue({ data: [] }) } }))
+vi.mock('../src/modules/gestion/api/tiposApi', () => ({ default: { list: vi.fn().mockResolvedValue({ data: [] }), create: vi.fn() } }))
 
 vi.mock('../src/shared/api/clienteHttp', () => ({
   default: {},
@@ -34,7 +34,7 @@ vi.mock('../src/shared/api/clienteHttp', () => ({
 import FacturasView from '../src/modules/facturas/views/FacturasView.vue'
 import PanelFirma from '../src/shared/ui/PanelFirma.vue'
 import FacturaDetalleContenido from '../src/modules/facturas/components/FacturaDetalleContenido.vue'
-import { useAuthStore } from '../src/modules/auth/store/authStore'
+import { useAuthStore } from '../src/modules/autenticacion/store/autenticacionStore'
 
 const FIRMA = 'data:image/png;base64,YWJj'
 
@@ -228,8 +228,8 @@ describe('Test 24 — FacturasView (listado, detalle y acciones)', () => {
   })
 
   it('registra productos nuevos en la bodega origen vía POST /tipos antes de crear la factura', async () => {
-    const tipos = await import('../src/modules/catalogos/api/tiposApi')
-    const bodegas = await import('../src/modules/catalogos/api/bodegasApi')
+    const tipos = await import('../src/modules/gestion/api/tiposApi')
+    const bodegas = await import('../src/modules/gestion/api/bodegasApi')
     const spyBodegas = vi.spyOn(bodegas.default, 'list').mockResolvedValueOnce({
       data: [{ id: 2, nombre: 'Bodega Norte', estado: true }],
     })
@@ -280,8 +280,8 @@ describe('Test 24 — FacturasView (listado, detalle y acciones)', () => {
   })
 
   it('si POST /tipos devuelve 400 porque ya existe en esa bodega, recarga todas las páginas y reutiliza el tipo_id', async () => {
-    const tipos = await import('../src/modules/catalogos/api/tiposApi')
-    const bodegas = await import('../src/modules/catalogos/api/bodegasApi')
+    const tipos = await import('../src/modules/gestion/api/tiposApi')
+    const bodegas = await import('../src/modules/gestion/api/bodegasApi')
     const spyBodegas = vi.spyOn(bodegas.default, 'list').mockResolvedValueOnce({
       data: [{ id: 2, nombre: 'Bodega Norte', estado: true }],
     })

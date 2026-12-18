@@ -5,7 +5,7 @@ import MenuLateral from '../components/MenuLateral.vue'
 import BarraSuperior from '../components/BarraSuperior.vue'
 import LayoutBase from './LayoutBase.vue'
 import { visibleMenuFor } from '../../../shared/config/menuNavegacion'
-import { useAuthStore } from '../../auth/store/authStore'
+import { useAuthStore } from '../../autenticacion/store/autenticacionStore'
 
 const auth = useAuthStore()
 const router = useRouter()

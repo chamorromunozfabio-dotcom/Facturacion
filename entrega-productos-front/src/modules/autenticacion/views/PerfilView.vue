@@ -5,9 +5,9 @@ import AlertaMensaje from '../../../shared/ui/AlertaMensaje.vue'
 import EtiquetaEstado from '../../../shared/ui/EtiquetaEstado.vue'
 import { getErrorMessage } from '../../../shared/api/clienteHttp'
 import { actualizarPerfil, cambiarContrasena } from '../api/perfilApi'
-import bodegasApi from '../../catalogos/api/bodegasApi'
+import bodegasApi from '../../gestion/api/bodegasApi'
 import { saveUser } from '../config/almacenSesion'
-import { useAuthStore } from '../store/authStore'
+import { useAuthStore } from '../store/autenticacionStore'
 
 const auth = useAuthStore()
 

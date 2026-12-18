@@ -12,7 +12,7 @@ vi.mock('../src/shared/config/modosApi', () => ({
   resolveApiModes: () => ({ authMocks: false, catalogsMocks: false, facturasMocks: false }),
 }))
 
-import { useAuthStore } from '../src/modules/auth/store/authStore'
+import { useAuthStore } from '../src/modules/autenticacion/store/autenticacionStore'
 
 const CREDENCIALES = { correo: 'admin@entrega.com', contrasena: 'Admin123*' }
 

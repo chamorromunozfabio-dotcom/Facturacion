@@ -26,8 +26,8 @@ const usuarios = vi.hoisted(() => ({
 }))
 
 vi.mock('../src/modules/permisos/api/permisosApi', () => ({ default: permisos }))
-vi.mock('../src/modules/catalogos/api/rolesApi', () => ({ default: roles }))
-vi.mock('../src/modules/catalogos/api/usuariosApi', () => ({ default: usuarios }))
+vi.mock('../src/modules/gestion/api/rolesApi', () => ({ default: roles }))
+vi.mock('../src/modules/gestion/api/usuariosApi', () => ({ default: usuarios }))
 // Forzamos modo real para comprobar las URL de los endpoints de permisos.
 vi.mock('../src/shared/config/modosApi', () => ({
   resolveApiModes: () => ({ authMocks: false, catalogsMocks: false, facturasMocks: false }),
@@ -38,7 +38,7 @@ import { visibleMenuFor } from '../src/shared/config/menuNavegacion'
 import router from '../src/router'
 import { CATALOGO_PERMISOS } from '../src/shared/config/reglasPermisos'
 import PermisosView from '../src/modules/permisos/views/PermisosView.vue'
-import { useAuthStore } from '../src/modules/auth/store/authStore'
+import { useAuthStore } from '../src/modules/autenticacion/store/autenticacionStore'
 
 /** El backend publica el catálogo fijo con estos ids. */
 const catalogoBackend = () =>
@@ -201,8 +201,8 @@ describe('Test 36 — Permisos por usuario (contrato publicado por el backend)',
   })
 
   it('el cliente de la API usa los endpoints reales de permisos por usuario', async () => {
-    const realUsuariosApi = await vi.importActual('../src/modules/catalogos/api/usuariosApi')
-    const realRolesApi = await vi.importActual('../src/modules/catalogos/api/rolesApi')
+    const realUsuariosApi = await vi.importActual('../src/modules/gestion/api/usuariosApi')
+    const realRolesApi = await vi.importActual('../src/modules/gestion/api/rolesApi')
     const get = vi.spyOn(api, 'get').mockResolvedValue({ data: { data: [{ id: 2, nombre: 'editar_factura' }] } })
     const put = vi.spyOn(api, 'put').mockResolvedValue({ data: { id: 1, permisos: [] } })
     const post = vi.spyOn(api, 'post').mockResolvedValue({ data: { id: 1, permisos: [] } })

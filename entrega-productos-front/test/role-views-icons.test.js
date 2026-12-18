@@ -9,7 +9,7 @@ vi.mock('vue-router', () => ({ useRouter: () => ({ push }) }))
 
 import LayoutPrincipal from '../src/modules/layout/layouts/LayoutPrincipal.vue'
 import InicioView from '../src/modules/inicio/views/InicioView.vue'
-import { useAuthStore } from '../src/modules/auth/store/authStore'
+import { useAuthStore } from '../src/modules/autenticacion/store/autenticacionStore'
 
 const RouterLinkStub = {
   props: ['to'],

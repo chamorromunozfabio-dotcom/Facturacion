@@ -15,10 +15,10 @@ vi.mock('vue-router', () => ({
   },
 }))
 
-import LoginView from '../src/modules/auth/views/LoginView.vue'
-import { useAuthStore } from '../src/modules/auth/store/authStore'
+import InicioSesionView from '../src/modules/autenticacion/views/InicioSesionView.vue'
+import { useAuthStore } from '../src/modules/autenticacion/store/autenticacionStore'
 
-describe('Test 7 — LoginView', () => {
+describe('Test 7 — InicioSesionView', () => {
   beforeEach(() => {
     localStorage.clear()
     setActivePinia(createPinia())
@@ -26,7 +26,7 @@ describe('Test 7 — LoginView', () => {
   })
 
   it('muestra el formulario, el logo y el aviso de modo demo', () => {
-    const wrapper = mount(LoginView)
+    const wrapper = mount(InicioSesionView)
 
     expect(wrapper.find('h1').text()).toBe('Iniciar sesión')
     expect(wrapper.find('img').attributes('alt')).toBe('Logo de Entrega de Productos')
@@ -36,7 +36,7 @@ describe('Test 7 — LoginView', () => {
   })
 
   it('valida campos vacíos sin iniciar sesión', async () => {
-    const wrapper = mount(LoginView)
+    const wrapper = mount(InicioSesionView)
 
     await wrapper.find('form').trigger('submit')
 
@@ -46,7 +46,7 @@ describe('Test 7 — LoginView', () => {
   })
 
   it('hace login demo con credenciales válidas y redirige al inicio', async () => {
-    const wrapper = mount(LoginView)
+    const wrapper = mount(InicioSesionView)
 
     await wrapper.find('[data-test="correo"]').setValue('admin@entrega.com')
     await wrapper.find('input[type="password"]').setValue('Admin123*')
@@ -59,7 +59,7 @@ describe('Test 7 — LoginView', () => {
   })
 
   it('permite iniciar sesión ingresando un número de documento', async () => {
-    const wrapper = mount(LoginView)
+    const wrapper = mount(InicioSesionView)
 
     await wrapper.find('[data-test="correo"]').setValue('1020304050')
     await wrapper.find('input[type="password"]').setValue('Bodega123*')
